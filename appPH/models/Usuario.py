@@ -1,0 +1,52 @@
+from django.db import models
+from django.core.exceptions import ValidationError
+from django.contrib.auth.models import User
+
+
+class Usuario(models.Model):
+
+    user = models.OneToOneField(User, on_delete=models.CASCADE, null=True, blank=True, related_name='usuario')
+
+    idUsuarioPK = models.AutoField(primary_key=True)
+    idRolFK = models.ForeignKey('Rol', on_delete=models.PROTECT)
+    idJefeFK = models.ForeignKey('self', on_delete=models.SET_NULL, null=True, blank=True, related_name='subordinados')
+    idEmpleadoFK = models.OneToOneField('Empleado', on_delete=models.CASCADE, null=True, blank=True, related_name='usuario')
+
+    nombreUsuario = models.CharField(max_length=50, unique=True)
+    contrasenaHash = models.CharField(max_length=700)
+    email = models.EmailField(max_length=100, null=True, blank=True)
+    numeroTelefono = models.CharField(max_length=50, null=True, blank=True)
+    estado = models.BooleanField(default=True)
+
+    def __str__(self):
+        rol_nombre = getattr(self.idRolFK, 'nombreRol', 'Sin Rol')
+        return f"{self.nombreUsuario} ({rol_nombre})"
+
+    def clean(self):
+        super().clean()
+
+        rol_actual = self.idRolFK.nombreRol.lower()
+
+        # 🔹 Solo ciertos roles pueden tener usuario
+        roles_permitidos = ["gerente regional", "gerente de área", "gerente de tienda", "asistente gerencial", "administrador"]
+        if rol_actual not in roles_permitidos:
+            raise ValidationError(
+                {'idRolFK': f"El rol '{self.idRolFK.nombreRol}' no tiene permiso para tener usuario en el sistema."}
+            )
+
+        #if self.idEmpleadoFK and self.idEmpleadoFK.cargo:
+            #if "gerente" not in self.idEmpleadoFK.cargo.lower() and "asistente" not in self.idEmpleadoFK.cargo.lower():
+                #raise ValidationError({
+            #'idEmpleadoFK': "Solo empleados con cargo gerencial o asistente pueden tener usuario."
+        #})
+
+
+        # 🔹 Si el empleado asociado está inactivo, el usuario no puede estar activo
+        if self.idEmpleadoFK and self.estado and not self.idEmpleadoFK.estado:
+            raise ValidationError(
+                {'estado': "No se puede activar un usuario cuyo empleado está inactivo."}
+            )
+
+    class Meta:
+        verbose_name = "Usuario"
+        verbose_name_plural = "Usuarios"
