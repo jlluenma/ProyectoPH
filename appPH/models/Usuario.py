@@ -2,7 +2,8 @@ from django.db import models
 from django.core.exceptions import ValidationError
 from django.contrib.auth.models import User
 
-#TODO:  Sigue sin rearse usuarios en el modelo, solo en la autenticación de django
+#TODO:  Sigue sin crearse usuarios en el modelo, solo en la autenticación de django (solucionado)
+# TODO: Cuando se cumprueba que el usuario creado tienen dni en el sistema y el gerencial, este al crearse debe asignarse al empleado con el mismo dni
 
 class Usuario(models.Model):
 
@@ -15,10 +16,11 @@ class Usuario(models.Model):
     idEmpleadoFK = models.OneToOneField('Empleado', on_delete=models.CASCADE, null=True, blank=True, related_name='usuario')
 
     nombreUsuario = models.CharField(max_length=50, unique=True)
-    contrasenaHash = models.CharField(max_length=700)
+    #TODO: Cuando se crea usuario no se guarda el hash
+    #contrasenaHash = models.CharField(max_length=700)
     email = models.EmailField(max_length=100, null=True, blank=True)
     numeroTelefono = models.CharField(max_length=50, null=True, blank=True)
-    estado = models.BooleanField(default=True)
+    estado = models.BooleanField(default=False)
 
     def __str__(self):
         rol_nombre = getattr(self.idRolFK, 'nombreRol', 'Sin Rol')
@@ -29,7 +31,7 @@ class Usuario(models.Model):
 
         rol_actual = self.idRolFK.nombreRol.lower()
 
-        # 🔹 Solo ciertos roles pueden tener usuario
+        # Solo ciertos roles pueden tener usuario
         roles_permitidos = ["gerente regional", "gerente de área", "gerente de tienda", "asistente gerencial", "administrador"]
         if rol_actual not in roles_permitidos:
             raise ValidationError(
@@ -43,7 +45,7 @@ class Usuario(models.Model):
         #})
 
 
-        # 🔹 Si el empleado asociado está inactivo, el usuario no puede estar activo
+        # Si el empleado asociado está inactivo, el usuario no puede estar activo
         if self.idEmpleadoFK and self.estado and not self.idEmpleadoFK.estado:
             raise ValidationError(
                 {'estado': "No se puede activar un usuario cuyo empleado está inactivo."}
