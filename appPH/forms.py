@@ -2,6 +2,9 @@ from django import forms
 from django.contrib.auth.forms import UserCreationForm
 from django.contrib.auth.models import User
 from .models import Empleado, Usuario, Rol
+from django.db import transaction
+from django import forms
+
 #TODO: Hay un conflicto con la creación de usuarios, en el signup se crea con el auth de django y no en el model Usuarios 
 class RegistroUsuarioForm(UserCreationForm):
     dni = forms.CharField(max_length=8, required=True, label="DNI del empleado")
@@ -33,36 +36,60 @@ class RegistroUsuarioForm(UserCreationForm):
 
         return dni
 
-    def save(self, commit=True):
-        user = super().save(commit=False)
+    
+
+def save(self, commit=True):
+    # Precondición: clean_dni() ya validó existencia y cargo del empleado
+    user = super().save(commit=False)
+
+    # Guarda User si commit True
+    if commit:
         user.save()
 
-        empleado = Empleado.objects.get(dni=self.cleaned_data['dni'])
-        cargo = empleado.cargo.lower()
+    empleado = Empleado.objects.get(dni=self.cleaned_data['dni'])
 
-        # Asignar rol
-        if "Gerente Regional" in cargo:
-            rol = Rol.objects.get(nombreRol__icontains="Gerente Regional")
-        elif "Gerente de Área" in cargo:
-            rol = Rol.objects.get(nombreRol__icontains="Gerente de Área")
-        elif "Asistente Gerencial" in cargo:
-            rol = Rol.objects.get(nombreRol__icontains="Asistente Gerencial")
-        elif "asistente de tienda" in cargo:
-            rol = Rol.objects.get(nombreRol__icontains="Asistente de Tienda")
-        else:
-            raise forms.ValidationError("No se encontró un rol válido para este cargo.")
+    # Mapeo explícito según cargo (evita icontains genéricos)
+    cargo = (empleado.cargo or "").lower()
+    if "gerente regional" in cargo:
+        rol_qs = Rol.objects.filter(nombreRol__icontains="gerente regional")
+    elif "gerente de área" in cargo or "gerente de area" in cargo:
+        rol_qs = Rol.objects.filter(nombreRol__icontains="gerente de área")
+    elif "gerente de tienda" in cargo:
+        rol_qs = Rol.objects.filter(nombreRol__icontains="gerente de tienda")
+    elif "asistente gerencial" in cargo:
+        rol_qs = Rol.objects.filter(nombreRol__icontains="asistente gerencial")
+    elif "asistente de tienda" in cargo:
+        rol_qs = Rol.objects.filter(nombreRol__icontains="asistente de tienda")
+    else:
+        rol_qs = Rol.objects.none()
 
-        # Crear usuario en tu tabla
-        Usuario.objects.create(
+    rol = rol_qs.first() if rol_qs.exists() else None
+
+    # Si commit False solo devolvemos el User sin crear Usuario
+    if not commit:
+        return user
+
+    # Operación atómica para evitar inconsistencias / race conditions
+    with transaction.atomic():
+        usuario, created = Usuario.objects.get_or_create(
             user=user,
-            idEmpleadoFK=empleado,
-            idRolFK=rol,
-            nombreUsuario=user.username,
-            contrasenaHash=user.password,
-            email=user.email,
-            estado=True
+            defaults={
+                'idEmpleadoFK': empleado,
+                'idRolFK': rol,
+                'nombreUsuario': user.username,
+                'contrasenaHash': user.password,
+                'email': user.email,
+                'estado': True
+            }
         )
 
-        print("Usuario registrado correctamente.")  # para depurar
-        return user
+        if not created:
+            # ya existía, podemos opcionalmente actualizar campos si queremos
+            # usuario.email = user.email
+            # usuario.save()
+            pass
+
+    # Devuelve siempre el mismo tipo: el Usuario (más útil para tu dominio)
+    return usuario
+
 

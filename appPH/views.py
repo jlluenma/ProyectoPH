@@ -11,20 +11,30 @@ def home(request):
     return render(request, 'html/index.html')
 
 def SignIn(request):
-    # muestra formulario y valida credenciales
-    return render(request, 'html/signin.html', {
-        'form': AuthenticationForm()
-    })
+    if request.method == 'POST':
+        form = AuthenticationForm(request, data=request.POST)
+        if form.is_valid():
+            username = form.cleaned_data.get('username')
+            password = form.cleaned_data.get('password')
+            user = authenticate(username=username, password=password)
+            if user is not None:
+                login(request, user)
+                return redirect('home')  # O la vista principal de tu sistema
+            else:
+                form.add_error(None, "Usuario o contraseña incorrectos.")
+    else:
+        form = AuthenticationForm()
+
+    return render(request, 'html/signin.html', {'form': form})
 
 def signup(request):
     if request.method == 'POST':
         form = RegistroUsuarioForm(request.POST)
         if form.is_valid():
             form.save()
-            return redirect('signin')  # o a la página que quieras después del registro
+            return redirect('signin')
     else:
         form = RegistroUsuarioForm()
-
     return render(request, 'html/signup.html', {'form': form})
 
 
@@ -36,11 +46,6 @@ def lista_usuarios(request):
     usuarios = Usuario.objects.all()
     return render(request, 'usuarios/lista.html', {'usuarios': usuarios})
 
-def registrar_usuario(request):
-    if request.method == 'POST':
-        # guardar usuario
-        pass
-    return render(request, 'usuarios/registrar.html')
 
 def lista_auditorias(request):
     auditorias = Auditoria.objects.all()

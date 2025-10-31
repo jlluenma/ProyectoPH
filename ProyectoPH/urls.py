@@ -17,9 +17,11 @@ Including another URLconf
 from django.contrib import admin
 from django.urls import path
 from appPH.views import SignIn, home, signup
+from appPH import views
 
 urlpatterns = [
     path('admin/', admin.site.urls),
     path('', SignIn, name='signin'),
-    path('signup/', signup,name='signup')
+    path('signup/', views.signup, name='signup'),
+    path('home/', home, name='home')
 ]

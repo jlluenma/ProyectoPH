@@ -2,13 +2,15 @@ from django.db import models
 from django.core.exceptions import ValidationError
 from django.contrib.auth.models import User
 
+#TODO:  Sigue sin rearse usuarios en el modelo, solo en la autenticación de django
 
 class Usuario(models.Model):
 
     user = models.OneToOneField(User, on_delete=models.CASCADE, null=True, blank=True, related_name='usuario')
 
     idUsuarioPK = models.AutoField(primary_key=True)
-    idRolFK = models.ForeignKey('Rol', on_delete=models.PROTECT)
+    #TODO: Manejar a los usuarios sin rol, que queden pendientes a aprovación y sin permisos
+    idRolFK = models.ForeignKey('Rol', on_delete=models.PROTECT, null=True, blank=True)
     idJefeFK = models.ForeignKey('self', on_delete=models.SET_NULL, null=True, blank=True, related_name='subordinados')
     idEmpleadoFK = models.OneToOneField('Empleado', on_delete=models.CASCADE, null=True, blank=True, related_name='usuario')
 
