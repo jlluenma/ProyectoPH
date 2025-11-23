@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Reporte Auditoría #{{ auditoria.idAuditoriaPK }}</title>
+    <style>
+        /* CSS VITAL para el PDF */
+        body { font-family: Arial, sans-serif; margin: 0; padding: 0; font-size: 10pt; }
+        .header { display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid #333; padding-bottom: 10px; margin-bottom: 20px; }
+        .info-box { line-height: 1.5; }
+        .result-box { background-color: #4CAF50; color: white; padding: 15px; border-radius: 5px; text-align: center; font-size: 1.8em; font-weight: bold; width: 150px; }
+        .table-summary, .table-detail { width: 100%; border-collapse: collapse; margin-bottom: 30px; }
+        .table-summary th, .table-summary td { border: 1px solid #ddd; padding: 8px; text-align: left; }
+        .table-summary th { background-color: #f2f2f2; }
+        .category-header { background-color: #eee; font-weight: bold; padding: 10px; border-bottom: 1px solid #ccc; }
+        .category-detail td { padding-left: 20px; }
+    </style>
+</head>
+<body>
+<div class="header">
+    <div>
+        <h1>{{ auditoria.idTiendaFK.codigoTienda | upper }} / {{ auditoria.idTiendaFK.distrito | upper }}</h1>
+        
+        <div class="info-box">
+            Gerente de área: <strong>{{ gerente_area_nombre | upper }}</strong><br>
+            Encargado de turno: <strong>{{ encargado_turno | upper }}</strong><br>
+            Fecha de Evaluación: <strong>{{ auditoria.fechaHora|date:"d/m/Y" }}</strong>
+        </div>
+    </div>
+    <div class="result-box">
+        {{ auditoria.resultado }}%
+        <div>Aprobado</div>
+    </div>
+</div>
+
+<h2>Resumen de Cumplimiento</h2>
+<table class="table-summary">
+    <thead>
+        <tr>
+            <th>Categorías</th>
+            <th>Cumple</th>
+            <th>No cumple</th>
+            <th>% de cumplimiento</th>
+        </tr>
+    </thead>
+    <tbody>
+        {% for cat in categorias_agrupadas %}
+        <tr>
+            <td>{{ cat.nombre }}</td>
+            <td>{{ cat.cumple_count }}</td>
+            <td>{{ cat.no_cumple_count }}</td>
+            <td>{{ cat.porcentaje }}</td>
+        </tr>
+        {% endfor %}
+        <tr>
+            <td><strong>Total</strong></td>
+            <td><strong>{{ total_cumple }}</strong></td>
+            <td><strong>{{ total_no_cumple }}</strong></td>
+            <td><strong>{{ resultado_global }}</strong></td>
+        </tr>
+    </tbody>
+</table>
+
+<h2>Detalle de la Evaluación</h2>
+{% for categoria in categorias_agrupadas %}
+    <h3 class="category-header">{{ categoria.nombre }}</h3>
+    <table class="table-detail">
+        {% for detalle in categoria.detalles %}
+            <tr>
+                <td style="width: 70%;">{{ detalle.idPreguntaFK.descripcionPregunta }}</td>
+                <td style="width: 15%; text-align: center;">
+                    {% if detalle.verificacion %}
+                        ✅ CUMPLE
+                    {% else %}
+                        ❌ NO CUMPLE
+                    {% endif %}
+                </td>
+                <td style="width: 15%;">
+                    {% if detalle.detalle %}
+                        (Obs: {{ detalle.detalle }})
+                    {% endif %}
+                </td>
+            </tr>
+        {% endfor %}
+    </table>
+{% endfor %}
+
+{# Encabezado del Anexo #}
+<h2 style="page-break-before: always;">Anexo de Evidencias</h2>
+<hr>
+
+{% if detalles_auditoria %}
+    {% for detalle in detalles_auditoria %}
+        {% if detalle.archivos_adjuntos.all %} 
+            
+            {# 🛑 MOSTRAR EL TEXTO COMPLETO DE LA PREGUNTA 🛑 #}
+            <h3 style="margin-bottom: 5px;">Pregunta:</h3>
+            <p style="font-size: 10pt; font-style: italic; margin-top: 0;">{{ detalle.idPreguntaFK.descripcionPregunta }}</p>
+            <p>Observación: {{ detalle.detalle|default:"Sin observación." }}</p>
+            
+            {# 🛑 CONTENEDOR FLEXBOX PARA IMÁGENES EN LÍNEA 🛑 #}
+            <div style="display: flex; flex-wrap: wrap; justify-content: start; gap: 15px; margin-bottom: 30px;">
+                
+                {% for evidencia in detalle.archivos_adjuntos.all %}
+                    
+                    {# Caja individual con ancho limitado #}
+                    <div style="border: 1px solid #e0e0e0; padding: 10px; border-radius: 5px; 
+                                flex: 0 1 48%; /* Permite 2 imágenes por fila (48% de ancho) */ 
+                                max-width: 48%; 
+                                box-sizing: border-box; 
+                                text-align: center;">
+                                
+                        {# 🛑 TAMAÑO DE IMAGEN UNIFORME 🛑 #}
+                        <img src="{{ request.scheme }}://{{ request.get_host }}{{ evidencia.archivo.url }}" 
+                             alt="Evidencia {{ evidencia.pk }}" 
+                             style="max-width: 100%; /* Limita la imagen al contenedor */ 
+                                    height: auto; 
+                                    max-height: 250px; /* Altura máxima para uniformar */
+                                    display: block; 
+                                    margin: 0 auto;">
+                        
+                        <p style="font-size: 0.8em; color: #666; margin-top: 5px;">Evidencia ID: {{ evidencia.pk }}</p>
+                    </div>
+                {% endfor %}
+            </div>
+            <div style="page-break-after: always;"></div>
+        {% endif %}
+    {% endfor %}
+{% else %}
+    <p>No se encontraron evidencias adjuntas para esta auditoría.</p>
+{% endif %}
+
+</body>
+</html>

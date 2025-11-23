@@ -3,7 +3,7 @@ from django.forms import ValidationError
 
 class Empleado(models.Model):
     idEmpleadoPK = models.AutoField(primary_key=True)
-    idTiendaFK = models.ForeignKey('Tienda', on_delete=models.PROTECT, null=True, blank=True)
+    idTiendaFK = models.ForeignKey('Tienda', on_delete=models.SET_NULL, null=True, blank=True)
 
     nombres = models.CharField(max_length=100)
     apellidosPater = models.CharField(max_length=200)

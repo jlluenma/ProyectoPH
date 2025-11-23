@@ -17,12 +17,46 @@ Including another URLconf
 from django.contrib import admin
 from django.urls import path
 from appPH.views import SignIn, home, signup, lobby
+from appPH.views import (
+    AuditoriaAPIView, AuditoriaFinalizarAPIView, EvidenciaCreateAPIView, 
+    DetalleAuditoriaAPIView, AuditoriaCancelarAPIView, UsuarioEstadoUpdateAPIView,
+    CarnetListCreateAPIView, CarnetRetrieveUpdateAPIView)
 from appPH import views
+from django.conf import settings
+from django.conf.urls.static import static
+from django.contrib.auth import views as auth_views
 
 urlpatterns = [
     path('admin/', admin.site.urls),
     path('', views.SignIn, name='signin'),
     path('signup/', views.signup, name='signup'),
     path('home/', views.home, name='home'),
-    path('lobby/', views.lobby, name='lobby')
+    path('lobby/', views.lobby, name='lobby'),
+    path('logout/', views.logout_view, name='logout'),
+    path('panel-auditorias/', views.panelAuditorias, name='panelauditorias'),
+    path('auditoria/<int:pk>/responder/', views.auditoriaResponder, name='auditoria_responder'),
+    path('api/auditorias/', AuditoriaAPIView.as_view(), name='auditoria-list-create'),
+    path('api/auditorias/<int:pk>/finalizar/', AuditoriaFinalizarAPIView.as_view(), name='auditoria-finalizar'),
+    path('api/detalles/<int:pk>/', DetalleAuditoriaAPIView.as_view(), name='detalle-auditoria-update'),
+    path('api/evidencias/', EvidenciaCreateAPIView.as_view(), name='evidencia-create'),
+    path('historial-auditorias/', views.historialAuditorias, name='historial_auditorias'),
+    path('reporte-auditoria/<int:pk>/', views.generar_reporte_pdf, name='generar_reporte_pdf'),
+    path('api/auditorias/<int:pk>/cancelar/', AuditoriaCancelarAPIView.as_view(), name='auditoria-cancelar'),
+    path('perfil/password/', 
+         auth_views.PasswordChangeView.as_view(template_name='registration/password_change_form.html'), 
+         name='password_change'),
+         
+    path('perfil/password/done/', 
+         auth_views.PasswordChangeDoneView.as_view(template_name='registration/password_change_done.html'), 
+         name='password_change_done'),
+    path('perfil/editar/', views.home, name='user_edit'),
+    path('panel-aprobacion/', views.panelAprobacion, name='panel_aprobacion'),
+    path('api/usuarios/<int:pk>/', UsuarioEstadoUpdateAPIView.as_view(), name='usuario-estado-update'),
+    path('panel-carnets/', views.panelCarnets, name='panel_carnets'),
+    path('api/carnets/', CarnetListCreateAPIView.as_view(), name='carnet-list-create'),
+    path('api/carnets/<int:pk>/', CarnetRetrieveUpdateAPIView.as_view(), name='carnet-retrieve-update'),
 ]
+
+if settings.DEBUG:
+    urlpatterns += static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)
+    urlpatterns += static(settings.STATIC_URL, document_root=settings.STATIC_ROOT)

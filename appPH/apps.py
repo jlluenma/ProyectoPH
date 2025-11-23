@@ -1,12 +1,16 @@
 from django.apps import AppConfig
 
-
-# Queda así?
 class AppphConfig(AppConfig):
-    default_auto_field = 'django.db.models.BigAutoField'
-    name = 'appPH'
+    # Esto solo es necesario si usas Django 3.2 o superior y quieres especificar
+    # el tipo de campo auto-incrementable para las PKs que no lo tienen definido.
+    default_auto_field = 'django.db.models.BigAutoField' 
+    
+    # El nombre de tu aplicación
+    name = 'appPH' 
 
-class AppphConfig(AppConfig):
-    name = 'appPH'
     def ready(self):
-        import appPH.signals
+        """
+        Método que se ejecuta cuando Django inicia la aplicación.
+        Aquí importamos el módulo de señales para que los receptores se registren.
+        """
+        from . import signals

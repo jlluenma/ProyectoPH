@@ -1,0 +1,355 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block content %}
+
+<div class="mb-6">
+    <a href="{% url 'home' %}"
+        class="inline-flex items-center text-sm font-medium text-gray-500 hover:text-pizza-red transition-colors duration-200 group">
+
+        <svg xmlns="http://www.w3.org/2000/svg"
+            class="h-5 w-5 mr-1 transform group-hover:-translate-x-1 transition-transform duration-200" fill="none"
+            viewBox="0 0 24 24" stroke="currentColor">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18" />
+        </svg>
+        Volver al Inicio
+    </a>
+</div>
+
+<div class="mb-8">
+    <h1 class="text-3xl font-extrabold text-gray-900">Gestión de Carnets de Sanidad</h1>
+    <p class="text-gray-500 mt-2">Revisando {{ reporte_tiendas|length }} tienda(s) bajo tu jurisdicción.</p>
+</div>
+
+{# Se puede sumar aquí el total de faltantes de todas las tiendas para una alerta global si es necesario #}
+
+<div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-2 gap-6 mt-8">
+
+    {% for tienda in reporte_tiendas %}
+
+    <div class="bg-white rounded-xl shadow-lg border border-gray-200 overflow-hidden flex flex-col">
+
+        <div class="p-4 border-b bg-gray-50 flex justify-between items-center">
+            <h2 class="text-lg font-bold text-gray-900">
+                Tienda #{{ tienda.codigo }}
+                <span class="text-sm font-normal text-gray-600 ml-2">({{ tienda.distrito }})</span>
+            </h2>
+            {% if tienda.total_faltantes > 0 %}
+            <button id="toggle-faltantes-{{ tienda.id }}" data-target="#faltantes-list-{{ tienda.id }}"
+                class="js-toggle-faltantes bg-red-500 hover:bg-red-600 text-white font-semibold py-1 px-3 rounded-lg text-xs transition">
+                Faltan {{ tienda.total_faltantes }} Carnet(s)
+            </button>
+            {% else %}
+            <span class="text-xs text-green-600 font-medium py-1 px-3 bg-green-100 rounded-full">Todo Vigente</span>
+            {% endif %}
+        </div>
+
+        <div id="faltantes-list-{{ tienda.id }}" class="p-4 hidden border-t border-red-100 bg-red-50">
+            <h3 class="text-sm font-bold text-red-700 mb-2">Empleados a notificar:</h3>
+            <ul class="list-disc list-inside space-y-1 text-sm text-red-600">
+                {% for empleado in tienda.empleados_faltantes %}
+                {% with carnet_existente=empleado.documento_carnet %}
+                <li>
+                    <span class="font-medium">
+                        {{ empleado.nombres }} (DNI: {{ empleado.dni|default:'N/A' }})
+                    </span>
+
+                    <button onclick="openCarnetForm(
+                '{{ empleado.idEmpleadoPK }}', 
+                '{% if carnet_existente %}{{ carnet_existente.idCarnetPK }}{% else %}null{% endif %}', 
+                '{{ empleado.nombres }} {{ empleado.apellidosPater }}')"
+                        class="bg-green-500 hover:bg-green-600 text-white font-semibold py-1 px-3 rounded-lg text-xs transition ml-3">
+
+                        {% if carnet_existente %} Renovar (Expirado) {% else %} + Agregar Carnet {% endif %}
+                    </button>
+                </li>
+                {% endwith %}
+                {% endfor %}
+            </ul>
+        </div>
+
+        <div class="p-4 flex-grow overflow-y-auto">
+            <h3 class="text-xs font-semibold uppercase text-gray-500 mb-2">
+                Carnets Vigentes ({{ tienda.carnets_vigentes|length }})
+            </h3>
+
+            <ul class="space-y-3">
+                {% for carnet in tienda.carnets_vigentes %}
+
+                <li class="flex items-center justify-between text-sm border-b border-dashed pb-2">
+                    <div class="flex flex-col">
+                        <span class="font-medium text-gray-900">
+                            {{ carnet.idEmpleadoFK.nombres }} {{ carnet.idEmpleadoFK.apellidosPater }}
+                        </span>
+                        <span class="text-xs text-gray-500">Vence: {{ carnet.fechaVencimiento|date:"d/m/Y" }}</span>
+                    </div>
+
+                    <div class="text-right flex items-center gap-2">
+
+                        <button
+                            onclick="openCarnetForm('{{ carnet.idEmpleadoFK.idEmpleadoPK }}', '{{ carnet.idCarnetPK }}', '{{ carnet.idEmpleadoFK.nombres }} {{ carnet.idEmpleadoFK.apellidosPater }}')"
+                            class="bg-orange-500 hover:bg-orange-600 text-white font-medium py-3 px-2 rounded-lg text-xs transition">
+                            Renovar
+                        </button>
+
+                        <button onclick="showCarnetModal('{{ carnet.archivo.url }}')"
+                            class="bg-blue-100 hover:bg-blue-200 text-blue-700 font-medium py-3 px-2 rounded-lg text-xs transition">
+                            Ver Archivo
+                        </button>
+                    </div>
+                </li>
+                {% empty %}
+                <p class="text-sm text-gray-400">No hay carnets vigentes.</p>
+                {% endfor %}
+            </ul>
+        </div>
+    </div>
+    {% endfor %}
+</div>
+
+<div id="carnet-modal"
+    class="fixed inset-0 z-[100] hidden bg-black bg-opacity-80 overflow-y-auto transition-opacity duration-300">
+    <div class="flex items-center justify-center min-h-screen p-4">
+
+        <div class="relative max-w-4xl w-full bg-white rounded-lg shadow-2xl p-6">
+
+            <button id="closeModalBtn"
+                class="absolute top-2 right-2 text-white bg-pizza-red rounded-full p-1 h-8 w-8 hover:bg-red-700 transition font-bold text-lg leading-none">
+                &times;
+            </button>
+
+            <div class="max-h-[80vh] overflow-hidden text-center">
+                <img id="modal-image" src="" alt="Carnet de Sanidad"
+                    class="w-auto max-w-full max-h-[80vh] object-contain mx-auto" />
+            </div>
+
+        </div>
+    </div>
+</div>
+
+<div id="carnetFormModal" class="fixed inset-0 z-[100] hidden bg-black bg-opacity-75 overflow-y-auto">
+    <div class="flex items-center justify-center min-h-screen p-4">
+        <div class="relative w-full max-w-lg bg-white rounded-lg shadow-2xl p-6">
+
+            <h2 id="modalTitle" class="text-2xl font-bold text-gray-900 mb-4"></h2>
+            <p id="modalEmployeeName" class="text-sm text-gray-600 mb-6"></p>
+
+            <form id="carnetForm" enctype="multipart/form-data">
+                {% csrf_token %}
+                <input type="hidden" id="carnetPk" name="idCarnetPK">
+                <input type="hidden" id="employeePk" name="idEmpleadoFK">
+
+                <div class="space-y-4">
+                    <div>
+                        <label for="fechaEmision" class="block text-sm font-medium text-gray-700">Fecha de
+                            Emisión</label>
+                        <input type="date" id="fechaEmision" name="fechaEmision" required
+                            class="mt-1 block w-full p-2 border border-gray-300 rounded-md">
+                    </div>
+                    <div>
+                        <label for="fechaVencimiento" class="block text-sm font-medium text-gray-700">Fecha de
+                            Vencimiento</label>
+                        <input type="date" id="fechaVencimiento" name="fechaVencimiento" required
+                            class="mt-1 block w-full p-2 border border-gray-300 rounded-md">
+                    </div>
+                    <div>
+                        <label for="archivo" class="block text-sm font-medium text-gray-700">Archivo del Carnet
+                            (PDF/Imagen)</label>
+                        <input type="file" id="archivo" name="archivo"
+                            class="mt-1 block w-full text-sm text-gray-500 file:mr-4 file:py-2 file:px-4 file:rounded-md file:border-0 file:bg-blue-50 hover:file:bg-blue-100">
+                        <small class="text-red-500 mt-1" id="fileWarning">Si estás renovando, el archivo actual será
+                            reemplazado.</small>
+                    </div>
+
+                    <div id="formErrors" class="text-red-600 text-sm mt-3"></div>
+
+                    <div class="flex justify-end pt-4 gap-3">
+                        <button type="button" id="closeFormModal"
+                            class="bg-gray-200 hover:bg-gray-300 text-gray-800 py-2 px-4 rounded-lg">Cancelar</button>
+                        <button type="submit" id="saveCarnetBtn"
+                            class="bg-blue-600 hover:bg-blue-700 text-white py-2 px-4 rounded-lg">Guardar
+                            Carnet</button>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+
+<script>
+    // --- CONFIGURACIÓN Y VARIABLES ---
+    const CREATE_URL = "{% url 'carnet-list-create' %}";
+    const UPDATE_URL_BASE = "{% url 'carnet-retrieve-update' pk=0 %}";
+
+    function getCookie(name) {
+        let cookieValue = null;
+        if (document.cookie && document.cookie !== '') {
+            const cookies = document.cookie.split(';');
+            for (let i = 0; i < cookies.length; i++) {
+                const cookie = cookies[i].trim();
+                if (cookie.substring(0, name.length + 1) === (name + '=')) {
+                    cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+                    break;
+                }
+            }
+        }
+        return cookieValue;
+    }
+    const csrftoken = getCookie('csrftoken');
+
+    // ---------------------------------------------------------
+    // 1. FUNCIONES GLOBALES (Para onclick en el HTML)
+    // ---------------------------------------------------------
+
+    // A. Cargar datos existentes (CRÍTICO PARA RENOVAR)
+    window.loadCarnetData = function (carnetPk) {
+        const url = UPDATE_URL_BASE.replace('/0/', '/' + carnetPk + '/');
+
+        // Feedback visual
+        $('#fechaEmision, #fechaVencimiento').prop('disabled', true);
+
+        $.ajax({
+            url: url,
+            type: 'GET',
+            success: function (data) {
+                // Rellenar campos
+                $('#fechaEmision').val(data.fechaEmision).prop('disabled', false);
+                $('#fechaVencimiento').val(data.fechaVencimiento).prop('disabled', false);
+
+                // Mostrar link al archivo actual
+                if (data.archivo) {
+                    $('#fileWarning').html(`Archivo actual: <a href="${data.archivo}" target="_blank" class="text-blue-600 hover:underline">Ver</a>. Subir uno nuevo lo reemplazará.`).show();
+                }
+            },
+            error: function () {
+                alert("Error al cargar los datos del carnet.");
+                $('#carnetFormModal').addClass('hidden'); // Cerrar si falla
+            }
+        });
+    };
+
+    // B. Abrir el Modal (Crear o Editar)
+    window.openCarnetForm = function (employeePkStr, carnetPkStr, employeeName) {
+        console.log("Abriendo modal...", employeePkStr, carnetPkStr); // Debug
+
+        const modal = $('#carnetFormModal');
+        const form = $('#carnetForm');
+
+        // Convertir strings a números/null
+        const employeePk = parseInt(employeePkStr);
+        const carnetPk = (carnetPkStr === 'null' || carnetPkStr === '') ? null : parseInt(carnetPkStr);
+
+        // 1. Resetear formulario
+        form[0].reset();
+        $('#formErrors').empty();
+        $('#employeePk').val(employeePk);
+        $('#carnetPk').val(carnetPk);
+        $('#modalEmployeeName').text(`Empleado: ${employeeName}`);
+
+        // 2. Configurar según modo
+        if (carnetPk) {
+            // MODO RENOVAR
+            $('#modalTitle').text('Renovar Carnet');
+            $('#saveCarnetBtn').text('Renovar y Guardar');
+            $('#archivo').prop('required', false); // No es obligatorio subir archivo de nuevo
+
+            // Llamar a la función de carga de datos
+            loadCarnetData(carnetPk);
+        } else {
+            // MODO CREAR
+            $('#modalTitle').text('Registrar Nuevo Carnet');
+            $('#saveCarnetBtn').text('Guardar Carnet');
+            $('#archivo').prop('required', true); // Archivo obligatorio
+            $('#fileWarning').hide();
+            $('#fechaEmision, #fechaVencimiento').prop('disabled', false);
+        }
+
+        modal.removeClass('hidden');
+    };
+
+    // C. Cerrar Modal Formulario
+    window.closeCarnetFormModal = function () {
+        $('#carnetFormModal').addClass('hidden');
+    };
+
+    // D. Mostrar Modal Imagen
+    window.showCarnetModal = function (imageUrl) {
+        $('#modal-image').attr('src', imageUrl);
+        $('#carnet-modal').removeClass('hidden').fadeIn(150);
+    };
+
+    // ---------------------------------------------------------
+    // 2. EVENT LISTENERS (Al cargar el documento)
+    // ---------------------------------------------------------
+    $(document).ready(function () {
+
+        // Listeners de cierre
+        $('#closeFormModal').on('click', window.closeCarnetFormModal);
+
+        const imageModal = $('#carnet-modal');
+        $('#closeModalBtn').on('click', function () { imageModal.addClass('hidden'); });
+        imageModal.on('click', function (e) { if (e.target.id === 'carnet-modal') imageModal.addClass('hidden'); });
+
+
+        // Listener Toggle Faltantes
+        $(document).on('click', '.js-toggle-faltantes', function () {
+            const button = $(this);
+            const targetId = button.attr('data-target');
+            $(targetId).slideToggle(300);
+        });
+
+        // 🛑 MANEJO DEL SUBMIT (AJAX) 🛑
+        $(document).on('submit', '#carnetForm', function (e) {
+            e.preventDefault();
+
+            const carnetPk = $('#carnetPk').val();
+            // Si hay PK es PUT (Actualizar), si no es POST (Crear)
+            const url = carnetPk ? UPDATE_URL_BASE.replace('/0/', '/' + carnetPk + '/') : CREATE_URL;
+            const method = carnetPk ? 'PATCH' : 'POST';
+
+            const btn = $('#saveCarnetBtn');
+            btn.prop('disabled', true).text('Guardando...');
+
+            const formData = new FormData(this);
+
+            // 🛑 CORRECCIÓN CRÍTICA PARA EVITAR ERROR DE VALIDACIÓN 🛑
+            // Si estamos editando, eliminamos el ID del empleado del envío para que DRF no intente validarlo.
+            if (carnetPk) {
+                formData.delete('idEmpleadoFK');
+            }
+
+            $.ajax({
+                url: url,
+                type: method,
+                data: formData,
+                headers: { 'X-CSRFToken': csrftoken },
+                processData: false,
+                contentType: false,
+                success: function (response) {
+                    alert(`Operación exitosa.`);
+                    window.location.reload();
+                },
+                error: function (xhr) {
+                    btn.prop('disabled', false).text('Intentar de nuevo');
+                    const errors = xhr.responseJSON;
+                    $('#formErrors').html('<p class="font-bold text-red-600">Errores:</p>');
+
+                    if (errors) {
+                        for (let key in errors) {
+                            let msg = Array.isArray(errors[key]) ? errors[key][0] : errors[key];
+                            $('#formErrors').append(`<p class="text-sm text-red-600">- ${key}: ${msg}</p>`);
+                        }
+                    } else {
+                        $('#formErrors').append('<p>Error desconocido en el servidor.</p>');
+                    }
+                }
+            });
+        });
+    });
+</script>
+
+
+
+{% endblock %}

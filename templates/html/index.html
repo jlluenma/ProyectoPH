@@ -1,13 +1,275 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Auditoría</title>
-</head>
-<body>
-    <header>
-        <h1>Bienvenido a la Página de Auditoría</h1>
-    </header>
-</body>
-</html>
+{% extends 'base.html' %}
+{% load static %}
+
+{% block content %}
+
+<div class="flex flex-col md:flex-row justify-between items-start md:items-center mb-10 gap-4">
+    <div>
+        <h1 class="text-3xl font-extrabold text-gray-900 tracking-tight">
+            Hola, <span class="text-pizza-red">{{ usuario.nombreUsuario|title }}</span>
+        </h1>
+        <p class="text-gray-500 mt-1 text-sm">Bienvenido al Sistema de Gestión de Auditorías.</p>
+    </div>
+
+    <div class="flex items-center gap-2 bg-white px-4 py-2 rounded-full shadow-sm border border-gray-200">
+        <div class="p-1.5 bg-red-100 rounded-full">
+            <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 text-pizza-red" fill="none" viewBox="0 0 24 24"
+                stroke="currentColor">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                    d="M21 13.255A23.931 23.931 0 0112 15c-3.183 0-6.22-.62-9-1.745M16 6V4a2 2 0 00-2-2h-4a2 2 0 00-2 2v2m4 6h.01M5 20h14a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
+            </svg>
+        </div>
+        <span class="font-bold text-gray-700 text-sm uppercase tracking-wide">{{ rol }}</span>
+    </div>
+</div>
+
+<div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+
+    <div class="lg:col-span-1 space-y-6">
+
+        <div class="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden">
+            <div class="bg-gray-50 px-6 py-4 border-b border-gray-200">
+                <h2 class="text-sm font-bold text-gray-500 uppercase tracking-wider">Tu Información</h2>
+            </div>
+            <div class="p-6">
+
+                <div class="flex items-center gap-4 mb-6">
+                    <div
+                        class="h-16 w-16 rounded-full bg-gray-100 flex items-center justify-center text-2xl font-bold text-gray-400 border-2 border-white shadow-sm flex-shrink-0">
+                        {{ usuario.nombreUsuario|slice:":1"|upper }}
+                    </div>
+
+                    <div class="overflow-hidden">
+                        <p class="text-lg font-bold text-gray-900 truncate">
+                            {{ usuario.idEmpleadoFK.nombres }} {{ usuario.idEmpleadoFK.apellidosPater }}
+                        </p>
+                        <p class="text-sm text-gray-500 truncate">{{ usuario.email|default:"Sin correo registrado" }}
+                        </p>
+                    </div>
+                </div>
+
+                <div class="space-y-4">
+                    <div class="flex items-start gap-3 text-sm">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 text-gray-400 mt-0.5 flex-shrink-0"
+                            fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" />
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" />
+                        </svg>
+                        <div>
+                            <p class="text-gray-500 text-xs uppercase font-bold tracking-wider">Ubicación / Tienda</p>
+                            <p class="font-medium text-gray-900 mt-1">
+                                {% if usuario.idEmpleadoFK.idTiendaFK %}
+                                {{ usuario.idEmpleadoFK.idTiendaFK.distrito }} -
+                                {{ usuario.idEmpleadoFK.idTiendaFK.codigoTienda }}
+                                {% else %}
+                                <span class="text-orange-500 italic">Sin tienda asignada</span>
+                                {% endif %}
+                            </p>
+                        </div>
+                    </div>
+
+                    <div class="flex items-start gap-3 text-sm">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 text-gray-400 mt-0.5 flex-shrink-0"
+                            fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z" />
+                        </svg>
+                        <div>
+                            <p class="text-gray-500 text-xs uppercase font-semibold">Contacto</p>
+                            <p class="font-medium text-gray-800 mt-0.5">{{ usuario.numeroTelefono|default:"--" }}</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        {% if notificaciones %}
+        <div class="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden">
+            <div class="bg-gray-50 px-6 py-3 border-b border-gray-200 flex justify-between items-center">
+                <h2 class="text-sm font-bold text-gray-500 uppercase tracking-wider flex items-center gap-2">
+                    <span class="relative flex h-2 w-2">
+                        <span
+                            class="animate-ping absolute inline-flex h-full w-full rounded-full bg-red-400 opacity-75"></span>
+                        <span class="relative inline-flex rounded-full h-2 w-2 bg-red-500"></span>
+                    </span>
+                    Novedades
+                </h2>
+            </div>
+
+            <div class="divide-y divide-gray-100">
+                {% for noti in notificaciones %}
+                <div class="p-4 hover:bg-gray-50 transition">
+                    <div class="flex justify-between items-start">
+                        <div class="pr-4">
+                            <div class="flex items-center gap-2 mb-1">
+                                {% if noti.tipo == 'urgente' %}
+                                <span
+                                    class="text-[10px] font-bold bg-red-100 text-red-700 px-1.5 py-0.5 rounded uppercase">Urgente</span>
+                                {% else %}
+                                <span
+                                    class="text-[10px] font-bold bg-yellow-100 text-yellow-700 px-1.5 py-0.5 rounded uppercase">Aviso</span>
+                                {% endif %}
+                                <span class="text-xs text-gray-400">{{ noti.fecha|date:"d M" }}</span>
+                            </div>
+                            <p class="text-sm text-gray-700 leading-snug">
+                                {{ noti.mensaje|safe }}
+                            </p>
+                        </div>
+
+                        <a href="{% url noti.url %}" class="text-gray-300 hover:text-pizza-red transition mt-1">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" viewBox="0 0 20 20"
+                                fill="currentColor">
+                                <path fill-rule="evenodd"
+                                    d="M7.293 14.707a1 1 0 010-1.414L10.586 10 7.293 6.707a1 1 0 011.414-1.414l4 4a1 1 0 010 1.414l-4 4a1 1 0 01-1.414 0z"
+                                    clip-rule="evenodd" />
+                            </svg>
+                        </a>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+        {% endif %}
+
+    </div>
+
+    <div class="lg:col-span-2">
+        <h2 class="text-xl font-bold text-gray-800 mb-6">Módulos Disponibles</h2>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-6">
+
+            <a href="{% url 'panelauditorias' %}" class="group block">
+                <div
+                    class="bg-white rounded-xl shadow-sm border border-gray-200 p-6 h-full transition transform hover:-translate-y-1 hover:shadow-md hover:border-pizza-red/30">
+                    <div class="flex items-start justify-between mb-4">
+                        <div class="p-3 bg-red-50 rounded-lg group-hover:bg-pizza-red transition-colors">
+                            <svg xmlns="http://www.w3.org/2000/svg"
+                                class="h-8 w-8 text-pizza-red group-hover:text-white transition-colors" fill="none"
+                                viewBox="0 0 24 24" stroke="currentColor">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                    d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4" />
+                            </svg>
+                        </div>
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 text-gray-300 group-hover:text-pizza-red"
+                            fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                d="M14 5l7 7m0 0l-7 7m7-7H3" />
+                        </svg>
+                    </div>
+                    <h3 class="text-lg font-bold text-gray-900 mb-2">Auditorías y Reportes</h3>
+                    <p class="text-sm text-gray-500">Realiza nuevas evaluaciones, consulta el historial de cumplimiento
+                        y genera reportes PDF.</p>
+                </div>
+            </a>
+
+            {% if puede_aprobar_usuarios %}
+            <a href="{% url 'panel_aprobacion' %}" class="group block">
+                <div
+                    class="bg-white rounded-xl shadow-sm border border-gray-200 p-6 h-full transition transform hover:-translate-y-1 hover:shadow-md hover:border-purple-400">
+                    <div class="flex items-start justify-between mb-4">
+                        <div class="p-3 bg-purple-100 rounded-lg group-hover:bg-purple-600 transition-colors">
+                            <svg xmlns="http://www.w3.org/2000/svg"
+                                class="h-8 w-8 text-purple-600 group-hover:text-white transition-colors" fill="none"
+                                viewBox="0 0 24 24" stroke="currentColor">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                    d="M12 4.354a4 4 0 110 5.292m0 0a4 4 0 100 5.292M10 16.38a3 3 0 01-3 3h4a3 3 0 013-3m-6 0h.01M5 19.38a3 3 0 00-3 3h4a3 3 0 003-3m-4 0h.01" />
+                            </svg>
+                        </div>
+                        <svg xmlns="http://www.w3.org/2000/svg"
+                            class="h-5 w-5 text-gray-300 group-hover:text-purple-600" fill="none" viewBox="0 0 24 24"
+                            stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                d="M14 5l7 7m0 0l-7 7m7-7H3" />
+                        </svg>
+                    </div>
+                    <h3 class="text-lg font-bold text-gray-900 mb-2">Solicitudes de Acceso</h3>
+                    <p class="text-sm text-gray-500">Activa o ignora nuevos usuarios registrados y pendientes de
+                        validación de rol.</p>
+                </div>
+            </a>
+            {% endif %}
+
+            {% if es_rol_gestion_visible %}
+            {% if puede_asignar_tiendas %}
+            <a href="#" class="group block">
+                <div
+                    class="bg-white rounded-xl shadow-sm border border-gray-200 p-6 h-full transition transform hover:-translate-y-1 hover:shadow-md hover:border-blue-400">
+                    <div class="flex items-start justify-between mb-4">
+                        <div class="p-3 bg-blue-100 rounded-lg group-hover:bg-blue-600 transition-colors">
+                            <svg xmlns="http://www.w3.org/2000/svg"
+                                class="h-8 w-8 text-blue-600 group-hover:text-white transition-colors" fill="none"
+                                viewBox="0 0 24 24" stroke="currentColor">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                    d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4" />
+                            </svg>
+                        </div>
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 text-gray-300 group-hover:text-blue-600"
+                            fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                d="M14 5l7 7m0 0l-7 7m7-7H3" />
+                        </svg>
+                    </div>
+                    <h3 class="text-lg font-bold text-gray-900 mb-2">Gestión de Tiendas</h3>
+                    <p class="text-sm text-gray-500">Asigna gerentes, actualiza ubicaciones y gestiona la estructura
+                        operativa.</p>
+                </div>
+            </a>
+            {% else %}
+            <a href="#" class="group block opacity-60 cursor-not-allowed">
+                <div class="bg-white rounded-xl shadow-sm border border-gray-200 p-6 h-full">
+                    <div class="flex items-start justify-between mb-4">
+                        <div class="p-3 bg-gray-100 rounded-lg">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="h-8 w-8 text-gray-500" fill="none"
+                                viewBox="0 0 24 24" stroke="currentColor">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                    d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4" />
+                            </svg>
+                        </div>
+                        <span class="text-xs font-bold bg-gray-100 text-gray-500 px-2 py-1 rounded">Próximamente</span>
+                    </div>
+                    <h3 class="text-lg font-bold text-gray-900 mb-2">Gestión de Tiendas</h3>
+                    <p class="text-sm text-gray-500">Módulo en construcción o restringido.</p>
+                </div>
+            </a>
+            {% endif %}
+            {% endif %}
+
+            {#LÓGICA DE PERMISOS COMENTADA (Para uso futuro) #}
+            {# {% if puede_gestionar_carnets %} #}
+
+            <a href="{% url 'panel_carnets' %}" class="group block">
+                <div
+                    class="bg-white rounded-xl shadow-sm border border-gray-200 p-6 h-full transition transform hover:-translate-y-1 hover:shadow-md hover:border-green-400">
+
+                    <div class="flex items-start justify-between mb-4">
+                        <div class="p-3 bg-green-100 rounded-lg group-hover:bg-green-600 transition-colors">
+                            <svg xmlns="http://www.w3.org/2000/svg"
+                                class="h-8 w-8 text-green-600 group-hover:text-white transition-colors" fill="none"
+                                viewBox="0 0 24 24" stroke="currentColor">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                    d="M10 6H5a2 2 0 00-2 2v9a2 2 0 002 2h14a2 2 0 002-2V8a2 2 0 00-2-2h-5m-4 0V5a2 2 0 114 0v1m-4 0a2 2 0 104 0m-5 8a2 2 0 100-4 2 2 0 000 4zm0 0c1.306 0 2.417.835 2.83 2M9 14a3.001 3.001 0 00-2.83 2M15 11h3m-3 4h2" />
+                            </svg>
+                        </div>
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 text-gray-300 group-hover:text-green-600"
+                            fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                d="M14 5l7 7m0 0l-7 7m7-7H3" />
+                        </svg>
+                    </div>
+
+                    <h3 class="text-lg font-bold text-gray-900 mb-2">Carnets de Sanidad</h3>
+                    <p class="text-sm text-gray-500">Gestión de documentos y alertas de vencimiento.</p>
+                </div>
+            </a>
+
+            {# {% else %} #}
+            {# {% endif %} #}
+
+        </div>
+    </div>
+
+</div>
+
+{% endblock %}

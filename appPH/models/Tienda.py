@@ -10,7 +10,7 @@ class Tienda(models.Model):
         on_delete=models.SET_NULL,
         null=True,
         blank=True,
-        related_name='tiendas_gerenciadas'
+        related_name='tiendas_a_cargo'
     )
 
     codigoTienda = models.CharField(max_length=50, unique=True)
@@ -30,15 +30,16 @@ class Tienda(models.Model):
         if self.idGerenteFK:
             rol = self.idGerenteFK.idRolFK.nombreRol.lower()
 
-            # 🔹 Solo roles gerenciales pueden ser asignados
-            if not any(palabra in rol for palabra in ["gerente", "asistente gerencial"]):
+            # Solo roles gerenciales pueden ser asignados
+            roles_permitidos = ["gerente de tienda", "asistente gerencial", "gerente regional", "gerente de área"]
+            if rol not in roles_permitidos:
                 raise ValidationError("Solo un usuario con rol gerencial puede ser asignado como gerente de tienda.")
 
-            # 🔹 El gerente debe estar activo
+            # El gerente debe estar activo
             if not self.idGerenteFK.estado:
                 raise ValidationError("El gerente asignado debe estar activo.")
 
-            # 🔹 Un mismo gerente de tienda o asistente no puede gestionar más de una tienda
+            # Un mismo gerente de tienda o asistente no puede gestionar más de una tienda
             if rol in ["gerente de tienda", "asistente gerencial"]:
                 otras = Tienda.objects.filter(idGerenteFK=self.idGerenteFK).exclude(pk=self.pk)
                 if otras.exists():

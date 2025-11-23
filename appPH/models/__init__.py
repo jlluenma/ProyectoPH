@@ -1,3 +1,4 @@
+#__init__.py
 from .Auditoria import*
 from .Carnet import*
 from .Categoria import*
@@ -9,6 +10,7 @@ from .Pregunta import*
 from .Rol import*
 from .Tienda import*
 from .Usuario import*
+from .Evidencia import*
+from .TipoAuditoria import*
 
-# es este init? appPH/models/__init__.py
-default_app_config = 'appPH.apps.AppphConfig'
+#default_app_config = 'appPH.apps.AppphConfig'

@@ -1,0 +1,147 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block content %}
+
+
+<div class="mb-6">
+    <a href="{% url 'home' %}"
+        class="inline-flex items-center text-sm font-medium text-gray-500 hover:text-pizza-red transition-colors duration-200 group">
+
+        <svg xmlns="http://www.w3.org/2000/svg"
+            class="h-5 w-5 mr-1 transform group-hover:-translate-x-1 transition-transform duration-200" fill="none"
+            viewBox="0 0 24 24" stroke="currentColor">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18" />
+        </svg>
+        Volver al Inicio
+    </a>
+</div>
+
+
+<div class="mb-8">
+    <h1 class="text-3xl font-extrabold text-gray-900">Panel de Aprobación de Usuarios</h1>
+    <p class="text-gray-500 mt-2">Revisa y activa las solicitudes de registro pendientes.</p>
+</div>
+
+<div class="bg-white shadow-sm rounded-xl border border-gray-200 overflow-hidden">
+    <div class="overflow-x-auto">
+        <table class="min-w-full divide-y divide-gray-200">
+            <thead class="bg-gray-50">
+                <tr>
+                    <th scope="col"
+                        class="px-6 py-3 text-left text-xs font-bold text-gray-500 uppercase tracking-wider">Usuario /
+                        Rol</th>
+                    <th scope="col"
+                        class="px-6 py-3 text-left text-xs font-bold text-gray-500 uppercase tracking-wider">Empleado
+                        Asociado</th>
+                    <th scope="col"
+                        class="px-6 py-3 text-left text-xs font-bold text-gray-500 uppercase tracking-wider">Contacto
+                    </th>
+                    <th scope="col"
+                        class="px-6 py-3 text-left text-xs font-bold text-gray-500 uppercase tracking-wider">Acciones
+                    </th>
+                </tr>
+            </thead>
+            <tbody class="bg-white divide-y divide-gray-200" id="userList">
+                {% for u in usuarios_pendientes %}
+                <tr id="user-row-{{ u.idUsuarioPK }}">
+                    <td class="px-6 py-4 whitespace-nowrap">
+                        <div class="text-sm font-medium text-gray-900">{{ u.nombreUsuario }}</div>
+                        <div class="text-xs text-gray-500">{{ u.idRolFK.nombreRol|default:"[ROL PENDIENTE]"|upper }}
+                        </div>
+                    </td>
+                    <td class="px-6 py-4 whitespace-nowrap">
+                        {% if u.idEmpleadoFK %}
+                        <div class="text-sm text-gray-900">
+                            {{ u.idEmpleadoFK.nombres }} {{ u.idEmpleadoFK.apellidosPater }}
+                        </div>
+                        <div class="text-xs text-gray-500">
+                            DNI: {{ u.idEmpleadoFK.dni|default:'N/A' }}
+                        </div>
+                        {% else %}
+                        <span class="text-sm text-orange-500">Sin Empleado asociado</span>
+                        {% endif %}
+                    </td>
+                    <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-600">
+                        {{ u.email|default:'N/A' }}
+                    </td>
+                    <td class="px-6 py-4 whitespace-nowrap text-sm font-medium">
+                        <button data-user-id="{{ u.idUsuarioPK }}" data-status="true"
+                            class="js-approve-btn bg-green-500 hover:bg-green-600 text-white font-bold py-1.5 px-4 rounded-lg text-xs transition shadow-sm">
+                            Activar
+                        </button>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+<script>
+    function getCookie(name) {
+        let cookieValue = null;
+        if (document.cookie && document.cookie !== '') {
+            const cookies = document.cookie.split(';');
+            for (let i = 0; i < cookies.length; i++) {
+                const cookie = cookies[i].trim();
+                if (cookie.substring(0, name.length + 1) === (name + '=')) {
+                    cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+                    break;
+                }
+            }
+        }
+        return cookieValue;
+    }
+    const csrftoken = getCookie('csrftoken');
+
+    // --- FUNCIÓN DE ACTUALIZACIÓN ---
+    function updateUserStatus(userId, status, buttonElement) {
+        const row = $(`#user-row-${userId}`);
+        const originalButtonText = $(buttonElement).text();
+        const actionVerb = status ? 'Activado' : 'Ignorado';
+
+        // 1. Deshabilitar y mostrar estado de carga
+        $(buttonElement).prop('disabled', true).text('Procesando...').addClass('opacity-50');
+        // Deshabilitar los botones de la misma fila
+        row.find('button').not(buttonElement).prop('disabled', true);
+
+        $.ajax({
+            url: "{% url 'usuario-estado-update' pk=0 %}".replace('/0/', '/' + userId + '/'),
+            type: 'PATCH',
+            contentType: 'application/json',
+            data: JSON.stringify({ estado: status }),
+            headers: { 'X-CSRFToken': csrftoken },
+            success: function (response) {
+                // 2. Éxito: Removemos la fila con feedback
+                row.css('background-color', status ? '#d1e7dd' : '#f8d7da')
+                    .fadeOut(800, function () {
+                        $(this).remove();
+                    });
+            },
+            error: function (xhr) {
+                // 3. Fallo: Reactivamos los botones y mostramos el error
+                alert(`Error al actualizar el usuario: ${JSON.stringify(xhr.responseJSON)}`);
+                $(buttonElement).prop('disabled', false).text(originalButtonText).removeClass('opacity-50');
+                row.find('button').not(buttonElement).prop('disabled', false); // Reactivar el otro botón
+            }
+        });
+    }
+
+    // Esto se ejecuta SÓLO cuando el DOM está completamente cargado.
+    $(document).ready(function () {
+
+        // 1. Adjuntar listener a los botones de ACTUACIÓN
+        $('.js-approve-btn').on('click', function () {
+            const userId = $(this).data('user-id');
+            // Convertir la cadena 'true'/'false' a booleano
+            const status = $(this).data('status') === true;
+
+            // Llamar a la función de actualización
+            updateUserStatus(userId, status, this);
+        });
+
+    });
+</script>
+{% endblock content %}

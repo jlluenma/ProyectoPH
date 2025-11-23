@@ -1,7 +1,9 @@
-from django.db.models.signals import post_save
+import os
+from django.db.models.signals import post_save, post_delete
 from django.dispatch import receiver
 from django.contrib.auth.models import User
-from .models import Usuario, Rol
+from .models import Usuario, Rol, Evidencia, Carnet
+from django.core.exceptions import ValidationError
 
 @receiver(post_save, sender=User)
 def crear_o_actualizar_usuario(sender, instance, created, **kwargs):
@@ -15,12 +17,42 @@ def crear_o_actualizar_usuario(sender, instance, created, **kwargs):
         email=instance.email
         )
     else:
-        # sincronizar email/username si quieres
+        # Lógica de actualización (CORREGIDA para evitar recursión)
         try:
-            perfil = instance.usuario
-            perfil.nombreUsuario = instance.username
-            perfil.email = instance.email
-            perfil.save()
+            perfil = instance.cuenta_usuario
+            
+            # Solo si los valores realmente cambian
+            if perfil.nombreUsuario != instance.username or perfil.email != instance.email:
+                perfil.nombreUsuario = instance.username
+                perfil.email = instance.email
+                
+                # Usar update_fields para guardar SOLO los campos cambiados, y pasar raw=True
+                # para saltarse las señales post_save del modelo Usuario
+                perfil.save(update_fields=['nombreUsuario', 'email'])
         except Usuario.DoesNotExist:
-            # si no existe, puedes crearlo o ignorar
+            # Opción 1: Ignorar (tu implementación actual)
             pass
+            # Opción 2: Si el perfil fue borrado manualmente, créalo de nuevo:
+            # rol_default = Rol.objects.filter(nombreRol__iexact='Pendiente').first()
+             
+@receiver(post_delete, sender=Evidencia)
+def evidencia_auto_delete_file_on_delete(sender, instance, **kwargs):
+    """
+    Borra el archivo físico del disco cuando se elimina el registro de Evidencia.
+    """
+    if instance.archivo:
+        if os.path.isfile(instance.archivo.path):
+            instance.archivo.delete(save=False)
+
+# --- Limpieza para Carnet ---
+@receiver(post_delete, sender=Carnet)
+def carnet_auto_delete_file_on_delete(sender, instance, **kwargs):
+    """
+    Borra el archivo físico del disco cuando se elimina el registro de Carnet.
+    """
+    if instance.archivo:
+        if os.path.isfile(instance.archivo.path):
+            instance.archivo.delete(save=False)
+
+# NOTA: Si usas un archivo signals.py, debes asegurarte de registrarlo 
+# en tu archivo apps.py (método ready). TODO: Cómo lo registro?

@@ -12,6 +12,8 @@ admin.site.register(DetalleAuditoria)
 admin.site.register(Categoria)
 admin.site.register(Pregunta)
 admin.site.register(Permiso)
+admin.site.register(Evidencia)
+admin.site.register(TipoAuditoria)
 
 @admin.register(Usuario)
 class UsuarioAdmin(admin.ModelAdmin):

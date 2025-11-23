@@ -27,10 +27,15 @@ class RegistroUsuarioForm(UserCreationForm):
             "asistente gerencial",
             "asistente de tienda",
             "gerente de área",
-            "gerente regional"
+            "gerente regional",
+            "gerente de tienda"
         ]
-        if not empleado.cargo or not any(cargo in empleado.cargo.lower() for cargo in cargos_validos):
-            raise forms.ValidationError("Solo empleados con cargos gerenciales o asistentes pueden registrarse.")
+        if not empleado.cargo or not any(
+            cargo in empleado.cargo.lower() for cargo in cargos_validos
+        ):
+            raise forms.ValidationError(
+                "Solo empleados con cargos gerenciales o asistentes pueden registrarse."
+            )
 
         return dni
 
@@ -40,8 +45,10 @@ class RegistroUsuarioForm(UserCreationForm):
         if commit:
             user.save()
 
+        # Buscar al empleado por DNI
         empleado = Empleado.objects.get(dni=self.cleaned_data['dni'])
 
+        # Asignar rol según cargo o 'Pendiente' por defecto
         cargo = (empleado.cargo or "").lower()
         if "gerente regional" in cargo:
             rol_qs = Rol.objects.filter(nombreRol__icontains="gerente regional")
@@ -49,30 +56,30 @@ class RegistroUsuarioForm(UserCreationForm):
             rol_qs = Rol.objects.filter(nombreRol__icontains="gerente de área")
         elif "asistente gerencial" in cargo:
             rol_qs = Rol.objects.filter(nombreRol__icontains="asistente gerencial")
-        #elif "asistente de tienda" in cargo:
-            #rol_qs = Rol.objects.filter(nombreRol__icontains="asistente de tienda")
         else:
-            rol_qs = Rol.objects.none()
+            rol_qs = Rol.objects.filter(nombreRol__icontains="pendiente")  # <── este es el nuevo comportamiento
 
-        rol = rol_qs.first() if rol_qs.exists() else None
+        rol_pendiente = rol_qs.first() if rol_qs.exists() else None
 
-        if not commit:
-            return user
-
+        # Operación atómica para evitar inconsistencias
         from django.db import transaction
         with transaction.atomic():
             usuario, created = Usuario.objects.get_or_create(
                 user=user,
                 defaults={
                     'idEmpleadoFK': empleado,
-                    'idRolFK': rol,
+                    'idRolFK': rol_pendiente,
                     'nombreUsuario': user.username,
-                    'contrasenaHash': user.password,
                     'email': user.email,
-                    'estado': True
+                    'estado': False
                 }
             )
 
+            # 🔧 NUEVO BLOQUE: si ya existía, forzamos asignar el empleado
+            if not created:
+                if usuario.idEmpleadoFK is None:
+                    usuario.idEmpleadoFK = empleado
+                    usuario.idRolFK = rol_pendiente
+                    usuario.save()
+
         return usuario
-
-

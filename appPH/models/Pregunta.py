@@ -11,8 +11,8 @@ class Pregunta(models.Model):
     )
     descripcionPregunta = models.CharField(max_length=500, null=True, blank=True)
     requiereEvidencia = models.BooleanField(default=False)
-    version = models.IntegerField(default=1)
     estado = models.BooleanField(default=True)  # activa/inactiva
+    orden = models.IntegerField(default=0, verbose_name='Orden en la Categoría')
 
     class Meta:
         verbose_name = "Pregunta"

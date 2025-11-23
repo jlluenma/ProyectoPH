@@ -1,26 +1,20 @@
 from django.db import models
 from django.core.exceptions import ValidationError
-from django.utils import timezone
-
+from django.utils.timezone import now
+from django.db import transaction
+from django.db.models import Count, Q, ExpressionWrapper, F, FloatField
+# TODO: Aplicar la diferenciación entre VARCHAR y CHAR para optimizar la BD
 class Auditoria(models.Model):
     idAuditoriaPK = models.AutoField(primary_key=True)
-    idTiendaFK = models.ForeignKey('Tienda', on_delete=models.CASCADE, related_name='auditorias')
-    
-    # TODO: Al emprimir el reporte hacer que salga el nombre del gerente de área correspondiente a la tienda
-    # y el nombre del gerente en turno
-    idGerenteFK = models.ForeignKey(
-        'Usuario', 
-        on_delete=models.PROTECT, # Usar PROTECT, ya que queremos el registro del gerente en el histórico
-        related_name='auditorias_gerenciadas'
-    ) 
+    idTiendaFK = models.ForeignKey('Tienda', on_delete=models.CASCADE, related_name='auditorias_tienda')
+    idGerenteFK = models.ForeignKey('Usuario', on_delete=models.PROTECT, related_name='auditorias_creadas')
+    idTipoFK = models.ForeignKey('TipoAuditoria',on_delete=models.PROTECT, related_name='auditorias_tipo', verbose_name='Tipo de Auditoría')
 
     fechaHora = models.DateTimeField(auto_now_add=True)
-    version = models.IntegerField()
-    tipo = models.CharField(max_length=100)
+    version = models.IntegerField(null=True, blank=True)
     observaciones = models.TextField(null=True, blank=True)
-    #resultado = models.SmallIntegerField()
     resultado = models.DecimalField(max_digits=5, decimal_places=2, null=True, blank=True)
-    rutaArchivo = models.CharField(max_length=400, null=True, blank=True)
+    rutaArchivo = models.CharField(max_length=400, null=True, blank=True) 
     estado = models.BooleanField(default=True)
 
     def __str__(self):
@@ -29,67 +23,136 @@ class Auditoria(models.Model):
     def clean(self):
         super().clean()
 
-        # 1️⃣ Validar que la tienda tenga gerente (La tienda debe tener un gerente para iniciar)
+        # 1. Validar Gerente Asignado a la Tienda
         if not self.idTiendaFK.idGerenteFK:
             raise ValidationError("No se puede iniciar una auditoría: la tienda no tiene un gerente asignado.")
         
-        
-
-        # 2️⃣ Validar que no haya otra auditoría activa para la misma tienda y versión
-        auditorias_abiertas = Auditoria.objects.filter(
-            idTiendaFK=self.idTiendaFK,
-            version=self.version,
-            estado=True
-        ).exclude(pk=self.pk)
-        if auditorias_abiertas.exists():
-            raise ValidationError(
-                {'estado': "Ya existe una auditoría activa (versión) para esta tienda."}
-            )
-
-        # 3️⃣ Validar resultado (de 0 a 100)
+        # 2. Validar Rango del Resultado (de 0 a 100)
+        # Se ejecuta solo si el campo 'resultado' tiene un valor
         if self.resultado is not None:
             if not (0 <= self.resultado <= 100):
                 raise ValidationError({
-            'resultado': "El resultado de la auditoría debe estar entre 0 y 100."
-            })
-
-
-        # 4️⃣ Validar tipo no vacío
-        if not self.tipo.strip():
-            raise ValidationError(
-                {'tipo': "Debe especificarse el tipo de auditoría (operativa, sanitaria, etc.)."}
+                    'resultado': "El resultado de la auditoría debe estar entre 0 y 100."
+                })
+            
+        auditoria_anterior = None
+        if self.pk:
+            try:
+                # Obtenemos el estado anterior
+                auditoria_anterior = Auditoria.objects.get(pk=self.pk)
+            except Auditoria.DoesNotExist:
+                pass
+        # Si el usuario está intentando cambiar el estado de ACTIVO (True) a CERRADO (False)
+        if auditoria_anterior and auditoria_anterior.estado == True and self.estado == False:
+            
+            # --- CONSULTA CRÍTICA ---
+            # 1. Encontrar todos los DetalleAuditoria asociados a esta auditoría 
+            # 2. Donde la Pregunta asociada REQUIERA EVIDENCIA (idPreguntaFK__requiereEvidencia=True)
+            # 3. Y que NO tengan evidencias subidas (archivos_adjuntos__isnull=True)
+            
+            detalles_sin_evidencia_requerida = self.items_auditoria.filter(
+                idPreguntaFK__requiereEvidencia=True
+            ).annotate(
+                num_evidencias=models.Count('archivos_adjuntos') # Contar cuántas evidencias tiene
+            ).filter(
+                num_evidencias=0, # Filtrar aquellos que tienen cero evidencias
+                verificacion=False # Solo nos preocupa la evidencia si no cumple, o si cumple pero no hay detalle. 
+                                   # Para simplificar, asumiremos que SIEMPRE se requiere evidencia si la pregunta lo exige.
             )
             
-        # 5️⃣ Si idGerenteFK no está seteado, se usará el de la tienda.
-        # Esto se puede hacer en el save() o aquí. Aquí solo validamos que si se establece manualmente, exista.
-        if self.idGerenteFK and self.idGerenteFK.pk != self.idTiendaFK.idGerenteFK.pk:
-            # Esta es una regla opcional: Si la auditoría está dirigida a un gerente distinto 
-            # del actual de la tienda, podrías necesitar una validación adicional aquí.
-            pass
+            # Si el DetalleAuditoria requiere evidencia Y el campo 'detalle' (observaciones) está vacío
+            # Si la pregunta no se cumplió (verificacion=False) O el detalle está vacío
+            # Simplificaremos al requisito: DEBE haber evidencia si la pregunta lo pide.
+            
+            # Buscamos detalles que requieran evidencia y no tengan ninguna asociada.
+            detalles_sin_evidencia_requerida = self.items_auditoria.filter(
+                idPreguntaFK__requiereEvidencia=True
+            ).annotate(
+                num_evidencias=models.Count('archivos_adjuntos')
+            ).filter(
+                num_evidencias=0
+            ).exclude(
+                detalle__isnull=False, detalle__gt='' # Excluir si tiene texto en el detalle (observaciones)
+            )
 
+            if detalles_sin_evidencia_requerida.exists():
+                # Obtenemos las descripciones de las preguntas faltantes
+                preguntas_faltantes = [d.idPreguntaFK.descripcionPregunta for d in detalles_sin_evidencia_requerida[:3]]
+                
+                error_mensaje = (
+                    f"No se puede finalizar la auditoría. Faltan evidencias o comentarios para {detalles_sin_evidencia_requerida.count()} "
+                    f"preguntas requeridas. Ej: {', '.join(preguntas_faltantes)}"
+                )
+                
+                raise ValidationError({
+                    'estado': error_mensaje
+                })
 
     def save(self, *args, **kwargs):
-        self.full_clean()
+        
+        # 1. PRE-GUARDADO: Determinar el estado anterior (solo si el objeto ya existe)
+        auditoria_anterior = None
+        if self.pk:
+            try:
+                # Obtenemos el objeto actual de la base de datos
+                auditoria_anterior = Auditoria.objects.get(pk=self.pk)
+            except Auditoria.DoesNotExist:
+                # Si no existe, es una creación, se maneja abajo.
+                pass
 
-        # 💡 Implementación de Asignación: 
-        # Asegura que idGerenteFK siempre se registre como el gerente de la tienda en ese momento.
-        if not self.idGerenteFK: # Solo si aún no tiene un valor (podría ser asignado en forms/admin)
-            self.idGerenteFK = self.idTiendaFK.idGerenteFK
+        # Iniciar Transacción Atómica
+        with transaction.atomic():
             
-        # 🔥 Marcar auditorías antiguas (misma tienda y versión) como inactivas
-        Auditoria.objects.filter(
-            idTiendaFK=self.idTiendaFK,
-            version=self.version,
-            estado=True
-        ).exclude(pk=self.pk).update(estado=False)
+            # ... (Lógica de Versión y full_clean() - Mantenemos los pasos anteriores) ...
+            if not self.version:
+                ultima = Auditoria.objects.filter(idTiendaFK=self.idTiendaFK).order_by('-version').first()
+                self.version = (ultima.version + 1) if ultima and ultima.version else 1
+            
+            self.full_clean()
 
-        super().save(*args, **kwargs)
+            if auditoria_anterior and auditoria_anterior.estado == True and self.estado == False:
+            # 3a. EJECUTAR EL CÁLCULO
+                self.resultado = self.calcular_resultado_final()
+            
+            # Desactivar Auditorías Antiguas Activas (si es una nueva versión)
+            Auditoria.objects.filter(
+                idTiendaFK=self.idTiendaFK,
+                version=self.version,
+                estado=True
+            ).exclude(pk=self.pk).update(estado=False)
+            
+            # 2. CONTROL DE PERSISTENCIA DEL RESULTADO (CRÍTICO)
+            # Solo si la auditoría EXISTÍA y el ESTADO está CAMBIANDO de ACTIVO (True) a CERRADO (False)
+            if auditoria_anterior and auditoria_anterior.estado == True and self.estado == False:
+                
+                # EJECUTA EL CÁLCULO
+                self.resultado = self.calcular_resultado_final()
+                
+            # 3. Guardar la Auditoría
+            super().save(*args, **kwargs)
+
+    def calcular_resultado_final(self):
+        """
+        Calcula el porcentaje de aprobación: (Checks / Total Preguntas) * 100
+        """
+        # Usamos el related_name='items_auditoria' para acceder a los detalles
+        total_preguntas = self.items_auditoria.count()
+        
+        if total_preguntas == 0:
+            return 0.00
+
+        # Contamos cuántos detalles tienen verificacion=True (el check)
+        respuestas_positivas = self.items_auditoria.filter(verificacion=True).count()
+        
+        porcentaje = (respuestas_positivas / total_preguntas) * 100
+        
+        return round(porcentaje, 2)
 
     class Meta:
         verbose_name = "Auditoría"
         verbose_name_plural = "Auditorías"
         ordering = ['-fechaHora']
-        # 💡 Única Auditoria activa por Tienda y Versión: Se puede forzar con unique_together
+        # Única Auditoria activa por Tienda y Versión: Se puede forzar con unique_together
         constraints = [
             models.UniqueConstraint(
                 fields=['idTiendaFK', 'version'], 
