@@ -2,7 +2,7 @@ import os
 from datetime import datetime
 from django.db import models
 from django.core.exceptions import ValidationError
-from appPH.utils import evidencia_upload_path
+from appPH.utils import evidencia_upload_path, comprimir_imagen_webp
 
 class Evidencia(models.Model):
     idEvidenciaPK = models.AutoField(primary_key=True)
@@ -43,7 +43,16 @@ class Evidencia(models.Model):
                  raise ValidationError("El detalle de auditoría no está asociado a una pregunta válida.")
 
     def save(self, *args, **kwargs):
-        self.full_clean()  # llama a clean() antes de guardar
+        # CORRECCIÓN: Verificar extensión en lugar de PK
+        # Si hay archivo Y el nombre NO termina en .webp, intentamos convertir
+        if self.archivo and not self.archivo.name.lower().endswith('.webp'):
+            try:
+                self.archivo = comprimir_imagen_webp(self.archivo)
+            except Exception as e:
+                print(f"Error al convertir imagen a WebP: {e}")
+                # Si falla la conversión, sigue guardando el original (fallback)
+        
+        self.full_clean()
         super().save(*args, **kwargs)
 
     def __str__(self):

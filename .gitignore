@@ -1,2 +1,24 @@
+# --- Archivos de Sistema y Entorno ---
+__pycache__/
+*.py[cod]
+*$py.class
+env/
+venv/
+.env
+
+# --- Archivos de Base de Datos (Local) ---
+db.sqlite3
+
+# --- Archivos Multimedia y Estáticos Generados ---
+# Ignoramos la carpeta media completa porque contiene evidencias y reportes
 media/
+# Opcional: Si no quieres subir los estáticos recolectados
+staticfiles/
+
+# --- Ejecutables y Herramientas ---
+# Esto evitará que subas tailwindcss.exe
+*.exe
 tailwindcss.exe
+
+# --- Archivos de VS Code (Opcional) ---
+.vscode/

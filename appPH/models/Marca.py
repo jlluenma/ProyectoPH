@@ -5,6 +5,13 @@ class Marca(models.Model):
     idMarcaPK = models.AutoField(primary_key=True)
     nombreMarca = models.CharField(max_length=100, unique=True)
     estado = models.BooleanField(default=True)
+    # 🛑 NUEVOS CAMPOS DE PERSONALIZACIÓN 🛑
+    logo = models.ImageField(upload_to='logos_marcas/', null=True, blank=True)
+    color_primario = models.CharField(max_length=7, default='#D7000F', help_text="Formato HEX, ej: #D7000F")
+    color_secundario = models.CharField(max_length=7, default='#2d2d2d', help_text="Formato HEX")
+    
+    # Campo para el ícono del navegador (Favicon)
+    favicon = models.ImageField(upload_to='favicons/', null=True, blank=True)
 
     def __str__(self):
         return self.nombreMarca
