@@ -43,4 +43,7 @@ RUN python manage.py collectstatic --noinput
 ENV IN_DOCKER_BUILD False
 
 # 7. Comando para iniciar el servidor (Gunicorn)
-CMD gunicorn ProyectoPH.wsgi:application --bind 0.0.0.0:$PORT
+# Dockerfile (Última línea)
+
+# Usamos 'sh -c' explícitamente para que expanda la variable $PORT
+CMD sh -c "gunicorn ProyectoPH.wsgi:application --bind 0.0.0.0:${PORT:-8000}"
