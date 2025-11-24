@@ -44,10 +44,10 @@ ENV IN_DOCKER_BUILD False
 COPY entrypoint.sh /app/entrypoint.sh
 RUN chmod +x /app/entrypoint.sh
 
-# 🛑 8. PUNTO DE ENTRADA (Inicia el script) 🛑
+# 🛑 8. PUNTO DE ENTRADA (Inicia el script)
 # Esto ejecuta las migraciones antes de arrancar el servidor
 ENTRYPOINT ["/app/entrypoint.sh"]
 
-# 🛑 9. COMANDO PRINCIPAL (El servidor final) 🛑
+# 🛑 9. COMANDO PRINCIPAL (El servidor final)
 # Usamos el formato Shell para que Docker interprete la variable $PORT
 CMD gunicorn ProyectoPH.wsgi:application --bind 0.0.0.0:$PORT
