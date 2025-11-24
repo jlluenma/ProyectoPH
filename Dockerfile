@@ -25,25 +25,25 @@ WORKDIR /app
 COPY requirements.txt /app/
 RUN pip install --no-cache-dir -r requirements.txt
 
-# 🛑 4. COPIAR CÓDIGO DEL PROYECTO 🛑
-# CRÍTICO: El código (settings.py, manage.py) debe estar disponible ANTES de cualquier manage.py
+# 4. COPIAR CÓDIGO DEL PROYECTO
 COPY . /app/ 
 
 # 5. CONFIGURACIÓN DEL BUILD
-# Inyectar una variable de entorno para que settings.py sepa que está en fase de construcción.
-# Esto permite que Django use la configuración de la BD SQLite de fallback.
 ENV IN_DOCKER_BUILD True 
 
 # 6. EJECUTAR COMANDOS DE DJANGO
-# Recolectar archivos estáticos (CSS Tailwind)
 RUN python manage.py collectstatic --noinput
 
-# LIMPIEZA (Opcional pero recomendado): Remover la variable de entorno de la imagen final 
-# para que no interfiera con el tiempo de ejecución.
+# LIMPIEZA
 ENV IN_DOCKER_BUILD False
 
-# 7. Comando para iniciar el servidor (Gunicorn)
-# Dockerfile (Última línea)
+# NUEVOS PASOS PARA EL ENTRYPOINT SCRIPT
 
-# Usamos 'sh -c' explícitamente para que expanda la variable $PORT
-CMD ["sh", "entrypoint.sh"]
+# 7. Copiar el script de entrada y darle permisos de ejecución
+COPY entrypoint.sh /app/entrypoint.sh
+RUN chmod +x /app/entrypoint.sh
+
+# 8. Definir el script como el punto de entrada
+# Esto es lo que se ejecuta al inicio del contenedor.
+ENTRYPOINT ["/bin/sh", "/app/entrypoint.sh"]
+
