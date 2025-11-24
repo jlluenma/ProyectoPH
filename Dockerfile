@@ -7,7 +7,7 @@ FROM python:3.11-slim
 ENV PYTHONUNBUFFERED 1
 ENV PYTHONDONTWRITEBYTECODE 1
 
-# 1. INSTALAR DEPENDENCIAS DE SISTEMA (Pango, Cairo, etc.)
+# 1. INSTALAR DEPENDENCIAS DE SISTEMA (Pango, Cairo, lxml, Postgres)
 RUN apt-get update \
     && apt-get install -y \
     build-essential python3-dev libpq-dev libffi-dev \
@@ -22,17 +22,25 @@ RUN apt-get update \
 WORKDIR /app
 
 # 3. Copiar y instalar REQUERIMIENTOS DE PYTHON
-# CRÍTICO: Este paso instala dj-database-url, WeasyPrint, etc.
 COPY requirements.txt /app/
 RUN pip install --no-cache-dir -r requirements.txt
 
-# 🛑 4. COPIAR CÓDIGO DEL PROYECTO (settings.py, manage.py) 🛑
-# Esto debe ocurrir antes de ejecutar cualquier manage.py
+# 🛑 4. COPIAR CÓDIGO DEL PROYECTO 🛑
+# CRÍTICO: El código (settings.py, manage.py) debe estar disponible ANTES de cualquier manage.py
 COPY . /app/ 
 
-# 5. Ejecutar comandos de Django (Ahora las librerías existen)
-# Esta línea debe ser la primera ejecución de Django
+# 5. CONFIGURACIÓN DEL BUILD
+# Inyectar una variable de entorno para que settings.py sepa que está en fase de construcción.
+# Esto permite que Django use la configuración de la BD SQLite de fallback.
+ENV IN_DOCKER_BUILD True 
+
+# 6. EJECUTAR COMANDOS DE DJANGO
+# Recolectar archivos estáticos (CSS Tailwind)
 RUN python manage.py collectstatic --noinput
 
-# 6. Comando para iniciar el servidor (Gunicorn)
+# LIMPIEZA (Opcional pero recomendado): Remover la variable de entorno de la imagen final 
+# para que no interfiera con el tiempo de ejecución.
+ENV IN_DOCKER_BUILD False
+
+# 7. Comando para iniciar el servidor (Gunicorn)
 CMD ["gunicorn", "ProyectoPH.wsgi:application", "--bind", "0.0.0.0:8000"]

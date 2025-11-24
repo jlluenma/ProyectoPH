@@ -90,16 +90,27 @@ WSGI_APPLICATION = 'ProyectoPH.wsgi.application'
 # 5. BASE DE DATOS (Configuración para Producción/Railway)
 # ----------------------------------------------------------------------
 
-DATABASE_URL = config('DATABASE_URL')
+# 🛑 NUEVO: Detectar si estamos en la fase de construcción de Docker 🛑
+IN_DOCKER_BUILD = os.environ.get('IN_DOCKER_BUILD', 'False') == 'True'
 
-DATABASES = {
-    'default': dj_database_url.config(
-        # Si la variable de entorno NO EXISTE (durante el build), 
-        # Django usará la cadena de conexión de SQLite.
-        default=config('DATABASE_URL', default=f"sqlite:///{BASE_DIR / 'db.sqlite3'}"),
-        conn_max_age=600
-    )
-}
+# CRÍTICO: Si estamos construyendo o la URL existe, usa la configuración real
+if not IN_DOCKER_BUILD:
+    DATABASES = {
+        'default': dj_database_url.config(
+            # Si la variable existe en el entorno, la usa. Si no, usa el fallback de SQLite.
+            default=config('DATABASE_URL', default=f"sqlite:///{BASE_DIR / 'db.sqlite3'}"),
+            conn_max_age=600
+        )
+    }
+else:
+    # 🛑 FALLBACK DURANTE EL BUILD: Usar SQLite simple y estático. 🛑
+    # Esto resuelve el UndefinedValueError, ya que no se necesita dj_database_url.
+    DATABASES = {
+        'default': {
+            'ENGINE': 'django.db.backends.sqlite3',
+            'NAME': BASE_DIR / 'db.sqlite3',
+        }
+    }
 
 
 # ----------------------------------------------------------------------
