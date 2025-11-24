@@ -126,7 +126,7 @@ LOGIN_REDIRECT_URL = 'home'
 LOGOUT_REDIRECT_URL = 'signin'
 
 LANGUAGE_CODE = 'es-pe'
-TIME_ZONE = 'America/Lima'
+TIME_ZONE = 'America/Bogota'
 USE_I18N = True
 USE_TZ = True 
 
