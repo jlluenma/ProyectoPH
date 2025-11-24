@@ -1,12 +1,14 @@
 #!/bin/sh
 
-# 1. Ejecutar collectstatic (Esto crea los archivos CSS)
+# Ejecutar collectstatic (Esto crea los archivos CSS)
 echo "Running collectstatic..."
 python manage.py collectstatic --no-input
 
-# 2. Aplicar migraciones
+# Aplicar migraciones
 echo "Applying migrations..."
 python manage.py migrate --no-input
+
+# El script termina aquí. Railway ejecutará el CMD (Gunicorn) automáticamente después.
 
 # 3. NOTA: El proceso se detiene aquí. Railway usará este script
 # y luego, automáticamente, ejecutará:

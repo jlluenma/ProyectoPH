@@ -134,16 +134,5 @@ DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
 
 ROOT_URLCONF = 'ProyectoPH.urls'
 WSGI_APPLICATION = 'ProyectoPH.wsgi.application'
-```
-
----
 
 ## 🚀 Pasos Finales en Railway
-
-Ahora que el código está limpio y el `Dockerfile` está correcto, el despliegue debería ser exitoso.
-
-1.  **Git Commit y Push:**
-    ```bash
-    git add .
-    git commit -m "Final configuration fix: Settings ready for Railway production build"
-    git push origin main
