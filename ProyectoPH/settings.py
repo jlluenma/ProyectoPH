@@ -12,7 +12,7 @@ from decouple import config
 BASE_DIR = Path(__file__).resolve().parent.parent
 
 # ----------------------------------------------------------------------
-# 1. SEGURIDAD Y CONFIGURACIÓN DE ENTORNO
+# 1. SEGURIDAD Y CONFIGURACIÓN DE ENTORNO (CRÍTICO)
 # ----------------------------------------------------------------------
 
 # Carga segura desde el archivo .env (o variables de entorno de Railway)
@@ -20,8 +20,9 @@ SECRET_KEY = config('SECRET_KEY', default='super_clave_falsa_solo_para_el_build'
 DEBUG = config('DEBUG', default=False, cast=bool)
 ALLOWED_HOSTS = config('ALLOWED_HOSTS', default='127.0.0.1,localhost').split(',')
 
-# 🛑 NUEVO: Detectar si estamos en la fase de construcción de Docker 🛑
-IN_DOCKER_BUILD = os.environ.get('IN_DOCKER_BUILD', 'False') == 'True'
+# 🛑 VARIABLES DE ESTADO Y ENTORNO (DEBEN ESTAR AQUÍ) 🛑
+IN_DOCKER_BUILD = os.environ.get('IN_DOCKER_BUILD', 'False') == 'True' 
+DATABASE_URL_ENV = config('DATABASE_URL', default='')
 
 
 # ----------------------------------------------------------------------
@@ -52,7 +53,7 @@ INSTALLED_APPS = [
 
 MIDDLEWARE = [
     'django.middleware.security.SecurityMiddleware',
-    'whitenoise.middleware.WhiteNoiseMiddleware', # WhiteNoise para estáticos
+    'whitenoise.middleware.WhiteNoiseMiddleware',
     'django.contrib.sessions.middleware.SessionMiddleware',
     'django.middleware.common.CommonMiddleware',
     'django.middleware.csrf.CsrfViewMiddleware',
@@ -61,9 +62,13 @@ MIDDLEWARE = [
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
 ]
 
+
+# ----------------------------------------------------------------------
+# 4. RUTAS Y TEMPLATES
+# ----------------------------------------------------------------------
+
 ROOT_URLCONF = 'ProyectoPH.urls'
 
-# 🛑 ESTE BLOQUE FALTABA EN LA CONSOLIDACIÓN FINAL 🛑
 TEMPLATES = [
     {
         'BACKEND': 'django.template.backends.django.DjangoTemplates',
@@ -87,14 +92,24 @@ WSGI_APPLICATION = 'ProyectoPH.wsgi.application'
 # ----------------------------------------------------------------------
 
 if not IN_DOCKER_BUILD:
-    DATABASES = {
-        'default': dj_database_url.config(
-            default=config('DATABASE_URL', default=f"sqlite:///{BASE_DIR / 'db.sqlite3'}"),
-            conn_max_age=600
-        )
-    }
+    # 🛑 CONFIGURACIÓN DE EJECUCIÓN (PRODUCCIÓN/DESARROLLO) 🛑
+    if DATABASE_URL_ENV:
+        DATABASES = {
+            'default': dj_database_url.config(
+                default=DATABASE_URL_ENV,
+                conn_max_age=600
+            )
+        }
+    else:
+        # Fallback de desarrollo local si no hay URL de entorno
+        DATABASES = {
+            'default': {
+                'ENGINE': 'django.db.backends.sqlite3',
+                'NAME': BASE_DIR / 'db.sqlite3',
+            }
+        }
 else:
-    # 🛑 FALLBACK DURANTE EL BUILD: Usar SQLite simple y estático. 🛑
+    # 🛑 FALLBACK DURANTE EL BUILD (SQLite estático) 🛑
     DATABASES = {
         'default': {
             'ENGINE': 'django.db.backends.sqlite3',
@@ -146,13 +161,8 @@ LOGIN_REDIRECT_URL = 'home'
 LOGOUT_REDIRECT_URL = 'signin'
 
 LANGUAGE_CODE = 'es-pe'
-TIME_ZONE = 'America/Bogota'
+TIME_ZONE = 'America/Lima' # Usando Lima como zona horaria base de Perú (UTC-5)
 USE_I18N = True
 USE_TZ = True 
 
 DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
-
-ROOT_URLCONF = 'ProyectoPH.urls'
-WSGI_APPLICATION = 'ProyectoPH.wsgi.application'
-
-## 🚀 Pasos Finales en Railway
