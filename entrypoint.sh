@@ -1,18 +1,20 @@
 #!/bin/sh
 
-# Si PORT no está definido, usa 8000 por defecto
-PORT=${PORT:-8000}
-
-echo 'Running collecstatic...'
+# 1. Ejecutar collectstatic (Esto crea los archivos CSS)
+echo "Running collectstatic..."
 python manage.py collectstatic --no-input
 
-echo 'Applying migrations...'
-# Nota: La línea wait_for_db no es necesaria si ya haces migrate aquí, 
-# pero si la usas, asegúrate de que el comando exista.
-python manage.py migrate
+# 2. Aplicar migraciones
+echo "Applying migrations..."
+python manage.py migrate --no-input
 
-echo 'Running server...'
-exec gunicorn ProyectoPH.wsgi:application --bind 0.0.0.0:$PORT
+# 3. NOTA: El proceso se detiene aquí. Railway usará este script
+# y luego, automáticamente, ejecutará:
+# exec gunicorn ProyectoPH.wsgi:application --bind 0.0.0.0:$PORT
+# justo al final.
+
+# Por lo tanto, no necesitamos la última línea de Gunicorn aquí.
+# El script termina aquí después de las migraciones.
 
 
 #!/bin/sh
