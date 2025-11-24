@@ -46,4 +46,4 @@ ENV IN_DOCKER_BUILD False
 # Dockerfile (Última línea)
 
 # Usamos 'sh -c' explícitamente para que expanda la variable $PORT
-CMD gunicorn ProyectoPH.wsgi:application --bind 0.0.0.0:$PORT
+CMD ["sh", "entrypoint.sh"]
