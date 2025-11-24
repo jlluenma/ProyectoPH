@@ -22,16 +22,16 @@ RUN apt-get update \
 WORKDIR /app
 
 # 3. Copiar y instalar REQUERIMIENTOS DE PYTHON
-# CRÍTICO: Este paso debe instalar dj-database-url, WeasyPrint, etc.
 COPY requirements.txt /app/
 RUN pip install --no-cache-dir -r requirements.txt
 
-# 🛑 CORRECCIÓN: COPIAR EL CÓDIGO *DESPUÉS* DE LA INSTALACIÓN 🛑
-# Esto hace que manage.py y settings.py (que tienen los imports) solo se carguen aquí.
-COPY . /app/ 
+# 🛑 PASO CRÍTICO: COPIAR EL CÓDIGO DEL PROYECTO (settings.py, manage.py, ProyectoPH) 🛑
+# Esto DEBE ocurrir antes de ejecutar cualquier comando manage.py
+COPY . /app/
 
 # 5. Ejecutar comandos de Django (Ahora las librerías existen)
 # Recolectar archivos estáticos (CSS Tailwind)
+# El problema de 'ModuleNotFoundError' al correr manage.py se resuelve con el COPY correcto.
 RUN python manage.py collectstatic --noinput
 
 # 6. Comando para iniciar el servidor (Gunicorn)
