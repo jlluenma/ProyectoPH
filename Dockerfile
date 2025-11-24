@@ -22,12 +22,13 @@ RUN apt-get update \
 WORKDIR /app
 
 # 3. Copiar y instalar REQUERIMIENTOS DE PYTHON
-# Esto debe hacerse ANTES de cualquier comando manage.py
+# CRÍTICO: Este paso debe instalar dj-database-url, WeasyPrint, etc.
 COPY requirements.txt /app/
 RUN pip install --no-cache-dir -r requirements.txt
 
-# 4. Copiar el resto del código (incluye settings.py y manage.py)
-COPY . /app/
+# 🛑 CORRECCIÓN: COPIAR EL CÓDIGO *DESPUÉS* DE LA INSTALACIÓN 🛑
+# Esto hace que manage.py y settings.py (que tienen los imports) solo se carguen aquí.
+COPY . /app/ 
 
 # 5. Ejecutar comandos de Django (Ahora las librerías existen)
 # Recolectar archivos estáticos (CSS Tailwind)
