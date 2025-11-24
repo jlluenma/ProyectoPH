@@ -2,205 +2,214 @@
 {% load static %}
 {% block content %}
 
-    <div class="mb-8">
-        <div class="flex items-center gap-2 text-sm text-gray-500 mb-1">
-            <span>Auditorías</span> / <span class="text-pizza-red font-medium">En Curso</span>
-        </div>
-        <h1 class="text-3xl font-bold text-gray-900">
-            Auditoría Tienda {{ auditoria.idTiendaFK.codigoTienda }}
-        </h1>
-        <p class="text-gray-500 mt-1">{{ auditoria.idTiendaFK.distrito }}</p>
+<div class="mb-8">
+    <div class="flex items-center gap-2 text-sm text-gray-500 mb-1">
+        <span>Auditorías</span> / <span class="text-pizza-red font-medium">En Curso</span>
     </div>
+    <h1 class="text-3xl font-bold text-gray-900">
+        Auditoría Tienda {{ auditoria.idTiendaFK.codigoTienda }}
+    </h1>
+    <p class="text-gray-500 mt-1">{{ auditoria.idTiendaFK.distrito }}</p>
+</div>
 
-    <div id="status-mensaje" class="fixed bottom-4 right-4 z-50 bg-gray-800 text-white px-6 py-3 rounded-lg shadow-lg text-sm font-medium hidden transition-opacity duration-300">
+<div id="status-mensaje"
+    class="fixed bottom-4 right-4 z-50 bg-gray-800 text-white px-6 py-3 rounded-lg shadow-lg text-sm font-medium hidden transition-opacity duration-300">
+</div>
+
+<div id="cuestionario" class="space-y-10">
+
+    {% for categoria in categorias_agrupadas %}
+    <section>
+        <div class="sticky top-16 z-40 bg-gray-50/95 backdrop-blur py-3 border-b border-gray-200 mb-4">
+            <h2 class="text-xl font-bold text-gray-800 flex items-center gap-2">
+                <span class="w-1.5 h-6 bg-pizza-red rounded-full"></span>
+                {{ categoria.nombre }}
+            </h2>
         </div>
 
-    <div id="cuestionario" class="space-y-10">
-    
-    {% for categoria in categorias_agrupadas %}
-        <section>
-            <div class="sticky top-16 z-40 bg-gray-50/95 backdrop-blur py-3 border-b border-gray-200 mb-4">
-                <h2 class="text-xl font-bold text-gray-800 flex items-center gap-2">
-                    <span class="w-1.5 h-6 bg-pizza-red rounded-full"></span>
-                    {{ categoria.nombre }}
-                </h2>
-            </div>
+        <div class="space-y-4">
+            {% for detalle in categoria.detalles %}
+            {% with requiere_evidencia=detalle.idPreguntaFK.requiereEvidencia %}
 
-            <div class="space-y-4">
-                {% for detalle in categoria.detalles %}
-                    {% with requiere_evidencia=detalle.idPreguntaFK.requiereEvidencia %}
-                    
-                    <div id="detalle-{{ detalle.idDetallePK }}" 
-                         class="bg-white rounded-xl shadow-sm border border-gray-200 p-6 hover:shadow-md transition-shadow duration-200">
-                        
-                        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
-                            
-                            <div class="lg:col-span-7">
-                                <div class="flex justify-between items-start gap-2">
-                                    <h3 class="text-base font-medium text-gray-900 leading-snug">
-                                        {{ detalle.idPreguntaFK.descripcionPregunta }}
-                                    </h3>
-                                    {% if requiere_evidencia %}
-                                        <span class="shrink-0 inline-flex items-center px-2.5 py-0.5 rounded-md text-xs font-bold bg-orange-100 text-orange-700 border border-orange-200">
-                                            FOTO
-                                        </span>
-                                    {% endif %}
+            <div id="detalle-{{ detalle.idDetallePK }}"
+                class="bg-white rounded-xl shadow-sm border border-gray-200 p-6 hover:shadow-md transition-shadow duration-200">
+
+                <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+
+                    <div class="lg:col-span-7">
+                        <div class="flex justify-between items-start gap-2">
+                            <h3 class="text-base font-medium text-gray-900 leading-snug">
+                                {{ detalle.idPreguntaFK.descripcionPregunta }}
+                            </h3>
+                            {% if requiere_evidencia %}
+                            <span
+                                class="shrink-0 inline-flex items-center px-2.5 py-0.5 rounded-md text-xs font-bold bg-orange-100 text-orange-700 border border-orange-200">
+                                FOTO
+                            </span>
+                            {% endif %}
+                        </div>
+
+                        <div class="mt-4">
+                            <label class="inline-flex items-center cursor-pointer group">
+                                <div class="relative flex items-center">
+                                    <input type="checkbox"
+                                        class="respuesta-check peer w-6 h-6 border-2 border-gray-300 rounded cursor-pointer transition accent-pizza-red focus:ring-pizza-red focus:ring-offset-0"
+                                        data-detalle-pk="{{ detalle.idDetallePK }}" {% if detalle.verificacion
+                                        %}checked>
                                 </div>
+                                <span class="ml-3 text-gray-700 font-medium group-hover:text-gray-900 transition">Cumple
+                                    el estándar</span>
+                            </label>
+                        </div>
+                    </div>
 
-                                <div class="mt-4">
-                                    <label class="inline-flex items-center cursor-pointer group">
-                                        <div class="relative flex items-center">
-                                            <input type="checkbox" 
-                                                   class="respuesta-check peer w-6 h-6 text-pizza-red border-2 border-gray-300 rounded focus:ring-pizza-red cursor-pointer transition"
-                                                   data-detalle-pk="{{ detalle.idDetallePK }}"
-                                                   {% if detalle.verificacion %}checked{% endif %}>
-                                        </div>
-                                        <span class="ml-3 text-gray-700 font-medium group-hover:text-gray-900 transition">Cumple el estándar</span>
-                                    </label>
-                                </div>
-                            </div>
+                    <div class="lg:col-span-5 flex flex-col gap-3 border-l lg:pl-6 border-gray-100">
 
-                            <div class="lg:col-span-5 flex flex-col gap-3 border-l lg:pl-6 border-gray-100">
-                                
-                                <textarea class="respuesta-detalle w-full p-3 bg-gray-50 border border-gray-200 rounded-lg text-sm focus:bg-white focus:ring-2 focus:ring-pizza-red focus:border-transparent transition placeholder-gray-400"
-                                          rows="2"
-                                          data-detalle-pk="{{ detalle.idDetallePK }}"
-                                          placeholder="Añadir observación...">{{ detalle.detalle }}</textarea>
+                        <textarea class="respuesta-detalle w-full p-3 border border-gray-300 rounded-lg 
+                 focus:ring-red-500 focus:border-red-500 
+                 text-base shadow-sm" rows="2" data-detalle-pk="{{ detalle.idDetallePK }}"
+                            placeholder="Escribe una observación aquí...">{{ detalle.detalle }}</textarea>
 
-                                {% if requiere_evidencia %}
-                                <div class="form-evidencia bg-orange-50 rounded-lg p-3 border border-orange-100" 
-                                     data-detalle-pk="{{ detalle.idDetallePK }}">
-                                    <div class="flex items-center gap-2">
-                                        <input type="file" 
-                                               class="input-archivo block w-full text-xs text-gray-500
+                        {% if requiere_evidencia %}
+                        <div class="form-evidencia bg-orange-50 rounded-lg p-3 border border-orange-100"
+                            data-detalle-pk="{{ detalle.idDetallePK }}">
+                            <div class="flex items-center gap-2">
+                                <input type="file" class="input-archivo block w-full text-xs text-gray-500
                                                       file:mr-2 file:py-1.5 file:px-3
                                                       file:rounded-md file:border-0
                                                       file:text-xs file:font-bold
                                                       file:bg-white file:text-orange-700
                                                       hover:file:bg-orange-50 cursor-pointer"
-                                               data-detalle-pk="{{ detalle.idDetallePK }}">
-                                        
-                                        <button class="btn-subir-evidencia bg-gray-900 hover:bg-black text-white p-2 rounded-md transition shadow-sm"
-                                                title="Subir Archivo"
-                                                data-detalle-pk="{{ detalle.idDetallePK }}">
-                                            <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" />
-                                            </svg>
-                                        </button>
-                                    </div>
-                                    <p class="evidencia-mensaje text-[10px] mt-1 font-semibold h-3" id="evidencia-msg-{{ detalle.idDetallePK }}"></p>
-                                </div>
-                                {% endif %}
+                                    data-detalle-pk="{{ detalle.idDetallePK }}">
+
+                                <button
+                                    class="btn-subir-evidencia bg-gray-900 hover:bg-black text-white p-2 rounded-md transition shadow-sm"
+                                    title="Subir Archivo" data-detalle-pk="{{ detalle.idDetallePK }}">
+                                    <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none"
+                                        viewBox="0 0 24 24" stroke="currentColor">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                            d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" />
+                                    </svg>
+                                </button>
                             </div>
-
+                            <p class="evidencia-mensaje text-[10px] mt-1 font-semibold h-3"
+                                id="evidencia-msg-{{ detalle.idDetallePK }}"></p>
                         </div>
+                        {% endif %}
                     </div>
-                    {% endwith %}
-                {% endfor %}
+
+                </div>
             </div>
-        </section>
+            {% endwith %}
+            {% endfor %}
+        </div>
+    </section>
     {% endfor %}
-    </div>
+</div>
 
-    <div class="mt-12 mb-20 flex justify-end gap-4 border-t pt-6">
-        
-        <button id="cancelarAuditoriaBtn" 
-                class="bg-white hover:bg-gray-100 text-gray-700 font-bold py-3 px-6 rounded-xl border border-gray-300 shadow-sm transform transition hover:-translate-y-0.5 flex items-center gap-2">
-            <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 text-gray-500" viewBox="0 0 20 20" fill="currentColor">
-              <path fill-rule="evenodd" d="M9 2a1 1 0 00-.894.553L7.382 4H4a1 1 0 000 2v10a2 2 0 002 2h8a2 2 0 002-2V6a1 1 0 100-2h-3.382l-.724-1.447A1 1 0 0011 2H9zM7 8a1 1 0 012 0v6a1 1 0 11-2 0V8zm5-1a1 1 0 00-1 1v6a1 1 0 102 0V8a1 1 0 00-1-1z" clip-rule="evenodd" />
-            </svg>
-            <span>Cancelar Auditoría</span>
-        </button>
+<div class="mt-12 mb-20 flex justify-end gap-4 border-t pt-6">
 
-        <button id="finalizarAuditoriaBtn" 
-                class="bg-pizza-red hover:bg-red-700 text-white text-lg font-bold py-3 px-8 rounded-xl shadow-lg shadow-red-200 transform transition hover:-translate-y-0.5 hover:shadow-xl flex items-center gap-2">
-            <span>Finalizar Auditoría</span>
-            <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" viewBox="0 0 20 20" fill="currentColor">
-              <path fill-rule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clip-rule="evenodd" />
-            </svg>
-        </button>
-    </div>
+    <button id="cancelarAuditoriaBtn"
+        class="bg-white hover:bg-gray-100 text-gray-700 font-bold py-3 px-6 rounded-xl border border-gray-300 shadow-sm transform transition hover:-translate-y-0.5 flex items-center gap-2">
+        <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 text-gray-500" viewBox="0 0 20 20" fill="currentColor">
+            <path fill-rule="evenodd"
+                d="M9 2a1 1 0 00-.894.553L7.382 4H4a1 1 0 000 2v10a2 2 0 002 2h8a2 2 0 002-2V6a1 1 0 100-2h-3.382l-.724-1.447A1 1 0 0011 2H9zM7 8a1 1 0 012 0v6a1 1 0 11-2 0V8zm5-1a1 1 0 00-1 1v6a1 1 0 102 0V8a1 1 0 00-1-1z"
+                clip-rule="evenodd" />
+        </svg>
+        <span>Cancelar Auditoría</span>
+    </button>
 
-    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
-    <script>
-        $(document).ready(function() {
-            // Variables Globales
-            const auditoriaId = "{{ auditoria.idAuditoriaPK }}";
-            const statusMessage = $('#status-mensaje');
-            
-            // --- CONFIGURACIÓN DEL MENSAJE FLOTANTE (UI) ---
-            // --- CONFIGURACIÓN DEL MENSAJE FLOTANTE (UI) ---
-            // --- CONFIGURACIÓN DEL MENSAJE FLOTANTE (UI) ---
-            // --- CONFIGURACIÓN DEL MENSAJE FLOTANTE (UI) ---
+    <button id="finalizarAuditoriaBtn"
+        class="bg-pizza-red hover:bg-red-700 text-white text-lg font-bold py-3 px-8 rounded-xl shadow-lg shadow-red-200 transform transition hover:-translate-y-0.5 hover:shadow-xl flex items-center gap-2">
+        <span>Finalizar Auditoría</span>
+        <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" viewBox="0 0 20 20" fill="currentColor">
+            <path fill-rule="evenodd"
+                d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z"
+                clip-rule="evenodd" />
+        </svg>
+    </button>
+</div>
 
-            function showToast(msg, type) {
-                
-                // 1. Limpiar TODAS las clases de fondo y texto que puedan generar conflicto
-                statusMessage.removeClass('bg-red-700 bg-green-600 bg-pizza-dark bg-gray-800 text-red-600 text-green-600 text-yellow-600 text-white hidden');
-                
-                // 2. Aplicar Background y Texto
-                if (type === 'error') {
-                    // 🛑 Error: Fondo Rojo + Texto Blanco
-                    statusMessage.addClass('bg-red-700 text-white'); 
-                } else if (type === 'success') {
-                    // 🟢 Éxito: Fondo Verde + Texto Blanco
-                    statusMessage.addClass('bg-green-600 text-white');
-                } else {
-                    // 🔵 Info/Default: Fondo Oscuro (Custom) + Texto Blanco
-                    statusMessage.addClass('bg-pizza-dark text-white'); 
-                }
+<script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+<script>
+    $(document).ready(function () {
+        // Variables Globales
+        const auditoriaId = "{{ auditoria.idAuditoriaPK }}";
+        const statusMessage = $('#status-mensaje');
 
-                statusMessage.html(msg).fadeIn();
+        // --- CONFIGURACIÓN DEL MENSAJE FLOTANTE (UI) ---
+        // --- CONFIGURACIÓN DEL MENSAJE FLOTANTE (UI) ---
+        // --- CONFIGURACIÓN DEL MENSAJE FLOTANTE (UI) ---
+        // --- CONFIGURACIÓN DEL MENSAJE FLOTANTE (UI) ---
 
-                // Ocultar automáticamente después de 3 segundos (si no es error crítico)
-                if (type !== 'error') {
-                    setTimeout(() => {
-                        statusMessage.fadeOut();
-                    }, 3000);
-                }
+        function showToast(msg, type) {
+
+            // 1. Limpiar TODAS las clases de fondo y texto que puedan generar conflicto
+            statusMessage.removeClass('bg-red-700 bg-green-600 bg-pizza-dark bg-gray-800 text-red-600 text-green-600 text-yellow-600 text-white hidden');
+
+            // 2. Aplicar Background y Texto
+            if (type === 'error') {
+                // 🛑 Error: Fondo Rojo + Texto Blanco
+                statusMessage.addClass('bg-red-700 text-white');
+            } else if (type === 'success') {
+                // 🟢 Éxito: Fondo Verde + Texto Blanco
+                statusMessage.addClass('bg-green-600 text-white');
+            } else {
+                // 🔵 Info/Default: Fondo Oscuro (Custom) + Texto Blanco
+                statusMessage.addClass('bg-pizza-dark text-white');
             }
 
-            // --- UTILIDADES ---
-            function getCookie(name) {
-                let cookieValue = null;
-                if (document.cookie && document.cookie !== '') {
-                    const cookies = document.cookie.split(';');
-                    for (let i = 0; i < cookies.length; i++) {
-                        const cookie = cookies[i].trim();
-                        if (cookie.substring(0, name.length + 1) === (name + '=')) {
-                            cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
-                            break;
-                        }
+            statusMessage.html(msg).fadeIn();
+
+            // Ocultar automáticamente después de 3 segundos (si no es error crítico)
+            if (type !== 'error') {
+                setTimeout(() => {
+                    statusMessage.fadeOut();
+                }, 3000);
+            }
+        }
+
+        // --- UTILIDADES ---
+        function getCookie(name) {
+            let cookieValue = null;
+            if (document.cookie && document.cookie !== '') {
+                const cookies = document.cookie.split(';');
+                for (let i = 0; i < cookies.length; i++) {
+                    const cookie = cookies[i].trim();
+                    if (cookie.substring(0, name.length + 1) === (name + '=')) {
+                        cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+                        break;
                     }
                 }
-                return cookieValue;
             }
-            const csrftoken = getCookie('csrftoken');
+            return cookieValue;
+        }
+        const csrftoken = getCookie('csrftoken');
 
-            // --- LÓGICA DE AJAX ---
+        // --- LÓGICA DE AJAX ---
 
-            // 1. Guardar Respuesta (Checkbox/Texto)
-            // FUNCIÓN CENTRAL: Actualiza un DetalleAuditoria (PATCH)
-            function updateDetalle(pk, field, value) {
-            const data = {[field]: value}; 
+        // 1. Guardar Respuesta (Checkbox/Texto)
+        // FUNCIÓN CENTRAL: Actualiza un DetalleAuditoria (PATCH)
+        function updateDetalle(pk, field, value) {
+            const data = { [field]: value };
             showToast('Guardando...', 'info'); // Usamos showToast para feedback de guardado
 
             $.ajax({
                 url: "{% url 'detalle-auditoria-update' pk=0 %}".replace('/0/', '/' + pk + '/'),
-                type: 'PATCH', 
+                type: 'PATCH',
                 contentType: 'application/json',
                 data: JSON.stringify(data),
                 headers: { 'X-CSRFToken': csrftoken },
-                success: function(response) {
+                success: function (response) {
                     // No hacemos nada en success (el showToast('Guardando...') ya es suficiente feedback)
                 },
-                error: function(xhr) {
+                error: function (xhr) {
                     let errorMsg = 'Error al guardar.';
-                    
+
                     // CAPTURA ESPECÍFICA DEL ERROR DE CAMPO 'detalle'
                     if (xhr.status === 400 && xhr.responseJSON) {
                         const responseData = xhr.responseJSON;
-                        
+
                         // Si el error es sobre el campo 'detalle' (obligatorio si no cumple)
                         if (responseData.detalle) {
                             errorMsg = responseData.detalle[0];
@@ -212,146 +221,146 @@
                     }
 
                     // Mostrar el error de validación en el Toast (Rojo)
-                    showToast(errorMsg, 'error'); 
+                    showToast(errorMsg, 'error');
                 }
             });
         }
-            
-            // 2. Subir Evidencia
-            function uploadEvidencia(detallePk, file) {
-                const formData = new FormData();
-                formData.append('idDetalleFK', detallePk);
-                formData.append('archivo', file);          
-                
-                const msgEl = $('#evidencia-msg-' + detallePk);
-                msgEl.text('Subiendo...').removeClass('text-red-600 text-green-600').addClass('text-yellow-600');
 
-                $.ajax({
-                    url: "{% url 'evidencia-create' %}",
-                    type: 'POST',
-                    contentType: false, 
-                    processData: false, 
-                    data: formData,
-                    headers: { 'X-CSRFToken': csrftoken },
-                    success: function(response) {
-                        msgEl.text('Imagen guardada correctamente').removeClass('text-yellow-600').addClass('text-green-600');
-                        showToast('Imagen subida con éxito', 'success');
-                    },
-                    error: function(xhr) {
-                        let errorMsg = 'Error al subir.';
-                        if (xhr.responseJSON) errorMsg += ' ' + JSON.stringify(xhr.responseJSON);
-                        msgEl.text(errorMsg).removeClass('text-yellow-600').addClass('text-red-600');
-                        showToast('Error al subir imagen', 'error');
-                    }
-                });
+        // 2. Subir Evidencia
+        function uploadEvidencia(detallePk, file) {
+            const formData = new FormData();
+            formData.append('idDetalleFK', detallePk);
+            formData.append('archivo', file);
+
+            const msgEl = $('#evidencia-msg-' + detallePk);
+            msgEl.text('Subiendo...').removeClass('text-red-600 text-green-600').addClass('text-yellow-600');
+
+            $.ajax({
+                url: "{% url 'evidencia-create' %}",
+                type: 'POST',
+                contentType: false,
+                processData: false,
+                data: formData,
+                headers: { 'X-CSRFToken': csrftoken },
+                success: function (response) {
+                    msgEl.text('Imagen guardada correctamente').removeClass('text-yellow-600').addClass('text-green-600');
+                    showToast('Imagen subida con éxito', 'success');
+                },
+                error: function (xhr) {
+                    let errorMsg = 'Error al subir.';
+                    if (xhr.responseJSON) errorMsg += ' ' + JSON.stringify(xhr.responseJSON);
+                    msgEl.text(errorMsg).removeClass('text-yellow-600').addClass('text-red-600');
+                    showToast('Error al subir imagen', 'error');
+                }
+            });
+        }
+
+        // --- EVENT LISTENERS ---
+
+        // Checkbox: Cumple
+        $('.respuesta-check').on('change', function () {
+            const pk = $(this).data('detalle-pk');
+            const isChecked = $(this).is(':checked');
+            updateDetalle(pk, 'verificacion', isChecked);
+        });
+
+        // Textarea: Observación
+        $('.respuesta-detalle').on('blur', function () {
+            const pk = $(this).data('detalle-pk');
+            const text = $(this).val();
+            updateDetalle(pk, 'detalle', text);
+        });
+
+        // Botón: Subir
+        $('.btn-subir-evidencia').on('click', function (event) {
+            event.preventDefault(); // Evita recargar la página
+            const pk = $(this).data('detalle-pk');
+            // Buscar el input file dentro del mismo contenedor padre
+            const container = $(this).closest('.form-evidencia');
+            const fileInput = container.find('.input-archivo')[0];
+
+            if (fileInput.files.length === 0) {
+                showToast('Por favor selecciona una imagen primero.', 'error');
+                return;
             }
 
-            // --- EVENT LISTENERS ---
-            
-            // Checkbox: Cumple
-            $('.respuesta-check').on('change', function() {
-                const pk = $(this).data('detalle-pk');
-                const isChecked = $(this).is(':checked');
-                updateDetalle(pk, 'verificacion', isChecked);
-            });
-
-            // Textarea: Observación
-            $('.respuesta-detalle').on('blur', function() {
-                const pk = $(this).data('detalle-pk');
-                const text = $(this).val();
-                updateDetalle(pk, 'detalle', text);
-            });
-            
-            // Botón: Subir
-            $('.btn-subir-evidencia').on('click', function(event) {
-                event.preventDefault(); // Evita recargar la página
-                const pk = $(this).data('detalle-pk');
-                // Buscar el input file dentro del mismo contenedor padre
-                const container = $(this).closest('.form-evidencia');
-                const fileInput = container.find('.input-archivo')[0];
-                
-                if (fileInput.files.length === 0) {
-                    showToast('Por favor selecciona una imagen primero.', 'error');
-                    return;
-                }
-                
-                uploadEvidencia(pk, fileInput.files[0]);
-            });
+            uploadEvidencia(pk, fileInput.files[0]);
+        });
 
 
-            // Botón: Finalizar Auditoría
-            $('#finalizarAuditoriaBtn').click(function() {
-                if (!confirm("¿Estás seguro de finalizar la auditoría? No podrás hacer cambios después.")) {
-                    return;
-                }
+        // Botón: Finalizar Auditoría
+        $('#finalizarAuditoriaBtn').click(function () {
+            if (!confirm("¿Estás seguro de finalizar la auditoría? No podrás hacer cambios después.")) {
+                return;
+            }
 
-                showToast('Procesando cierre de auditoría...', 'info');
-                
-                $.ajax({
-                    url: "{% url 'auditoria-finalizar' pk=0 %}".replace('/0/', '/' + auditoriaId + '/'),
-                    type: 'POST', 
-                    headers: { 'X-CSRFToken': csrftoken },
-                    success: function(response) {
-                        showToast(`¡Auditoría Finalizada! Resultado: ${response.resultado_final}%`, 'success');
-                        
-                        // Bloquear interfaz
-                        $('input, textarea, button').prop('disabled', true);
-                        
-                        // Redirigir
-                        setTimeout(() => {
-                            window.location.href = "{% url 'panelauditorias' %}";
-                        }, 3000);
-                    },
-                    error: function(xhr) {
-                        let errorMsg = 'No se pudo finalizar.';
-                        
-                        if (xhr.responseJSON) {
-                            const data = xhr.responseJSON;
-                            if (data.estado) errorMsg = data.estado[0];
-                            else if (data.error) errorMsg = data.error;
-                            else errorMsg += ' ' + JSON.stringify(data);
-                        }
-                        
-                        showToast(errorMsg, 'error');
-                        $('#cancelarAuditoriaBtn, #finalizarAuditoriaBtn').prop('disabled', false).removeClass('opacity-50');
+            showToast('Procesando cierre de auditoría...', 'info');
+
+            $.ajax({
+                url: "{% url 'auditoria-finalizar' pk=0 %}".replace('/0/', '/' + auditoriaId + '/'),
+                type: 'POST',
+                headers: { 'X-CSRFToken': csrftoken },
+                success: function (response) {
+                    showToast(`¡Auditoría Finalizada! Resultado: ${response.resultado_final}%`, 'success');
+
+                    // Bloquear interfaz
+                    $('input, textarea, button').prop('disabled', true);
+
+                    // Redirigir
+                    setTimeout(() => {
+                        window.location.href = "{% url 'panelauditorias' %}";
+                    }, 3000);
+                },
+                error: function (xhr) {
+                    let errorMsg = 'No se pudo finalizar.';
+
+                    if (xhr.responseJSON) {
+                        const data = xhr.responseJSON;
+                        if (data.estado) errorMsg = data.estado[0];
+                        else if (data.error) errorMsg = data.error;
+                        else errorMsg += ' ' + JSON.stringify(data);
                     }
-                });
-            });
 
-            $('#cancelarAuditoriaBtn').click(function() {
-                // Advertencia fuerte para evitar clics accidentales
-                if (!confirm("¿Estás seguro de CANCELAR esta auditoría?\n\nSe borrarán todos los datos ingresados y las fotos subidas. Esta acción no se puede deshacer.")) {
-                    return;
+                    showToast(errorMsg, 'error');
+                    $('#cancelarAuditoriaBtn, #finalizarAuditoriaBtn').prop('disabled', false).removeClass('opacity-50');
                 }
-
-                showToast('Cancelando y eliminando datos...', 'info');
-                
-                // Deshabilitar botones para evitar doble clic
-                $('#cancelarAuditoriaBtn, #finalizarAuditoriaBtn').prop('disabled', true).addClass('opacity-50');
-
-                $.ajax({
-                    url: "{% url 'auditoria-cancelar' pk=0 %}".replace('/0/', '/' + auditoriaId + '/'),
-                    type: 'DELETE',  // Método HTTP DELETE
-                    headers: { 'X-CSRFToken': csrftoken },
-                    success: function(response) {
-                        showToast('Auditoría cancelada correctamente.', 'success');
-                        
-                        // Redirigir al panel inmediatamente
-                        setTimeout(() => {
-                            window.location.href = "{% url 'panelauditorias' %}";
-                        }, 1500);
-                    },
-                    error: function(xhr) {
-                        let errorMsg = 'No se pudo cancelar.';
-                        if (xhr.responseJSON && xhr.responseJSON.error) {
-                            errorMsg = xhr.responseJSON.error;
-                        }
-                        // Reactivar botones si falló
-                        $('#cancelarAuditoriaBtn, #finalizarAuditoriaBtn').prop('disabled', false).removeClass('opacity-50');
-                        showToast(errorMsg, 'error');
-                    }
-                });
             });
         });
-    </script>
+
+        $('#cancelarAuditoriaBtn').click(function () {
+            // Advertencia fuerte para evitar clics accidentales
+            if (!confirm("¿Estás seguro de CANCELAR esta auditoría?\n\nSe borrarán todos los datos ingresados y las fotos subidas. Esta acción no se puede deshacer.")) {
+                return;
+            }
+
+            showToast('Cancelando y eliminando datos...', 'info');
+
+            // Deshabilitar botones para evitar doble clic
+            $('#cancelarAuditoriaBtn, #finalizarAuditoriaBtn').prop('disabled', true).addClass('opacity-50');
+
+            $.ajax({
+                url: "{% url 'auditoria-cancelar' pk=0 %}".replace('/0/', '/' + auditoriaId + '/'),
+                type: 'DELETE',  // Método HTTP DELETE
+                headers: { 'X-CSRFToken': csrftoken },
+                success: function (response) {
+                    showToast('Auditoría cancelada correctamente.', 'success');
+
+                    // Redirigir al panel inmediatamente
+                    setTimeout(() => {
+                        window.location.href = "{% url 'panelauditorias' %}";
+                    }, 1500);
+                },
+                error: function (xhr) {
+                    let errorMsg = 'No se pudo cancelar.';
+                    if (xhr.responseJSON && xhr.responseJSON.error) {
+                        errorMsg = xhr.responseJSON.error;
+                    }
+                    // Reactivar botones si falló
+                    $('#cancelarAuditoriaBtn, #finalizarAuditoriaBtn').prop('disabled', false).removeClass('opacity-50');
+                    showToast(errorMsg, 'error');
+                }
+            });
+        });
+    });
+</script>
 {% endblock content %}

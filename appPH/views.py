@@ -28,7 +28,7 @@ from .utils import get_tienda_path_components
 def home(request):
     try:
         # Fetch user and role efficiently
-        usuario = Usuario.objects.select_related('idRolFK').get(user=request.user) 
+        usuario = Usuario.objects.select_related('idRolFK', 'idEmpleadoFK__idTiendaFK').get(user=request.user)
     except Usuario.DoesNotExist:
         logout(request)
         return redirect('signin')
@@ -36,22 +36,40 @@ def home(request):
     rol_lower = usuario.idRolFK.nombreRol.lower() if usuario.idRolFK else None
     es_administrador = rol_lower == "administrador"
 
-    # 1. Permiso para Solicitudes de Acceso
+    # --- 0. CHEQUEOS DE SEGURIDAD (Lobby / Inactivo) ---
+    # (Es importante mantener esto para que usuarios pendientes no vean el dashboard)
+    if rol_lower == "pendiente":
+        return redirect('lobby')
+    if not usuario.estado or not usuario.idRolFK:
+        logout(request)
+        return redirect('signin')
+
+    # --- 1. CÁLCULO DE PERMISOS ---
+
+    # A. Solicitudes de Acceso
     puede_aprobar_usuarios = usuario.tiene_permiso('usuario_editar') or es_administrador
-    #puede_gestionar_carnets = rol_lower in ["gerente de tienda", "asistente gerencial", "gerente de area"] or es_administrador
     
-    # 2. Permiso para Gestión de Tiendas
-    # Verificamos estrictamente si tiene los permisos necesarios o es admin
+    # B. Gestión de Tiendas (Funcionalidad)
     puede_gestionar_tiendas = (
         usuario.tiene_permiso('tienda_editar') or
-        #usuario.tiene_permiso('empleado_editar') or
+        # usuario.tiene_permiso('empleado_editar') or # Descomentar si es necesario
         es_administrador
     )
-    # NUEVA LÓGICA: SISTEMA DE NOTIFICACIONES (CARNETS)
+    
+    # C. Gestión de Tiendas (Visibilidad Estructural para Roles Superiores)
+    # 🛑 CORRECCIÓN: Esto debe estar FUERA de cualquier if/for
+    ROLES_GESTION_VISIBLE = [
+        "gerente de área", "gerente de area", 
+        "gerente regional", 
+        "administrador", "admin"
+    ]
+    es_rol_gestion_visible = rol_lower in ROLES_GESTION_VISIBLE
+
+    # --- 2. SISTEMA DE NOTIFICACIONES (CARNETS) ---
     notificaciones = []
     tiendas_ids_jurisdiccion = []
 
-    # 1. Determinar Jurisdicción (Simplificado para Home)
+    # 2.1. Determinar Jurisdicción
     if rol_lower in ["gerente de tienda", "asistente gerencial"]:
         if usuario.idEmpleadoFK and usuario.idEmpleadoFK.idTiendaFK:
             tiendas_ids_jurisdiccion.append(usuario.idEmpleadoFK.idTiendaFK.idTiendaPK)
@@ -64,21 +82,19 @@ def home(request):
     elif es_administrador:
         tiendas_ids_jurisdiccion = list(Tienda.objects.values_list('idTiendaPK', flat=True))
 
-    # 2. Buscar Carnets por Vencer (Próximos 30 días)
+    # 2.2. Buscar Carnets por Vencer
     if tiendas_ids_jurisdiccion:
         hoy = date.today()
         fecha_limite = hoy + timedelta(days=30)
         
         carnets_proximos = Carnet.objects.filter(
             idEmpleadoFK__idTiendaFK__in=tiendas_ids_jurisdiccion,
-            fechaVencimiento__range=[hoy, fecha_limite] # Entre hoy y 30 días
+            fechaVencimiento__range=[hoy, fecha_limite]
         ).select_related('idEmpleadoFK', 'idEmpleadoFK__idTiendaFK').order_by('fechaVencimiento')
 
-        # 3. Formatear como notificaciones
+        # 2.3. Formatear
         for carnet in carnets_proximos:
             dias_restantes = (carnet.fechaVencimiento - hoy).days
-            
-            # Definir urgencia visual
             tipo_alerta = 'urgente' if dias_restantes <= 7 else 'aviso'
             
             notificaciones.append({
@@ -86,8 +102,15 @@ def home(request):
                 'mensaje': f"El carnet de <strong>{carnet.idEmpleadoFK.nombres}</strong> ({carnet.idEmpleadoFK.idTiendaFK.codigoTienda}) vence en {dias_restantes} días.",
                 'fecha': carnet.fechaVencimiento,
                 'tipo': tipo_alerta,
-                'url': 'panel_carnets' # Nombre de la URL para redirigir
+                'url': 'panel_carnets'
             })
+
+    # --- DEBUG ---
+    print(f"--- DEBUG GESTIÓN TIENDAS ---")
+    print(f"Rol detectado: '{rol_lower}'")
+    print(f"¿Está en la lista visible?: {es_rol_gestion_visible}")
+    # 🛑 CORRECCIÓN: Usamos la variable correcta 'puede_gestionar_tiendas'
+    print(f"¿Tiene permisos funcionales?: {puede_gestionar_tiendas}") 
 
     return render(request, 'html/index.html', {
         'usuario': usuario,
@@ -95,7 +118,8 @@ def home(request):
         
         'puede_aprobar_usuarios': puede_aprobar_usuarios,
         'puede_gestionar_tiendas': puede_gestionar_tiendas,
-        #'puede_gestionar_carnets': puede_gestionar_carnets,
+        'es_rol_gestion_visible': es_rol_gestion_visible, # Necesario para el if/else del template
+        
         'notificaciones': notificaciones,
     })
     
@@ -483,6 +507,18 @@ def generar_reporte_pdf(request, pk):
             resultado__isnull=False
         )
 
+        if settings.MEDIA_ROOT.startswith('/'):
+            # Linux/Mac
+            media_root_uri = f"file://{settings.MEDIA_ROOT}"
+        else:
+            # Windows: Necesita un slash extra y barras invertidas corregidas
+            media_root_uri = f"file:///{settings.MEDIA_ROOT.replace(os.sep, '/')}"
+
+        context = {
+            # ... (tus otras variables) ...
+            'media_root': media_root_uri, # <--- AGREGAR ESTA VARIABLE
+        }
+
         # 1.1. LÓGICA DE ROLES
         
         # Rol 1: Encargado de turno (El Auditor/Creador)
@@ -591,8 +627,9 @@ def generar_reporte_pdf(request, pk):
             'detalles_auditoria': detalles_de_esta_auditoria, 
             'total_cumple': total_cumple,
             'total_no_cumple': total_no_cumple,
-            'resultado_global': auditoria.resultado,
+            'resultado_global': auditoria.resultado,    
             'request': request, 
+            'media_root': media_root_uri,
         }
 
         # --- 3. GENERAR HTML Y CONVERTIR A BYTES ---
@@ -829,7 +866,7 @@ class CarnetListCreateAPIView(generics.ListCreateAPIView):
         Sobrescribe el guardado para inspeccionar los datos antes de la persistencia.
         """
         
-        # 🛑 1. DEPURACIÓN: Imprime los datos validados en la terminal 🛑
+        # 1. DEPURACIÓN: Imprime los datos validados en la terminal
         print("\n--- DEBUG: CARNET CREATE DATA ---")
         # Esto te dirá si 'idEmpleadoFK' está presente y qué valor tiene
         print(serializer.validated_data)

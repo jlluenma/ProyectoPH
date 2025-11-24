@@ -1,134 +1,382 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="es">
+
 <head>
     <meta charset="UTF-8">
     <title>Reporte Auditoría #{{ auditoria.idAuditoriaPK }}</title>
+
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap" rel="stylesheet">
+    evidencia
     <style>
-        /* CSS VITAL para el PDF */
-        body { font-family: Arial, sans-serif; margin: 0; padding: 0; font-size: 10pt; }
-        .header { display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid #333; padding-bottom: 10px; margin-bottom: 20px; }
-        .info-box { line-height: 1.5; }
-        .result-box { background-color: #4CAF50; color: white; padding: 15px; border-radius: 5px; text-align: center; font-size: 1.8em; font-weight: bold; width: 150px; }
-        .table-summary, .table-detail { width: 100%; border-collapse: collapse; margin-bottom: 30px; }
-        .table-summary th, .table-summary td { border: 1px solid #ddd; padding: 8px; text-align: left; }
-        .table-summary th { background-color: #f2f2f2; }
-        .category-header { background-color: #eee; font-weight: bold; padding: 10px; border-bottom: 1px solid #ccc; }
-        .category-detail td { padding-left: 20px; }
+        /* --- ESTILOS GENERALES --- */
+        @page {
+            size: A4;
+            margin: 2cm;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            font-size: 10pt;
+            color: #333;
+            line-height: 1.4;
+        }
+
+        /* --- CABECERA --- */
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            border-bottom: 3px solid #D7000F;
+            /* Rojo Pizza Hut */
+            padding-bottom: 20px;
+            margin-bottom: 30px;
+        }
+
+        .header h1 {
+            margin: 0 0 8px 0;
+            font-size: 18pt;
+            color: #111;
+            font-weight: 800;
+        }
+
+        .info-box {
+            font-size: 10pt;
+            color: #555;
+            line-height: 1.6;
+        }
+
+        /* Caja de Resultado */
+        .result-box {
+            color: white;
+            padding: 15px;
+            border-radius: 8px;
+            text-align: center;
+            width: 140px;
+            box-shadow: 0 2px 5px rgba(0, 0, 0, 0.1);
+        }
+
+        .result-number {
+            font-size: 24pt;
+            font-weight: 800;
+            display: block;
+            line-height: 1;
+            margin-bottom: 5px;
+        }
+
+        .result-label {
+            font-size: 9pt;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            font-weight: 600;
+        }
+
+        /* Clases dinámicas para el color (Soluciona el error de sintaxis) */
+        .aprobado {
+            background-color: #2E7D32;
+        }
+
+        /* Verde */
+        .reprobado {
+            background-color: #D32F2F;
+        }
+
+        /* Rojo */
+
+        /* --- TABLAS --- */
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-bottom: 25px;
+        }
+
+        th {
+            background-color: #f3f4f6;
+            color: #444;
+            font-weight: 700;
+            text-transform: uppercase;
+            font-size: 8pt;
+            padding: 10px 12px;
+            text-align: left;
+            border-bottom: 2px solid #e5e7eb;
+        }
+
+        td {
+            padding: 12px;
+            border-bottom: 1px solid #eee;
+            vertical-align: middle;
+        }
+
+        /* --- TÍTULOS DE SECCIÓN --- */
+        h2 {
+            font-size: 14pt;
+            margin-top: 30px;
+            margin-bottom: 15px;
+            color: #111;
+            border-bottom: 1px solid #eee;
+            padding-bottom: 5px;
+        }
+
+        .category-title {
+            background-color: #fff;
+            color: #D7000F;
+            font-size: 11pt;
+            font-weight: bold;
+            padding: 10px 0 5px 0;
+            border-bottom: 1px solid #D7000F;
+            margin-top: 15px;
+            margin-bottom: 10px;
+            text-transform: uppercase;
+        }
+
+        /* --- ICONOS E INDICADORES --- */
+        .icon-check {
+            color: #2E7D32;
+            font-size: 14pt;
+        }
+
+        .icon-cross {
+            color: #D32F2F;
+            font-size: 14pt;
+        }
+
+        .indicator {
+            display: inline-block;
+            font-size: 7pt;
+            padding: 3px 6px;
+            border-radius: 4px;
+            background-color: #f3f4f6;
+            color: #666;
+            margin-right: 4px;
+            font-weight: 600;
+            border: 1px solid #e5e7eb;
+        }
+
+        /* --- ANEXO --- */
+        .anexo-item {
+            margin-bottom: 30px;
+            page-break-inside: avoid;
+        }
+
+        .anexo-header {
+            background-color: #f9fafb;
+            padding: 12px;
+            border-left: 4px solid #333;
+            margin-bottom: 12px;
+            display: flow-root;
+            /* Fix para floats */
+        }
+
+        .anexo-status-pass {
+            color: #2E7D32;
+            font-weight: bold;
+            float: right;
+            font-size: 0.9em;
+        }
+
+        .anexo-status-fail {
+            color: #D32F2F;
+            font-weight: bold;
+            float: right;
+            font-size: 0.9em;
+        }
+
+        .obs-box {
+            background: #fff;
+            padding: 5px 0;
+            margin-bottom: 15px;
+            color: #555;
+        }
+
+        /* Grid de Imágenes para PDF */
+        .image-grid {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 15px;
+        }
+
+        .image-container {
+            width: 48%;
+            /* 2 por fila */
+            border: 1px solid #e5e7eb;
+            padding: 5px;
+            border-radius: 4px;
+            text-align: center;
+            box-sizing: border-box;
+        }
+
+        .evidence-img {
+            max-width: 100%;
+            max-height: 220px;
+            object-fit: contain;
+            display: block;
+            margin: 0 auto;
+        }
+
+        .evidence-id {
+            font-size: 8pt;
+            color: #999;
+            margin-top: 5px;
+        }
+
+        /* ... otros estilos ... */
+
+        .text-center {
+            text-align: center;
+        }
+
+        /* Clases para el conteo de No Cumple */
+        .count-danger {
+            color: #D32F2F;
+            font-weight: bold;
+        }
+
+        .count-neutral {
+            color: #aaa;
+            font-weight: normal;
+            /* O bold si prefieres */
+        }
     </style>
 </head>
+
 <body>
-<div class="header">
-    <div>
-        <h1>{{ auditoria.idTiendaFK.codigoTienda | upper }} / {{ auditoria.idTiendaFK.distrito | upper }}</h1>
-        
-        <div class="info-box">
-            Gerente de área: <strong>{{ gerente_area_nombre | upper }}</strong><br>
-            Encargado de turno: <strong>{{ encargado_turno | upper }}</strong><br>
-            Fecha de Evaluación: <strong>{{ auditoria.fechaHora|date:"d/m/Y" }}</strong>
+
+    <div class="header">
+        <div>
+            <h1>{{ auditoria.idTiendaFK.codigoTienda | upper }} / {{ auditoria.idTiendaFK.distrito | upper }}</h1>
+            <div class="info-box">
+                Gerente de área: <strong>{{ gerente_area_nombre | upper }}</strong><br>
+                Encargado de turno: <strong>{{ encargado_turno | upper }}</strong><br>
+                Fecha de Evaluación: <strong>{{ auditoria.fechaHora|date:"d/m/Y" }}</strong>
+            </div>
+        </div>
+
+        <div class="result-box {% if auditoria.resultado >= 80 %}aprobado{% else %}reprobado{% endif %}">
+            <span class="result-number">{{ auditoria.resultado }}%</span>
+            <span class="result-label">{% if auditoria.resultado >= 80 %}Aprobado{% else %}Reprobado{% endif %}</span>
         </div>
     </div>
-    <div class="result-box">
-        {{ auditoria.resultado }}%
-        <div>Aprobado</div>
-    </div>
-</div>
 
-<h2>Resumen de Cumplimiento</h2>
-<table class="table-summary">
-    <thead>
-        <tr>
-            <th>Categorías</th>
-            <th>Cumple</th>
-            <th>No cumple</th>
-            <th>% de cumplimiento</th>
-        </tr>
-    </thead>
-    <tbody>
-        {% for cat in categorias_agrupadas %}
-        <tr>
-            <td>{{ cat.nombre }}</td>
-            <td>{{ cat.cumple_count }}</td>
-            <td>{{ cat.no_cumple_count }}</td>
-            <td>{{ cat.porcentaje }}</td>
-        </tr>
-        {% endfor %}
-        <tr>
-            <td><strong>Total</strong></td>
-            <td><strong>{{ total_cumple }}</strong></td>
-            <td><strong>{{ total_no_cumple }}</strong></td>
-            <td><strong>{{ resultado_global }}</strong></td>
-        </tr>
-    </tbody>
-</table>
-
-<h2>Detalle de la Evaluación</h2>
-{% for categoria in categorias_agrupadas %}
-    <h3 class="category-header">{{ categoria.nombre }}</h3>
-    <table class="table-detail">
-        {% for detalle in categoria.detalles %}
+    <h2>Resumen Ejecutivo</h2>
+    <table class="table-summary">
+        <thead>
             <tr>
-                <td style="width: 70%;">{{ detalle.idPreguntaFK.descripcionPregunta }}</td>
-                <td style="width: 15%; text-align: center;">
+                <th>Categoría</th>
+                <th style="text-align: center;">Cumple</th>
+                <th style="text-align: center;">No cumple</th>
+                <th style="text-align: right;">% Cumplimiento</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for cat in categorias_agrupadas %}
+            <tr>
+                <td>{{ cat.nombre }}</td>
+                <td style="text-align: center;">{{ cat.cumple_count }}</td>
+                <td class="text-center {% if cat.no_cumple_count > 0 %}count-danger{% else %}count-neutral{% endif %}">
+                    {{ cat.no_cumple_count }}
+                </td>
+                <td style="text-align: right; font-weight: bold;">{{ cat.porcentaje }}%</td>
+            </tr>
+            {% endfor %}
+            <tr style="background-color: #f9fafb; border-top: 2px solid #ccc;">
+                <td><strong>TOTAL GLOBAL</strong></td>
+                <td style="text-align: center;"><strong>{{ total_cumple }}</strong></td>
+                <td style="text-align: center;"><strong>{{ total_no_cumple }}</strong></td>
+                <td style="text-align: right; font-size: 1.1em;"><strong>{{ resultado_global }}%</strong></td>
+            </tr>
+        </tbody>
+    </table>
+
+    <h2 style="margin-top: 40px;">Detalle de Evaluación</h2>
+
+    {% for categoria in categorias_agrupadas %}
+    <div class="category-title">{{ categoria.nombre }}</div>
+
+    <table>
+        <thead>
+            <tr>
+                <th style="width: 75%;">Pregunta</th>
+                <th style="width: 10%; text-align: center;">Estado</th>
+                <th style="width: 15%; text-align: center;">Info</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for detalle in categoria.detalles %}
+            <tr>
+                <td>{{ detalle.idPreguntaFK.descripcionPregunta }}</td>
+
+                <td style="text-align: center;">
                     {% if detalle.verificacion %}
-                        ✅ CUMPLE
+                    <span class="icon-check">✅</span>
                     {% else %}
-                        ❌ NO CUMPLE
+                    <span class="icon-cross">❌</span>
                     {% endif %}
                 </td>
-                <td style="width: 15%;">
+
+                <td style="text-align: center;">
+                    {% if detalle.archivos_adjuntos.all %}
+                    <span class="indicator">📷 Foto</span>
+                    {% endif %}
                     {% if detalle.detalle %}
-                        (Obs: {{ detalle.detalle }})
+                    <span class="indicator">📝 Nota</span>
                     {% endif %}
                 </td>
             </tr>
-        {% endfor %}
+            {% endfor %}
+        </tbody>
     </table>
-{% endfor %}
-
-{# Encabezado del Anexo #}
-<h2 style="page-break-before: always;">Anexo de Evidencias</h2>
-<hr>
-
-{% if detalles_auditoria %}
-    {% for detalle in detalles_auditoria %}
-        {% if detalle.archivos_adjuntos.all %} 
-            
-            {# 🛑 MOSTRAR EL TEXTO COMPLETO DE LA PREGUNTA 🛑 #}
-            <h3 style="margin-bottom: 5px;">Pregunta:</h3>
-            <p style="font-size: 10pt; font-style: italic; margin-top: 0;">{{ detalle.idPreguntaFK.descripcionPregunta }}</p>
-            <p>Observación: {{ detalle.detalle|default:"Sin observación." }}</p>
-            
-            {# 🛑 CONTENEDOR FLEXBOX PARA IMÁGENES EN LÍNEA 🛑 #}
-            <div style="display: flex; flex-wrap: wrap; justify-content: start; gap: 15px; margin-bottom: 30px;">
-                
-                {% for evidencia in detalle.archivos_adjuntos.all %}
-                    
-                    {# Caja individual con ancho limitado #}
-                    <div style="border: 1px solid #e0e0e0; padding: 10px; border-radius: 5px; 
-                                flex: 0 1 48%; /* Permite 2 imágenes por fila (48% de ancho) */ 
-                                max-width: 48%; 
-                                box-sizing: border-box; 
-                                text-align: center;">
-                                
-                        {# 🛑 TAMAÑO DE IMAGEN UNIFORME 🛑 #}
-                        <img src="{{ request.scheme }}://{{ request.get_host }}{{ evidencia.archivo.url }}" 
-                             alt="Evidencia {{ evidencia.pk }}" 
-                             style="max-width: 100%; /* Limita la imagen al contenedor */ 
-                                    height: auto; 
-                                    max-height: 250px; /* Altura máxima para uniformar */
-                                    display: block; 
-                                    margin: 0 auto;">
-                        
-                        <p style="font-size: 0.8em; color: #666; margin-top: 5px;">Evidencia ID: {{ evidencia.pk }}</p>
-                    </div>
-                {% endfor %}
-            </div>
-            <div style="page-break-after: always;"></div>
-        {% endif %}
     {% endfor %}
-{% else %}
-    <p>No se encontraron evidencias adjuntas para esta auditoría.</p>
-{% endif %}
+
+    <div style="page-break-before: always;"></div>
+    <h2 style="border-bottom: 2px solid #333; padding-bottom: 10px;">Anexo de Evidencias y Observaciones</h2>
+
+    {% if detalles_auditoria %}
+    {% for detalle in detalles_auditoria %}
+
+    {% if detalle.detalle or detalle.archivos_adjuntos.all %}
+
+    <div class="anexo-item">
+        <div class="anexo-header">
+            {% if detalle.verificacion %}
+            <span class="anexo-status-pass">✅ CUMPLE</span>
+            {% else %}
+            <span class="anexo-status-fail">❌ NO CUMPLE</span>
+            {% endif %}
+
+            <span style="font-weight: bold; color: #333; display: block;">
+                {{ detalle.idPreguntaFK.idCategoriaFK.nombreCategoria }}
+            </span>
+
+            <span style="font-size: 0.95em; color: #555;">
+                {{ detalle.idPreguntaFK.descripcionPregunta }}
+            </span>
+        </div>
+
+        {% if detalle.detalle %}
+        <div class="obs-box">
+            <strong>Observación:</strong> {{ detalle.detalle }}
+        </div>
+        {% endif %}
+
+        {% if detalle.archivos_adjuntos.all %}
+        <div class="image-grid">
+            {% for evidencia in detalle.archivos_adjuntos.all %}
+            <div class="image-container">
+                <img src="{{ media_root }}/{{ evidencia.archivo.name }}" class="evidence-img" alt="Evidencia">
+
+                <p class="evidence-id">ID: {{ evidencia.pk }}</p>
+            </div>
+            {% endfor %}
+        </div>
+        {% endif %}
+    </div>
+
+    {% endif %}
+    {% endfor %}
+    {% else %}
+    <p style="text-align: center; color: #999; margin-top: 50px; font-style: italic;">No hay observaciones ni evidencias
+        registradas para esta auditoría.</p>
+    {% endif %}
 
 </body>
+
 </html>

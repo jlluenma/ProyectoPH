@@ -2,7 +2,7 @@ import os
 from datetime import datetime
 # IMPORTA LOS MODELOS NECESARIOS AQUÍ:
 from .models import Tienda, Marca
-from PIL import Image
+from PIL import Image,ImageOps
 from io import BytesIO
 from django.core.files.uploadedfile import InMemoryUploadedFile
 
@@ -55,52 +55,81 @@ def carnet_upload_path(instance, filename):
         filename
     )
 
+import os
+import sys
+from PIL import Image, ImageOps, UnidentifiedImageError
+from io import BytesIO
+from django.core.files.uploadedfile import InMemoryUploadedFile
+
 def comprimir_imagen_webp(uploaded_image):
     """
-    Convierte imagen a WebP y optimiza. Incluye Logs de depuración.
+    Convierte a WebP, corrige rotación Y REDIMENSIONA para evitar PDFs gigantes.
     """
-    print(f"--- [DEBUG] Iniciando conversión para: {uploaded_image.name} ---")
-    
+    print(f"--- [DEBUG] Iniciando procesamiento de: {uploaded_image.name} ---")
+
     # 1. Validar extensión
     filename = uploaded_image.name
-    if not filename.lower().endswith(('.jpg', '.jpeg', '.png', '.bmp', '.tiff')):
-        print(f"--- [DEBUG] Formato no soportado para conversión. Se guarda original. ---")
+    # Incluimos .webp para procesar también las que ya son webp pero muy grandes
+    if not filename.lower().endswith(('.jpg', '.jpeg', '.png', '.bmp', '.tiff', '.webp')):
         return uploaded_image
 
     try:
-        # 2. Asegurar lectura desde el inicio
+        # Asegurar lectura desde el inicio
         if hasattr(uploaded_image, 'seek'):
             uploaded_image.seek(0)
 
-        # 3. Abrir imagen
-        img = Image.open(uploaded_image)
-        
-        # 4. Convertir a RGB si es necesario
-        if img.mode in ("RGBA", "P"):
-            img = img.convert("RGB")
+        # Usamos 'with' para gestionar la memoria de la imagen original
+        with Image.open(uploaded_image) as img_original:
+            
+            # Cargar y copiar para evitar bloqueos de archivo
+            img_original.load()
+            img = img_original.copy()
 
-        # 5. Guardar en buffer como WebP
-        output_io = BytesIO()
-        img.save(output_io, format='WEBP', quality=80, method=6)
-        output_io.seek(0) # Volver al inicio del buffer para leerlo
+            # 2. CORRECCIÓN DE ROTACIÓN (EXIF)
+            # Esto arregla las fotos que salen volteadas
+            img = ImageOps.exif_transpose(img)
 
-        # 6. Crear nuevo nombre
-        new_filename = os.path.splitext(filename)[0] + '.webp'
+            # 3. Convertir a RGB (Necesario para guardar como WebP si origen es PNG/RGBA)
+            if img.mode in ("RGBA", "P"):
+                img = img.convert("RGB")
 
-        # 7. Crear el nuevo objeto de archivo Django
-        new_image = InMemoryUploadedFile(
-            file=output_io,
-            field_name='ImageField',
-            name=new_filename,
-            content_type='image/webp',
-            size=output_io.getbuffer().nbytes, # Tamaño real de los datos
-            charset=None
-        )
-        
-        print(f"--- [DEBUG] Conversión EXITOSA. Nuevo nombre: {new_filename} ---")
-        return new_image
+            # 🛑 4. REDIMENSIONADO (CRÍTICO PARA EL PDF) 🛑
+            # Definimos el tamaño máximo (en píxeles) para el lado más largo.
+            # 1000px es suficiente calidad para un reporte A4 y reduce el peso drásticamente.
+            max_dimension = 1000 
+            
+            if img.width > max_dimension or img.height > max_dimension:
+                # .thumbnail redimensiona la imagen IN-SITU manteniendo la proporción.
+                # Es más rápido y seguro que calcular el ratio manualmente.
+                img.thumbnail((max_dimension, max_dimension), Image.Resampling.LANCZOS)
+                print(f"--- [DEBUG] Imagen redimensionada a: {img.size} ---")
+
+            # 5. Guardar en buffer como WebP
+            output_io = BytesIO()
+            # Bajamos la calidad a 75 (Estándar web/impresión ligera) para optimizar peso
+            img.save(output_io, format='WEBP', quality=75, method=6)
+            output_io.seek(0)
+
+            # 6. Crear nuevo nombre y objeto
+            # Aseguramos que la extensión sea .webp
+            new_filename = os.path.splitext(filename)[0] + '.webp'
+            
+            new_image = InMemoryUploadedFile(
+                file=output_io,
+                field_name='ImageField',
+                name=new_filename,
+                content_type='image/webp',
+                size=output_io.getbuffer().nbytes,
+                charset=None
+            )
+            
+            # Cerramos la copia de la imagen
+            img.close()
+            
+            print(f"--- [DEBUG] Procesamiento finalizado. Nuevo tamaño: {new_image.size} bytes ---")
+            return new_image
 
     except Exception as e:
-        print(f"--- [DEBUG] ERROR CRÍTICO en conversión: {e} ---")
-        # Si falla, devolvemos el original para no perder el dato
+        print(f"--- [ERROR] Error procesando imagen: {e} ---")
+        # Si falla algo, devolvemos la imagen original para no perder datos
         return uploaded_image

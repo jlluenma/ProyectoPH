@@ -5,9 +5,17 @@ __pycache__/
 env/
 venv/
 .env
+*.pyc
+
+# Entornos Virtuales
+venv/
+.venv/
 
 # --- Archivos de Base de Datos (Local) ---
+*.log
 db.sqlite3
+/media/
+/staticfiles/
 
 # --- Archivos Multimedia y Estáticos Generados ---
 # Ignoramos la carpeta media completa porque contiene evidencias y reportes
@@ -22,3 +30,6 @@ tailwindcss.exe
 
 # --- Archivos de VS Code (Opcional) ---
 .vscode/
+
+# Archivos de Entorno (CRÍTICO)
+.env
