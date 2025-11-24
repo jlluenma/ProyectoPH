@@ -119,23 +119,39 @@ else:
 
 # STATIC FILES (Tailwind CSS, JS)
 STATIC_URL = '/static/'
-STATIC_ROOT = BASE_DIR / 'staticfiles' # Donde WhiteNoise encontrará los archivos recolectados
+STATIC_ROOT = BASE_DIR / 'staticfiles'
 
 # MEDIA FILES (Evidencias, PDFs)
 MEDIA_URL = '/media/'
-# MEDIA_ROOT es solo para el modo de desarrollo local
-MEDIA_ROOT = os.path.join(BASE_DIR, 'media') 
+MEDIA_ROOT = os.path.join(BASE_DIR, 'media')
 
-# Configuración de Cloudinary
-CLOUDINARY_STORAGE = {
-    'CLOUD_NAME': config('CLOUDINARY_CLOUD_NAME'),
-    'API_KEY': config('CLOUDINARY_API_KEY'),
-    'API_SECRET': config('CLOUDINARY_API_SECRET'),
-}
+# 🛑 LÓGICA CONDICIONAL PARA EL BUILD DE DOCKER 🛑
+if not IN_DOCKER_BUILD:
+    # CONFIGURACIÓN DE PRODUCCIÓN (Cloudinary)
+    # Solo se activa cuando la app corre realmente (y tiene las env vars)
+    
+    CLOUDINARY_STORAGE = {
+        'CLOUD_NAME': config('CLOUDINARY_CLOUD_NAME'),
+        'API_KEY': config('CLOUDINARY_API_KEY'),
+        'API_SECRET': config('CLOUDINARY_API_SECRET'),
+    }
 
-# 🛑 ALMACENAMIENTO POR DEFECTO (Todos los archivos de usuario irán a Cloudinary) 🛑
-DEFAULT_FILE_STORAGE = 'cloudinary_storage.storage.MediaCloudinaryStorage'
-
+    # Usar Cloudinary para media
+    DEFAULT_FILE_STORAGE = 'cloudinary_storage.storage.MediaCloudinaryStorage'
+    
+else:
+    # CONFIGURACIÓN DE BUILD (Local / Docker)
+    # Durante collectstatic, no necesitamos Cloudinary, usamos almacenamiento local dummy
+    # para evitar el error de 'UndefinedValueError'.
+    
+    DEFAULT_FILE_STORAGE = 'django.core.files.storage.FileSystemStorage'
+    
+    # Definimos valores dummy para evitar errores si alguna app los busca
+    CLOUDINARY_STORAGE = {
+        'CLOUD_NAME': 'build_dummy',
+        'API_KEY': 'build_dummy',
+        'API_SECRET': 'build_dummy',
+    }
 
 # ----------------------------------------------------------------------
 # 7. AUTENTICACIÓN Y LOCALIZACIÓN
