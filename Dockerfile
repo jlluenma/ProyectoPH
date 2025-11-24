@@ -9,28 +9,40 @@ ENV PYTHONDONTWRITEBYTECODE 1
 
 # 1. INSTALAR DEPENDENCIAS DE SISTEMA (WEASYPRINT Y COMPILACIÓN)
 # Esto asegura que Pango, Cairo y los headers de lxml estén disponibles.
+# Dockerfile (Bloque de RUN corregido)
+
+# Usamos una imagen base estable
+FROM python:3.11-slim
+
+# Establecer variables de entorno
+ENV PYTHONUNBUFFERED 1
+ENV PYTHONDONTWRITEBYTECODE 1
+
+# 1. INSTALAR DEPENDENCIAS DE SISTEMA (WEASYPRINT, PILLOW, POSTGRES)
 RUN apt-get update \
     && apt-get install -y \
     # Dependencias de Python/Compilación
     build-essential \
     python3-dev \
+    # Dependencias de la BD (psycopg2) y Headers
     libpq-dev \
-    # Dependencias CRÍTICAS de WeasyPrint (Pango, Cairo, etc.)
-    libcairo2 \
-    libpango-1.0-0 \
-    libpangocairo-1.0-0 \
-    libgdk-pixbuf2.0-0 \
     libffi-dev \
-    # Dependencias CRÍTICAS para lxml (Compilación XML/HTML)
+    # Dependencias de lxml (XML/HTML Parsing)
     libxml2-dev \
     libxslt1-dev \
     # Dependencias de Imagen (Pillow/JPEG)
     zlib1g-dev \
     libjpeg-dev \
+    # Dependencias GRÁFICAS CRÍTICAS (Pango, Cairo)
+    libcairo2 \
+    libpango-1.0-0 \
+    libpangocairo-1.0-0 \
     shared-mime-info \
+    # CORRECCIÓN: Usar el nombre de paquete estándar y vigente
+    libgdk-pixbuf-2.0-0 \
     # Limpieza
     && apt-get clean \
-    && rm -rf /var/lib/apt/lists/* # 2. Configurar directorio de trabajo
+    && rm -rf /var/lib/apt/lists/*
 WORKDIR /app
 
 # 3. Copiar requerimientos e instalarlos
