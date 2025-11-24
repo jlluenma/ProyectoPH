@@ -43,4 +43,4 @@ RUN python manage.py collectstatic --noinput
 ENV IN_DOCKER_BUILD False
 
 # 7. Comando para iniciar el servidor (Gunicorn)
-CMD ["gunicorn", "ProyectoPH.wsgi:application", "--bind", "0.0.0.0:8000"]
+CMD gunicorn ProyectoPH.wsgi:application --bind 0.0.0.0:$PORT
