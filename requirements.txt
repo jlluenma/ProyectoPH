@@ -22,3 +22,5 @@ gunicorn
 psycopg2-binary
 python-decouple
 whitenoise
+cloudinary
+django-cloudinary-storage
