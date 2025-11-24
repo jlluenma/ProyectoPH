@@ -94,8 +94,8 @@ DATABASE_URL = config('DATABASE_URL')
 
 DATABASES = {
     'default': dj_database_url.config(
-        # Si Railway no inyecta la variable DATABASE_URL (durante el build), 
-        # volvemos a la ruta local de SQLite, lo que permite que collectstatic se ejecute.
+        # Si la variable de entorno NO EXISTE (durante el build), 
+        # Django usará la cadena de conexión de SQLite.
         default=config('DATABASE_URL', default=f"sqlite:///{BASE_DIR / 'db.sqlite3'}"),
         conn_max_age=600
     )
