@@ -91,26 +91,17 @@ WSGI_APPLICATION = 'ProyectoPH.wsgi.application'
 # 5. BASE DE DATOS (Configuración para Producción/Railway)
 # ----------------------------------------------------------------------
 
-if not IN_DOCKER_BUILD:
-    # 🛑 CONFIGURACIÓN DE EJECUCIÓN (PRODUCCIÓN/DESARROLLO) 🛑
-    if DATABASE_URL_ENV:
-        # Opción 1: Conexión PostgreSQL (Producción - si la variable existe)
-        DATABASES = {
-            'default': dj_database_url.config(
-                default=DATABASE_URL_ENV,
-                conn_max_age=600
-            )
-        }
-    else:
-        # Opción 2: Fallback SQLite (Desarrollo local - si la variable está vacía)
-        DATABASES = {
-            'default': {
-                'ENGINE': 'django.db.backends.sqlite3',
-                'NAME': BASE_DIR / 'db.sqlite3',
-            }
-        }
+if not IN_DOCKER_BUILD and DATABASE_URL_ENV:
+    # 🛑 CASO 1: PRODUCCIÓN (Si la variable existe Y NO estamos en el BUILD) 🛑
+    DATABASES = {
+        'default': dj_database_url.config(
+            default=DATABASE_URL_ENV,
+            conn_max_age=600
+        )
+    }
 else:
-    # FALLBACK DURANTE EL BUILD (SQLite estático)
+    # 🛑 CASO 2: DESARROLLO/BUILD (Si no hay ENV o estamos en el BUILD) 🛑
+    # Usamos configuración estática de SQLite.
     DATABASES = {
         'default': {
             'ENGINE': 'django.db.backends.sqlite3',
