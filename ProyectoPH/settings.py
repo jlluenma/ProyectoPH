@@ -91,22 +91,22 @@ WSGI_APPLICATION = 'ProyectoPH.wsgi.application'
 # Si DATABASE_URL_RAW es None, vacío o no empieza con 'postgres', asumimos que NO es producción.
 DATABASE_URL_RAW = config('DATABASE_URL', default=None)
 
-# Verificamos si hay una URL válida de Postgres
-if DATABASE_URL_RAW and DATABASE_URL_RAW.startswith('postgres'):
-    # Configuración base
-    db_config = dj_database_url.parse(DATABASE_URL_RAW, conn_max_age=600)
-    
-    # Solo forzamos SSL si NO estamos en entorno local (DEBUG=False)
-    # Railway requiere SSL, pero tu Postgres local en Windows probablemente no.
-    if not DEBUG:
-        db_config['OPTIONS'] = {'sslmode': 'require'}
-        
+# Imprimir en logs para verificar qué está leyendo (CENSURADO PARCIALMENTE POR SEGURIDAD)
+if DATABASE_URL_RAW:
+    print(f"✅ DATABASE_URL detectada: {DATABASE_URL_RAW[:15]}...")
+else:
+    print("❌ DATABASE_URL es None o vacía.")
+
+# Lógica simplificada: Si hay variable, úsala. Si no, SQLite.
+if DATABASE_URL_RAW:
     DATABASES = {
-        'default': db_config
+        'default': dj_database_url.parse(
+            DATABASE_URL_RAW,
+            conn_max_age=600,
+            ssl_require=True  # Railway requiere esto
+        )
     }
 else:
-    # CASO B: DESARROLLO LOCAL (SQLite)
-    print("⚠️ Usando SQLite local (No se detectó DATABASE_URL de Postgres válida)")
     DATABASES = {
         'default': {
             'ENGINE': 'django.db.backends.sqlite3',
