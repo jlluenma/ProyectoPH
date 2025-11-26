@@ -94,6 +94,7 @@ WSGI_APPLICATION = 'ProyectoPH.wsgi.application'
 if not IN_DOCKER_BUILD:
     # 🛑 CONFIGURACIÓN DE EJECUCIÓN (PRODUCCIÓN/DESARROLLO) 🛑
     if DATABASE_URL_ENV:
+        # Opción 1: Conexión PostgreSQL (Producción - si la variable existe)
         DATABASES = {
             'default': dj_database_url.config(
                 default=DATABASE_URL_ENV,
@@ -101,7 +102,7 @@ if not IN_DOCKER_BUILD:
             )
         }
     else:
-        # Fallback de desarrollo local si no hay URL de entorno
+        # Opción 2: Fallback SQLite (Desarrollo local - si la variable está vacía)
         DATABASES = {
             'default': {
                 'ENGINE': 'django.db.backends.sqlite3',
@@ -109,7 +110,7 @@ if not IN_DOCKER_BUILD:
             }
         }
 else:
-    # 🛑 FALLBACK DURANTE EL BUILD (SQLite estático) 🛑
+    # FALLBACK DURANTE EL BUILD (SQLite estático)
     DATABASES = {
         'default': {
             'ENGINE': 'django.db.backends.sqlite3',
