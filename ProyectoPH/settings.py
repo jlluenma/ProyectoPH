@@ -12,7 +12,7 @@ from decouple import config
 BASE_DIR = Path(__file__).resolve().parent.parent
 
 # ----------------------------------------------------------------------
-# 1. SEGURIDAD Y CONFIGURACIÓN DE ENTORNO (CRÍTICO)
+# 1. SEGURIDAD Y CONFIGURACIÓN DE ENTORNO
 # ----------------------------------------------------------------------
 
 # Carga segura desde el archivo .env (o variables de entorno de Railway)
@@ -20,19 +20,15 @@ SECRET_KEY = config('SECRET_KEY', default='super_clave_falsa_solo_para_el_build'
 DEBUG = config('DEBUG', default=False, cast=bool)
 ALLOWED_HOSTS = config('ALLOWED_HOSTS', default='127.0.0.1,localhost').split(',')
 
-# 🛑 VARIABLES DE ESTADO Y ENTORNO (DEBEN ESTAR AQUÍ) 🛑
-IN_DOCKER_BUILD = os.environ.get('IN_DOCKER_BUILD', 'False') == 'True' 
-DATABASE_URL_ENV = config(
-    'DATABASE_URL', 
-    default=f"sqlite:///{BASE_DIR / 'db.sqlite3'}" 
-)
+# Detectar si estamos en construcción (Opcional, pero útil para estáticos)
+IN_DOCKER_BUILD = os.environ.get('IN_DOCKER_BUILD', 'False') == 'True'
+
 
 # ----------------------------------------------------------------------
 # 2. DEFINICIÓN DE APLICACIONES
 # ----------------------------------------------------------------------
 
 INSTALLED_APPS = [
-    # Django Core Apps
     'django.contrib.admin',
     'django.contrib.auth',
     'django.contrib.contenttypes',
@@ -90,20 +86,27 @@ WSGI_APPLICATION = 'ProyectoPH.wsgi.application'
 
 
 # ----------------------------------------------------------------------
-# 5. BASE DE DATOS (Configuración para Producción/Railway)
+# 5. BASE DE DATOS (Lógica Blindada)
 # ----------------------------------------------------------------------
+# Si DATABASE_URL_RAW es None, vacío o no empieza con 'postgres', asumimos que NO es producción.
+DATABASE_URL_RAW = config('DATABASE_URL', default=None)
 
-if not IN_DOCKER_BUILD and DATABASE_URL_ENV:
-    # 🛑 CASO 1: PRODUCCIÓN (Si la variable existe Y NO estamos en el BUILD) 🛑
+# Verificamos si hay una URL válida de Postgres
+if DATABASE_URL_RAW and DATABASE_URL_RAW.startswith('postgres'):
+    # Configuración base
+    db_config = dj_database_url.parse(DATABASE_URL_RAW, conn_max_age=600)
+    
+    # Solo forzamos SSL si NO estamos en entorno local (DEBUG=False)
+    # Railway requiere SSL, pero tu Postgres local en Windows probablemente no.
+    if not DEBUG:
+        db_config['OPTIONS'] = {'sslmode': 'require'}
+        
     DATABASES = {
-        'default': dj_database_url.config(
-            default=DATABASE_URL_ENV,
-            conn_max_age=600
-        )
+        'default': db_config
     }
 else:
-    # 🛑 CASO 2: DESARROLLO/BUILD (Si no hay ENV o estamos en el BUILD) 🛑
-    # Usamos configuración estática de SQLite.
+    # CASO B: DESARROLLO LOCAL (SQLite)
+    print("⚠️ Usando SQLite local (No se detectó DATABASE_URL de Postgres válida)")
     DATABASES = {
         'default': {
             'ENGINE': 'django.db.backends.sqlite3',
@@ -111,38 +114,32 @@ else:
         }
     }
 
-
 # ----------------------------------------------------------------------
 # 6. ARCHIVOS ESTÁTICOS Y MEDIA (Cloudinary)
 # ----------------------------------------------------------------------
 
-# STATIC FILES (Tailwind CSS, JS)
 STATIC_URL = '/static/'
 STATIC_ROOT = BASE_DIR / 'staticfiles'
 
-# MEDIA FILES (Evidencias, PDFs)
 MEDIA_URL = '/media/'
 MEDIA_ROOT = os.path.join(BASE_DIR, 'media')
 
-
-# LÓGICA CONDICIONAL PARA EL BUILD DE DOCKER
+# Lógica para Cloudinary (Similar a la BD)
+# Solo usamos Cloudinary si no estamos construyendo y tenemos credenciales
 if not IN_DOCKER_BUILD:
-    # CONFIGURACIÓN DE PRODUCCIÓN (Cloudinary)
     CLOUDINARY_STORAGE = {
-        'CLOUD_NAME': config('CLOUDINARY_CLOUD_NAME'),
-        'API_KEY': config('CLOUDINARY_API_KEY'),
-        'API_SECRET': config('CLOUDINARY_API_SECRET'),
+        'CLOUD_NAME': config('CLOUDINARY_CLOUD_NAME', default=''),
+        'API_KEY': config('CLOUDINARY_API_KEY', default=''),
+        'API_SECRET': config('CLOUDINARY_API_SECRET', default=''),
     }
     DEFAULT_FILE_STORAGE = 'cloudinary_storage.storage.MediaCloudinaryStorage'
-    
 else:
-    # CONFIGURACIÓN DE BUILD (Local / Docker)
+    # Fallback local para build
     DEFAULT_FILE_STORAGE = 'django.core.files.storage.FileSystemStorage'
-    
     CLOUDINARY_STORAGE = {
-        'CLOUD_NAME': 'build_dummy',
-        'API_KEY': 'build_dummy',
-        'API_SECRET': 'build_dummy',
+        'CLOUD_NAME': 'dummy',
+        'API_KEY': 'dummy',
+        'API_SECRET': 'dummy',
     }
 
 
@@ -155,7 +152,7 @@ LOGIN_REDIRECT_URL = 'home'
 LOGOUT_REDIRECT_URL = 'signin'
 
 LANGUAGE_CODE = 'es-pe'
-TIME_ZONE = 'America/Lima' # Usando Lima como zona horaria base de Perú (UTC-5)
+TIME_ZONE = 'America/Lima'
 USE_I18N = True
 USE_TZ = True 
 
