@@ -22,7 +22,10 @@ ALLOWED_HOSTS = config('ALLOWED_HOSTS', default='127.0.0.1,localhost').split(','
 
 # 🛑 VARIABLES DE ESTADO Y ENTORNO (DEBEN ESTAR AQUÍ) 🛑
 IN_DOCKER_BUILD = os.environ.get('IN_DOCKER_BUILD', 'False') == 'True' 
-DATABASE_URL_ENV = config('DATABASE_URL', default='')
+DATABASE_URL_ENV = config(
+    'DATABASE_URL', 
+    default=f"sqlite:///{BASE_DIR / 'db.sqlite3'}" # ⬅️ Usamos SQLite como el valor por defecto
+)
 
 
 # ----------------------------------------------------------------------
