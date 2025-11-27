@@ -23,6 +23,10 @@ from django.http import HttpResponse
 from .serializers import ( EvidenciaSerializer, DetalleAuditoriaSerializer, 
                           AuditoriaCreacionSerializer, UsuarioEstadoSerializer, CarnetSerializer)
 from .utils import get_tienda_path_components
+from django.core.files.storage import default_storage
+from django.core.files.base import ContentFile
+from .models import Auditoria, DetalleAuditoria
+from .utils import get_tienda_path_components
 
 @login_required(login_url='signin')
 def home(request):
