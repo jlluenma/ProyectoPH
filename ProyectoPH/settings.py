@@ -129,42 +129,42 @@ CLOUDINARY_CLOUD_NAME = config('CLOUDINARY_CLOUD_NAME', default='')
     
     # Configuración de Cloudinary
 CLOUDINARY_STORAGE = {
-        'CLOUD_NAME': 'doknebhy3',
-        'API_KEY': '889588925616986',
-        'API_SECRET': 'WFKj_mpkKvrXaWjhIluCSpWqcYo',
-        
-        # 💡 FIX: Define carpetas explícitas para evitar conflictos de path
-        # Todo lo subido por Media se guardará en la carpeta 'media_proyecto_ph' en Cloudinary
-        'MEDIA_FOLDER': 'media_proyecto_ph', 
-        # Todo lo subido por Static se guardará en la carpeta 'static_proyecto_ph' en Cloudinary
-        'STATIC_FOLDER': 'static_proyecto_ph',
+    'CLOUD_NAME': 'doknebhy3',
+    'API_KEY': '889588925616986',
+    'API_SECRET': 'WFKj_mpkKvrXaWjhIluCSpWqcYo',
+    
+    # 💡 FIX: Define carpetas explícitas para evitar conflictos de path
+    # Todo lo subido por Media se guardará en la carpeta 'media_proyecto_ph' en Cloudinary
+    'MEDIA_FOLDER': 'media_proyecto_ph', 
+    # Todo lo subido por Static se guardará en la carpeta 'static_proyecto_ph' en Cloudinary
+    'STATIC_FOLDER': 'static_proyecto_ph',
 }
     
-    print("🚀 ALMACENAMIENTO: Cloudinary (Producción)")
+print("🚀 ALMACENAMIENTO: Cloudinary (Producción)")
     
-    # **MEDIA (Archivos subidos por el usuario)**
+# **MEDIA (Archivos subidos por el usuario)**
 DEFAULT_FILE_STORAGE = 'cloudinary_storage.storage.MediaCloudinaryStorage'
     
-    # **ESTÁTICOS (CSS/JS)**
-    # Esto asegura que los archivos estáticos se sirvan desde Cloudinary en producción.
+# **ESTÁTICOS (CSS/JS)**
+# Esto asegura que los archivos estáticos se sirvan desde Cloudinary en producción.
 STATICFILES_STORAGE = 'cloudinary_storage.storage.StaticCloudinaryStorage'
 
 
-    print("💾 ALMACENAMIENTO: Local/Build (Debug)")
+print("💾 ALMACENAMIENTO: Local/Build (Debug)")
     
     # **MEDIA (Archivos subidos por el usuario)**
-    DEFAULT_FILE_STORAGE = 'django.core.files.storage.FileSystemStorage'
+DEFAULT_FILE_STORAGE = 'django.core.files.storage.FileSystemStorage'
     
     # Configuración de Cloudinary "dummy"
-    CLOUDINARY_STORAGE = {
-        'CLOUD_NAME': 'dummy',
-        'API_KEY': 'dummy',
-        'API_SECRET': 'dummy',
-    }
+CLOUDINARY_STORAGE = {
+    'CLOUD_NAME': 'dummy',
+    'API_KEY': 'dummy',
+    'API_SECRET': 'dummy',
+}
     
     # **ESTÁTICOS (CSS/JS)**
     # En local o durante el build, usamos Whitenoise
-    STATICFILES_STORAGE = 'whitenoise.storage.CompressedManifestStaticFilesStorage'
+STATICFILES_STORAGE = 'whitenoise.storage.CompressedManifestStaticFilesStorage'
     
 # Configuración adicional para Whitenoise (generalmente recomendado)
 WHITENOISE_MANIFEST_STRICT = False
