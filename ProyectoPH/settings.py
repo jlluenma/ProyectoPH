@@ -1,10 +1,5 @@
-"""
-Django settings for ProyectoPH project.
-Configured for Railway/Cloudinary Deployment.
-"""
-
-from pathlib import Path
 import os
+from pathlib import Path
 import dj_database_url
 from decouple import config
 
@@ -25,6 +20,7 @@ CSRF_TRUSTED_ORIGINS = [
 ]
 
 # Detectar si estamos en construcción (Opcional, pero útil para estáticos)
+# Usando 'True' en mayúsculas para ser consistente con el archivo original
 IN_DOCKER_BUILD = os.environ.get('IN_DOCKER_BUILD', 'False') == 'True'
 
 
@@ -42,8 +38,8 @@ INSTALLED_APPS = [
     
     # Third-Party Apps
     'rest_framework',
-    'cloudinary_storage',
-    'cloudinary',
+    'cloudinary_storage', # Necesario para el almacenamiento
+    'cloudinary',         # Necesario para las funciones de API de Cloudinary
     
     # Custom Apps
     'appPH.apps.AppphConfig', 
@@ -55,7 +51,8 @@ INSTALLED_APPS = [
 
 MIDDLEWARE = [
     'django.middleware.security.SecurityMiddleware',
-    'whitenoise.middleware.WhiteNoiseMiddleware',
+    # WhiteNoise debe ir después de SecurityMiddleware
+    'whitenoise.middleware.WhiteNoiseMiddleware', 
     'django.contrib.sessions.middleware.SessionMiddleware',
     'django.middleware.common.CommonMiddleware',
     'django.middleware.csrf.CsrfViewMiddleware',
@@ -92,25 +89,20 @@ WSGI_APPLICATION = 'ProyectoPH.wsgi.application'
 # ----------------------------------------------------------------------
 # 5. BASE DE DATOS (Lógica Blindada)
 # ----------------------------------------------------------------------
-# Si DATABASE_URL_RAW es None, vacío o no empieza con 'postgres', asumimos que NO es producción.
+
 DATABASE_URL_RAW = config('DATABASE_URL', default=None)
 
-# Imprimir en logs para verificar qué está leyendo (CENSURADO PARCIALMENTE POR SEGURIDAD)
 if DATABASE_URL_RAW:
     print(f"✅ DATABASE_URL detectada: {DATABASE_URL_RAW[:15]}...")
-else:
-    print("❌ DATABASE_URL es None o vacía.")
-
-# Lógica simplificada: Si hay variable, úsala. Si no, SQLite.
-if DATABASE_URL_RAW:
     DATABASES = {
         'default': dj_database_url.parse(
             DATABASE_URL_RAW,
             conn_max_age=600,
-            ssl_require=True  # Railway requiere esto
+            ssl_require=True 
         )
     }
 else:
+    print("❌ DATABASE_URL es None o vacía.")
     DATABASES = {
         'default': {
             'ENGINE': 'django.db.backends.sqlite3',
@@ -129,23 +121,52 @@ MEDIA_URL = '/media/'
 MEDIA_ROOT = os.path.join(BASE_DIR, 'media')
 
 # Lógica para Cloudinary (Similar a la BD)
-# Solo usamos Cloudinary si no estamos construyendo y tenemos credenciales
-if not IN_DOCKER_BUILD:
+# Solo usamos Cloudinary si no estamos construyendo y tenemos credenciales.
+# CLOUDINARY_CLOUD_NAME se usa para verificar si las credenciales existen.
+CLOUDINARY_CLOUD_NAME = config('CLOUDINARY_CLOUD_NAME', default='')
+
+if not IN_DOCKER_BUILD and CLOUDINARY_CLOUD_NAME:
+    print("Usando Cloudinary como almacenamiento principal para media y estáticos.")
+    
+    # Configuración de Cloudinary
     CLOUDINARY_STORAGE = {
-        'CLOUD_NAME': config('CLOUDINARY_CLOUD_NAME', default=''),
-        'API_KEY': config('CLOUDINARY_API_KEY', default=''),
-        'API_SECRET': config('CLOUDINARY_API_SECRET', default=''),
+        'CLOUD_NAME': CLOUDINARY_CLOUD_NAME,
+        'API_KEY': config('CLOUDINARY_API_KEY'),
+        'API_SECRET': config('CLOUDINARY_API_SECRET'),
+        
+        # Opcional: Si quieres un prefijo específico para tu media en Cloudinary
+        # 'MEDIA_TAG': 'media_proyecto_ph',
     }
+    
+    # **MEDIA (Archivos subidos por el usuario)**
     DEFAULT_FILE_STORAGE = 'cloudinary_storage.storage.MediaCloudinaryStorage'
+    
+    # **ESTÁTICOS (CSS/JS)**
+    # Esto asegura que los archivos estáticos se sirvan desde Cloudinary en producción.
+    STATICFILES_STORAGE = 'cloudinary_storage.storage.StaticCloudinaryStorage'
+
 else:
-    # Fallback local para build
+    # Fallback local para desarrollo, construcción, o si faltan credenciales
+    print("Usando FileSystemStorage (almacenamiento local) para media y WhiteNoise para estáticos.")
+    
+    # **MEDIA (Archivos subidos por el usuario)**
     DEFAULT_FILE_STORAGE = 'django.core.files.storage.FileSystemStorage'
+    
+    # Configuración de Cloudinary "dummy"
     CLOUDINARY_STORAGE = {
         'CLOUD_NAME': 'dummy',
         'API_KEY': 'dummy',
         'API_SECRET': 'dummy',
     }
-
+    
+    # **ESTÁTICOS (CSS/JS)**
+    # En local o durante el build, usamos Whitenoise
+    STATICFILES_STORAGE = 'whitenoise.storage.CompressedManifestStaticFilesStorage'
+    
+# Configuración adicional para Whitenoise (generalmente recomendado)
+WHITENOISE_MANIFEST_STRICT = False
+WHITENOISE_MAX_AGE = 60 * 60 * 24 * 365  # Cache por un año
+STATIC_URL = '/static/'
 
 # ----------------------------------------------------------------------
 # 7. AUTENTICACIÓN Y LOCALIZACIÓN
