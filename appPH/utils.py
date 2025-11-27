@@ -20,45 +20,15 @@ def get_tienda_path_components(tienda_instance):
     return marca_nombre, codigo_tienda
 
 def evidencia_upload_path(instance, filename):
-    """ 
-    Ruta para Cloudinary: MARCA/CODIGO/evidencias/AAAA/MM/archivo.webp 
-    """
-    try:
-        # Navegación FK: Evidencia -> Detalle -> Auditoria -> Tienda
-        # Usamos getattr para evitar errores si algún paso intermedio es None
-        detalle = getattr(instance, 'idDetalleFK', None)
-        auditoria = getattr(detalle, 'idAuditoriaFK', None)
-        tienda = getattr(auditoria, 'idTiendaFK', None)
-        
-        marca_nombre, codigo_tienda = get_tienda_path_components(tienda)
-    except Exception:
-        # Fallback de seguridad
-        marca_nombre = "SIN_MARCA"
-        codigo_tienda = "ERROR_RUTA"
-    
-    ahora = datetime.now()
-    
-    # 💡 CAMBIO CLAVE: Usamos f-strings con '/' forzado.
-    # Cloudinary requiere '/' para crear carpetas, os.path.join podría usar '\' en entornos raros.
-    return f"{marca_nombre}/{codigo_tienda}/evidencias/{ahora.year}/{ahora.month:02d}/{filename}"
+    # Genera una ruta limpia: evidencias/ID_DETALLE/archivo.webp
+    ext = filename.split('.')[-1]
+    filename = f"{instance.idDetalleFK.id if instance.idDetalleFK else 'temp'}_{date.today()}.{ext}"
+    return os.path.join('evidencias', filename)
 
 def carnet_upload_path(instance, filename):
-    """ 
-    Ruta para Cloudinary: MARCA/CODIGO/carnets/AAAA/MM/archivo.webp 
-    """
-    try:
-        # Navegación FK: Carnet -> Empleado -> Tienda
-        empleado = getattr(instance, 'idEmpleadoFK', None)
-        tienda = getattr(empleado, 'idTiendaFK', None)
-        
-        marca_nombre, codigo_tienda = get_tienda_path_components(tienda)
-    except Exception:
-        marca_nombre = "SIN_MARCA"
-        codigo_tienda = "ERROR_RUTA"
-    
-    ahora = datetime.now()
-    
-    return f"{marca_nombre}/{codigo_tienda}/carnets/{ahora.year}/{ahora.month:02d}/{filename}"
+    # Genera una ruta limpia: carnets/DNI_EMPLEADO/archivo.webp
+    id_empleado = instance.idEmpleadoFK.dni if instance.idEmpleadoFK else 'sin_dni'
+    return os.path.join('carnets', str(id_empleado), filename)
 
 
 # --- FUNCIÓN DE COMPRESIÓN (Tu lógica + Ajustes Memoria) ---

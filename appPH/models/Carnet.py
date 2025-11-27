@@ -7,8 +7,6 @@ from appPH.utils import carnet_upload_path, comprimir_imagen_webp, get_tienda_pa
 class Carnet(models.Model):
     idCarnetPK = models.AutoField(primary_key=True)
     idEmpleadoFK = models.OneToOneField('Empleado', on_delete=models.CASCADE, related_name='documento_carnet')  
-    # OneToOne: cada empleado tiene 0 o 1 carnet
-    # yy/mm/dd
     fechaEmision = models.DateField()
     fechaVencimiento = models.DateField()
     archivo = models.FileField(upload_to=carnet_upload_path)
@@ -19,14 +17,11 @@ class Carnet(models.Model):
 
     @property
     def es_vigente(self):
-        """Calcula si el carnet está vigente."""
         return self.fechaVencimiento >= date.today()
 
     def clean(self):
         super().clean()
         hoy = date.today()
-
-        # Validación 1: Emisión debe ser antes que Vencimiento
         if self.fechaVencimiento is not None and self.fechaEmision is not None:
             if self.fechaVencimiento <= self.fechaEmision:
                 raise ValidationError({
@@ -38,19 +33,31 @@ class Carnet(models.Model):
                 })
         
     def save(self, *args, **kwargs):
-        # Verificamos si hay archivo y si no es ya un WebP
-        if self.archivo and not self.archivo.name.lower().endswith('.webp'):
-            
-            # Verificación adicional: Solo intentar comprimir si es un archivo subido (en memoria o temp)
-            # Esto evita errores si el archivo ya existe en disco y solo estamos editando otros campos.
-            try:
-                # Intentamos comprimir
-                nuevo_archivo = comprimir_imagen_webp(self.archivo)
-                self.archivo = nuevo_archivo
-            except Exception as e:
-                print(f"Error en save() del modelo: {e}")
+        if self.archivo:
+            es_webp = self.archivo.name.lower().endswith('.webp')
+            if not es_webp and hasattr(self.archivo, 'file'):
+                try:
+                    print("🔄 Iniciando compresión de Carnet en memoria...")
+                    nuevo_archivo = comprimir_imagen_webp(self.archivo)
+                    if nuevo_archivo:
+                        self.archivo = nuevo_archivo
+                        print(f"✅ Compresión exitosa: {self.archivo.name}")
+                except Exception as e:
+                    print(f"⚠️ Error al guardar Carnet (se usará original): {e}")
         
         self.full_clean()
+        
+        # 1. Guardamos el objeto
         super().save(*args, **kwargs)
+        
+        # 2. 🕵️‍♂️ DEBUG: Imprimimos la URL asignada
+        print(f"\n📢 [CARNET GUARDADO] URL Final: {self.archivo.url}")
+        
+        # Verificación automática en log
+        if "cloudinary" in self.archivo.url:
+            print("✅ ÉXITO: La imagen se alojó en Cloudinary.")
+        else:
+            print("❌ ERROR: La imagen se guardó localmente (/media/). Revisa tus variables de entorno.")
+
 
 

@@ -17,43 +17,43 @@ class Evidencia(models.Model):
 
     def clean(self):
         super().clean()
-        
-        # 1. Intentar obtener la Pregunta. Si idDetalleFK es None, la validación fallará
-        # y luego se ejecutará la validación de ForeignKey.
         if not self.idDetalleFK:
             return 
             
         try:
-            # Acceder directamente a la pregunta a través del detalle
             pregunta = self.idDetalleFK.idPreguntaFK
-            
-            # 2. Validar que la Pregunta exista y que el flag esté en True
             if pregunta and not pregunta.requiereEvidencia:
-                # Usar diccionario para apuntar el error a un campo relacionado si es necesario
                 raise ValidationError({
                     'archivo': "La pregunta asociada no requiere evidencia. No se puede subir el archivo."
                 })
         except models.ObjectDoesNotExist:
-            # Esto maneja el caso improbable de que idDetalleFK esté establecido, 
-            # pero el objeto DetalleAuditoria no exista en la DB (error de integridad)
             raise ValidationError("El detalle de auditoría asociado no es válido o fue eliminado.")
         except Exception:
-            # Manejar otros errores, como que idPreguntaFK sea NULL en DetalleAuditoria
              if self.idDetalleFK and not self.idDetalleFK.idPreguntaFK:
                  raise ValidationError("El detalle de auditoría no está asociado a una pregunta válida.")
 
     def save(self, *args, **kwargs):
-        # CORRECCIÓN: Verificar extensión en lugar de PK
-        # Si hay archivo Y el nombre NO termina en .webp, intentamos convertir
-        if self.archivo and not self.archivo.name.lower().endswith('.webp'):
-            try:
-                self.archivo = comprimir_imagen_webp(self.archivo)
-            except Exception as e:
-                print(f"Error al convertir imagen a WebP: {e}")
-                # Si falla la conversión, sigue guardando el original (fallback)
-        
+        if self.archivo:
+            es_webp = self.archivo.name.lower().endswith('.webp')
+            if not es_webp and hasattr(self.archivo, 'file'):
+                try:
+                    nuevo_archivo = comprimir_imagen_webp(self.archivo)
+                    if nuevo_archivo:
+                        self.archivo = nuevo_archivo
+                except Exception as e:
+                    print(f"⚠️ Error crítico al convertir imagen Evidencia: {e}")
+
         self.full_clean()
+        
+        # 1. Guardamos el objeto (aquí se sube el archivo)
         super().save(*args, **kwargs)
+        
+        # 2. 🕵️‍♂️ DEBUG: Imprimimos la URL asignada
+        print(f"\n📢 [EVIDENCIA GUARDADA] URL Final: {self.archivo.url}")
+        if "cloudinary" in self.archivo.url:
+            print("✅ ÉXITO: La imagen está en Cloudinary.")
+        else:
+            print("⚠️ AVISO: La imagen está en local (FileSystem).")
 
     def __str__(self):
         return f"Evidencia #{self.idEvidenciaPK} - {self.idDetalleFK}"
