@@ -3,11 +3,6 @@ from pathlib import Path
 import dj_database_url
 from decouple import config
 
-#from environ import Env
-#env = Env()
-#Env.read_env()
-#ENVIRONMENT = env('ENVIRONMENT', default='production')
-
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent
 
@@ -131,47 +126,43 @@ MEDIA_ROOT = BASE_DIR / 'media'
 # CLOUDINARY_CLOUD_NAME se usa para verificar si las credenciales existen.
 CLOUDINARY_CLOUD_NAME = config('CLOUDINARY_CLOUD_NAME', default='')
 
-# **MEDIA (Archivos subidos por el usuario)**
-#if ENVIROMENT == 'production' or POSTGRES_LOCALLY == True:
-DEFAULT_FILE_STORAGE = 'cloudinary_storage.storage.MediaCloudinaryStorage'
-#else:
-#    MEDIA_ROOT = BASE_DIR / 'media'
+if not IN_DOCKER_BUILD and CLOUDINARY_CLOUD_NAME:
     
     # Configuración de Cloudinary
-CLOUDINARY_STORAGE = {
-    'CLOUD_NAME': env('CLOUD_NAME'),
-    'API_KEY': env('API_KEY'),
-    'API_SECRET': env('API_SECRET'),
+    CLOUDINARY_STORAGE = {
+        # 💡 CORRECCIÓN CRÍTICA: Usar config() y los nombres de variables correctos
+        'CLOUD_NAME': CLOUDINARY_CLOUD_NAME,
+        'API_KEY': config('CLOUDINARY_API_KEY'),
+        'API_SECRET': config('CLOUDINARY_API_SECRET'),
+        
+        # Define carpetas explícitas para evitar conflictos de path
+        'MEDIA_FOLDER': 'media_proyecto_ph', 
+        'STATIC_FOLDER': 'static_proyecto_ph',
+    }
     
-    # 💡 FIX: Define carpetas explícitas para evitar conflictos de path
-    # Todo lo subido por Media se guardará en la carpeta 'media_proyecto_ph' en Cloudinary
-    'MEDIA_FOLDER': 'media_proyecto_ph', 
-    # Todo lo subido por Static se guardará en la carpeta 'static_proyecto_ph' en Cloudinary
-    'STATIC_FOLDER': 'static_proyecto_ph',
-}
-    
-print("🚀 ALMACENAMIENTO: Cloudinary (Producción)")
-    
-# **ESTÁTICOS (CSS/JS)**
-# Esto asegura que los archivos estáticos se sirvan desde Cloudinary en producción.
-STATICFILES_STORAGE = 'cloudinary_storage.storage.StaticCloudinaryStorage'
-
-
-#print("💾 ALMACENAMIENTO: Local/Build (Debug)")
+    print("🚀 ALMACENAMIENTO: Cloudinary (Producción)")
     
     # **MEDIA (Archivos subidos por el usuario)**
-#DEFAULT_FILE_STORAGE = 'django.core.files.storage.FileSystemStorage'
-    
-    # Configuración de Cloudinary "dummy"
-#CLOUDINARY_STORAGE = {
-   # 'CLOUD_NAME': 'dummy',
-  #  'API_KEY': 'dummy',
-  #  'API_SECRET': 'dummy',
-#}
+    DEFAULT_FILE_STORAGE = 'cloudinary_storage.storage.MediaCloudinaryStorage'
     
     # **ESTÁTICOS (CSS/JS)**
-    # En local o durante el build, usamos Whitenoise
-#STATICFILES_STORAGE = 'whitenoise.storage.CompressedManifestStaticFilesStorage'
+    STATICFILES_STORAGE = 'cloudinary_storage.storage.StaticCloudinaryStorage'
+
+else:
+    print("💾 ALMACENAMIENTO: Local/Build (Debug)")
+    
+    # **MEDIA (Archivos subidos por el usuario)**
+    DEFAULT_FILE_STORAGE = 'django.core.files.storage.FileSystemStorage'
+    
+    # Configuración de Cloudinary "dummy" para evitar errores en el SDK
+    CLOUDINARY_STORAGE = {
+        'CLOUD_NAME': 'dummy',
+        'API_KEY': 'dummy',
+        'API_SECRET': 'dummy',
+    }
+    
+    # **ESTÁTICOS (CSS/JS)**
+    STATICFILES_STORAGE = 'whitenoise.storage.CompressedManifestStaticFilesStorage'
     
 # Configuración adicional para Whitenoise (generalmente recomendado)
 WHITENOISE_MANIFEST_STRICT = False
