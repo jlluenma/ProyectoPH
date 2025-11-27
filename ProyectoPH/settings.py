@@ -15,6 +15,7 @@ SECRET_KEY = config('SECRET_KEY', default='super_clave_falsa_solo_para_el_build'
 DEBUG = config('DEBUG', default=False, cast=bool)
 ALLOWED_HOSTS = config('ALLOWED_HOSTS', default='127.0.0.1,localhost').split(',')
 
+
 CSRF_TRUSTED_ORIGINS = [
     'https://proyecto-ph-production.up.railway.app', 
 ]
@@ -121,44 +122,66 @@ STATIC_ROOT = BASE_DIR / 'staticfiles'
 MEDIA_URL = '/media/'
 MEDIA_ROOT = BASE_DIR / 'media'
 
-# 1. Leemos las credenciales explícitamente primero
-CLOUDINARY_CLOUD_NAME = config('CLOUD_NAME', default=None)
-CLOUDINARY_API_KEY = config('API_KEY', default=None)
-CLOUDINARY_API_SECRET = config('API_SECRET', default=None)
+# ==============================================================================
+# 🕵️‍♂️ ZONA DE DIAGNÓSTICO FORENSE (DEBUG)
+# ==============================================================================
+print("\n" + "="*50)
+print("🔍 INICIANDO DIAGNÓSTICO DE VARIABLES DE ENTORNO")
+print("="*50)
+
+# 1. Listar todas las llaves que parecen relacionadas (sin mostrar valores secretos)
+keys_cloud = [k for k in os.environ.keys() if 'CLOUD' in k or 'API' in k or 'KEY' in k]
+print(f"🔑 Llaves encontradas en el sistema (os.environ): {keys_cloud}")
+
+# 2. Prueba de lectura directa con os.getenv vs config()
+test_cloud_name_os = os.getenv('CLOUDINARY_CLOUD_NAME')
+test_cloud_name_decouple = config('CLOUDINARY_CLOUD_NAME', default=None)
+
+print(f"🧪 Test lectura 'CLOUDINARY_CLOUD_NAME':")
+print(f"   -> Vía os.getenv: {'[TIENE VALOR]' if test_cloud_name_os else '[VACÍO/NONE]'}")
+print(f"   -> Vía config():  {'[TIENE VALOR]' if test_cloud_name_decouple else '[VACÍO/NONE]'}")
+
+if test_cloud_name_decouple:
+    print(f"   -> Valor detectado: {test_cloud_name_decouple}")
+else:
+    print("   -> ⚠️ LA VARIABLE NO SE ESTÁ LEYENDO.")
+
+print("="*50 + "\n")
+# ==============================================================================
+
+
+# 1. Leemos las credenciales con FALLBACK
+CLOUDINARY_CLOUD_NAME = config('CLOUDINARY_CLOUD_NAME', default=config('CLOUD_NAME', default=None))
+CLOUDINARY_API_KEY = config('CLOUDINARY_API_KEY', default=config('API_KEY', default=None))
+CLOUDINARY_API_SECRET = config('CLOUDINARY_API_SECRET', default=config('API_SECRET', default=None))
 
 # 2. Configuración Base de Cloudinary (si existen credenciales)
 if CLOUDINARY_CLOUD_NAME and CLOUDINARY_API_KEY and CLOUDINARY_API_SECRET:
-    print(f"🚀 CREDENCIALES ENCONTRADAS. Cloud Name: {CLOUDINARY_CLOUD_NAME}")
+    print(f"🚀 CREDENCIALES ACEPTADAS. Cloud Name: {CLOUDINARY_CLOUD_NAME}")
     
     CLOUDINARY_STORAGE = {
         'CLOUD_NAME': CLOUDINARY_CLOUD_NAME,
         'API_KEY': CLOUDINARY_API_KEY,
         'API_SECRET': CLOUDINARY_API_SECRET,
-        # Opcional: Esto agregaría un prefijo a todo, pero tu utils.py ya maneja rutas
-        # 'MEDIA_TAG': 'proyecto_ph', 
     }
 
-    # --- CONFIGURACIÓN DE MEDIA (ARCHIVOS DE USUARIO) ---
-    # ¡ESTO ES LO CRÍTICO!
-    # Si hay credenciales, usamos Cloudinary para Media SIEMPRE.
-    # Eliminamos el chequeo de IN_DOCKER_BUILD para Media.
+    # --- CONFIGURACIÓN DE MEDIA ---
     DEFAULT_FILE_STORAGE = 'cloudinary_storage.storage.MediaCloudinaryStorage'
-    print("✅ STORAGE: Configurado a MediaCloudinaryStorage")
+    print("✅ STORAGE: Configurado a MediaCloudinaryStorage (Nube)")
 
-    # --- CONFIGURACIÓN DE STATIC (CSS/JS) ---
-    # Para estáticos sí respetamos el build para no ralentizar el despliegue
+    # --- CONFIGURACIÓN DE STATIC ---
     if not IN_DOCKER_BUILD:
         STATICFILES_STORAGE = 'cloudinary_storage.storage.StaticCloudinaryStorage'
     else:
         STATICFILES_STORAGE = 'whitenoise.storage.CompressedManifestStaticFilesStorage'
 
 else:
-    # Fallback si no hay credenciales (Localhost sin .env o error de lectura)
-    print("⚠️  ALERTA: No se encontraron credenciales de Cloudinary. Usando almacenamiento local.")
+    # Fallback si no hay credenciales
+    print("⚠️  ALERTA: FALLO EN LA DETECCIÓN DE CREDENCIALES.")
+    
     DEFAULT_FILE_STORAGE = 'django.core.files.storage.FileSystemStorage'
     STATICFILES_STORAGE = 'whitenoise.storage.CompressedManifestStaticFilesStorage'
     
-    # Dummy config para evitar crashes si se importa cloudinary
     CLOUDINARY_STORAGE = {
         'CLOUD_NAME': 'dummy',
         'API_KEY': 'dummy',
