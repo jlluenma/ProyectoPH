@@ -29,39 +29,13 @@
 </div>
 
 {% if auditorias %}
-<div class="bg-white shadow-sm rounded-xl border border-gray-200 overflow-hidden flex flex-col">
-
-    <!-- Indicador visual sutil para móviles (se oculta en pantallas medianas md) -->
-    <div
-        class="md:hidden bg-gray-50 px-4 py-2 text-[10px] uppercase tracking-wide font-semibold text-gray-500 flex items-center justify-between border-b border-gray-200">
-        <span>Desliza horizontalmente</span>
-        <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 animate-pulse" fill="none" viewBox="0 0 24 24"
-            stroke="currentColor">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 8l4 4m0 0l-4 4m4-4H3" />
-        </svg>
-    </div>
-
-    <!-- 
-                SCROLLBAR NATIVO DE TAILWIND (JIT) 
-                Usamos clases arbitrarias [&::-...] para estilizar sin CSS externo.
-            -->
-    <div class="overflow-x-auto pb-1
-                        [&::-webkit-scrollbar]:h-2
-                        [&::-webkit-scrollbar-track]:bg-transparent
-                        [&::-webkit-scrollbar-thumb]:bg-gray-300
-                        [&::-webkit-scrollbar-thumb]:rounded-full
-                        [&::-webkit-scrollbar-thumb]:border-2
-                        [&::-webkit-scrollbar-thumb]:border-white
-                        hover:[&::-webkit-scrollbar-thumb]:bg-gray-400">
-
+<div class="bg-white shadow-sm rounded-xl border border-gray-200 overflow-hidden">
+    <div class="overflow-x-auto">
         <table class="min-w-full divide-y divide-gray-200">
             <thead class="bg-gray-50">
                 <tr>
-                    <!-- Sticky Column Header -->
                     <th scope="col"
-                        class="px-6 py-3 text-left text-xs font-bold text-gray-500 uppercase tracking-wider sticky left-0 bg-gray-50 z-20 shadow-[1px_0_3px_rgba(0,0,0,0.05)] md:shadow-none border-r border-gray-200 md:border-none">
-                        Tienda
-                    </th>
+                        class="px-6 py-3 text-left text-xs font-bold text-gray-500 uppercase tracking-wider">Tienda</th>
                     <th scope="col"
                         class="px-6 py-3 text-left text-xs font-bold text-gray-500 uppercase tracking-wider">Tipo</th>
                     <th scope="col"
@@ -70,8 +44,11 @@
                     <th scope="col"
                         class="px-6 py-3 text-left text-xs font-bold text-gray-500 uppercase tracking-wider">Responsable
                     </th>
+
                     <th scope="col"
-                        class="px-6 py-3 text-left text-xs font-bold text-gray-500 uppercase tracking-wider">Fecha</th>
+                        class="px-6 py-3 text-left text-xs font-bold text-gray-500 uppercase tracking-wider">Fecha y
+                        Hora</th>
+
                     <th scope="col"
                         class="px-6 py-3 text-right text-xs font-bold text-gray-500 uppercase tracking-wider">Acciones
                     </th>
@@ -81,12 +58,10 @@
                 {% for auditoria in auditorias %}
                 <tr class="hover:bg-gray-50 transition duration-150 group">
 
-                    <!-- Sticky Column Body -->
-                    <td
-                        class="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900 sticky left-0 bg-white group-hover:bg-gray-50 z-10 shadow-[1px_0_3px_rgba(0,0,0,0.05)] md:shadow-none border-r border-gray-100 md:border-none">
+                    <td class="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">
                         {{ auditoria.idTiendaFK.codigoTienda }}
-                        <span class="text-gray-400 font-normal text-xs ml-1 block md:inline">({{
-                            auditoria.idTiendaFK.distrito }})</span>
+                        <span class="text-gray-400 font-normal text-xs ml-1">({{ auditoria.idTiendaFK.distrito
+                            }})</span>
                     </td>
 
                     <td class="px-6 py-4 whitespace-nowrap">
@@ -100,12 +75,12 @@
                         {% if auditoria.resultado is not None %}
                         {% if auditoria.resultado >= 80 %}
                         <div class="flex items-center">
-                            <span class="flex h-2 w-2 rounded-full bg-green-500 mr-2"></span>
+                            <div class="h-2.5 w-2.5 rounded-full bg-green-500 mr-2"></div>
                             <span class="text-sm font-bold text-green-700">{{ auditoria.resultado }}%</span>
                         </div>
                         {% else %}
                         <div class="flex items-center">
-                            <span class="flex h-2 w-2 rounded-full bg-red-500 mr-2"></span>
+                            <div class="h-2.5 w-2.5 rounded-full bg-red-500 mr-2"></div>
                             <span class="text-sm font-bold text-red-700">{{ auditoria.resultado }}%</span>
                         </div>
                         {% endif %}
@@ -117,7 +92,7 @@
                     <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-600">
                         <div class="flex items-center">
                             <div
-                                class="h-6 w-6 rounded-full bg-gray-100 flex items-center justify-center text-[10px] font-bold text-gray-500 mr-2 border border-gray-200">
+                                class="h-8 w-8 rounded-full bg-gray-100 flex items-center justify-center text-xs font-bold text-gray-500 mr-3">
                                 {{ auditoria.idGerenteFK.nombreUsuario|slice:":1"|upper }}
                             </div>
                             {{ auditoria.idGerenteFK.nombreUsuario }}
@@ -131,16 +106,16 @@
                     <td class="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
                         {% if auditoria.estado == False and auditoria.resultado is not None %}
                         <a href="{% url 'generar_reporte_pdf' pk=auditoria.idAuditoriaPK %}" target="_blank"
-                            class="text-pizza-red hover:text-red-900 inline-flex items-center gap-1 group-hover:underline">
+                            class="text-pizza-red hover:text-red-900 flex items-center justify-end gap-1 group-hover:underline">
                             <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24"
                                 stroke="currentColor">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                    d="M7 21h10a2 2 0 002-2V9.414a1 1 0 00-.293-.707l-5.414-5.414A1 1 0 0012.586 2H7a2 2 0 00-2 2v15a2 2 0 002 2z" />
+                                    d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
                             </svg>
                             PDF
                         </a>
                         {% else %}
-                        <span class="text-gray-300 text-xs cursor-not-allowed">--</span>
+                        <span class="text-gray-300 cursor-not-allowed">--</span>
                         {% endif %}
                     </td>
                 </tr>
@@ -155,26 +130,26 @@
 </div>
 
 {% else %}
-<!-- Estado Vacío -->
-<div class="text-center py-16 bg-white rounded-xl border border-dashed border-gray-300">
-    <div class="bg-gray-50 rounded-full h-16 w-16 flex items-center justify-center mx-auto mb-4">
-        <svg xmlns="http://www.w3.org/2000/svg" class="h-8 w-8 text-gray-400" fill="none" viewBox="0 0 24 24"
-            stroke="currentColor">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" />
-        </svg>
+<div class="text-center py-20 bg-white rounded-xl border border-dashed border-gray-300">
+    <svg xmlns="http://www.w3.org/2000/svg" class="mx-auto h-12 w-12 text-gray-300" fill="none" viewBox="0 0 24 24"
+        stroke="currentColor">
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+            d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+    </svg>
+    <h3 class="mt-2 text-sm font-medium text-gray-900">Sin registros</h3>
+    <p class="mt-1 text-sm text-gray-500">No se encontraron auditorías finalizadas para tu área.</p>
+    <div class="mt-6">
+        <a href="{% url 'panelauditorias' %}"
+            class="inline-flex items-center px-4 py-2 border border-transparent shadow-sm text-sm font-medium rounded-md text-white bg-pizza-red hover:bg-red-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-pizza-red">
+            <svg class="-ml-1 mr-2 h-5 w-5" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor"
+                aria-hidden="true">
+                <path fill-rule="evenodd"
+                    d="M10 3a1 1 0 011 1v5h5a1 1 0 110 2h-5v5a1 1 0 11-2 0v-5H4a1 1 0 110-2h5V4a1 1 0 011-1z"
+                    clip-rule="evenodd" />
+            </svg>
+            Nueva Auditoría
+        </a>
     </div>
-    <h3 class="text-sm font-medium text-gray-900">Sin registros</h3>
-    <p class="mt-1 text-sm text-gray-500 mb-6">No se encontraron auditorías finalizadas para tu área.</p>
-    <a href="{% url 'panelauditorias' %}"
-        class="inline-flex items-center px-4 py-2 border border-transparent shadow-sm text-sm font-medium rounded-md text-white bg-pizza-red hover:bg-red-700 transition">
-        <svg class="-ml-1 mr-2 h-5 w-5" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor">
-            <path fill-rule="evenodd"
-                d="M10 3a1 1 0 011 1v5h5a1 1 0 110 2h-5v5a1 1 0 11-2 0v-5H4a1 1 0 110-2h5V4a1 1 0 011-1z"
-                clip-rule="evenodd" />
-        </svg>
-        Nueva Auditoría
-    </a>
 </div>
 {% endif %}
 
