@@ -125,31 +125,31 @@ MEDIA_ROOT = os.path.join(BASE_DIR, 'media')
 # CLOUDINARY_CLOUD_NAME se usa para verificar si las credenciales existen.
 CLOUDINARY_CLOUD_NAME = config('CLOUDINARY_CLOUD_NAME', default='')
 
-if not IN_DOCKER_BUILD and CLOUDINARY_CLOUD_NAME:
+
     
     # Configuración de Cloudinary
-    CLOUDINARY_STORAGE = {
-        'CLOUD_NAME': CLOUDINARY_CLOUD_NAME,
-        'API_KEY': config('CLOUDINARY_API_KEY'),
-        'API_SECRET': config('CLOUDINARY_API_SECRET'),
+CLOUDINARY_STORAGE = {
+        'CLOUD_NAME': 'doknebhy3',
+        'API_KEY': '889588925616986',
+        'API_SECRET': 'WFKj_mpkKvrXaWjhIluCSpWqcYo',
         
         # 💡 FIX: Define carpetas explícitas para evitar conflictos de path
         # Todo lo subido por Media se guardará en la carpeta 'media_proyecto_ph' en Cloudinary
         'MEDIA_FOLDER': 'media_proyecto_ph', 
         # Todo lo subido por Static se guardará en la carpeta 'static_proyecto_ph' en Cloudinary
         'STATIC_FOLDER': 'static_proyecto_ph',
-    }
+}
     
     print("🚀 ALMACENAMIENTO: Cloudinary (Producción)")
     
     # **MEDIA (Archivos subidos por el usuario)**
-    DEFAULT_FILE_STORAGE = 'cloudinary_storage.storage.MediaCloudinaryStorage'
+DEFAULT_FILE_STORAGE = 'cloudinary_storage.storage.MediaCloudinaryStorage'
     
     # **ESTÁTICOS (CSS/JS)**
     # Esto asegura que los archivos estáticos se sirvan desde Cloudinary en producción.
-    STATICFILES_STORAGE = 'cloudinary_storage.storage.StaticCloudinaryStorage'
+STATICFILES_STORAGE = 'cloudinary_storage.storage.StaticCloudinaryStorage'
 
-else:
+
     print("💾 ALMACENAMIENTO: Local/Build (Debug)")
     
     # **MEDIA (Archivos subidos por el usuario)**
