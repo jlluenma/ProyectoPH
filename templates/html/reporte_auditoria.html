@@ -319,8 +319,8 @@
         <div class="anexo-header">
             {% if detalle.verificacion %}<span class="anexo-status-pass">✅ CUMPLE</span>{% else %}<span
                 class="anexo-status-fail">❌ NO CUMPLE</span>{% endif %}
-            <span style="font-weight: bold; color: #333; display: block;">{{
-                detalle.idPreguntaFK.idCategoriaFK.nombreCategoria }}</span>
+            <span style="font-weight: bold; color: #333; display: block;">
+                {{ detalle.idPreguntaFK.idCategoriaFK.nombreCategoria }}</span>
             <span style="font-size: 0.95em; color: #555;">{{ detalle.idPreguntaFK.descripcionPregunta }}</span>
         </div>
 
