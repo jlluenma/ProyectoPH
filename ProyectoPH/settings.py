@@ -129,7 +129,7 @@ MEDIA_ROOT = BASE_DIR / 'media'
 # Lógica para Cloudinary (Similar a la BD)
 # Solo usamos Cloudinary si no estamos construyendo y tenemos credenciales.
 # CLOUDINARY_CLOUD_NAME se usa para verificar si las credenciales existen.
-#CLOUDINARY_CLOUD_NAME = config('CLOUDINARY_CLOUD_NAME', default='')
+CLOUDINARY_CLOUD_NAME = config('CLOUDINARY_CLOUD_NAME', default='')
 
 # **MEDIA (Archivos subidos por el usuario)**
 #if ENVIROMENT == 'production' or POSTGRES_LOCALLY == True:
