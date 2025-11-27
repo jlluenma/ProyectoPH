@@ -117,10 +117,10 @@ else:
 
 STATIC_URL = '/static/'
 STATICFILES_DIRS = [BASE_DIR / 'static']
-STATIC_ROOT = BASE_DIR / 'staticfiles'
+STATIC_ROOT = str(BASE_DIR / 'staticfiles')
+MEDIA_ROOT = str(BASE_DIR / 'media')
 
 MEDIA_URL = '/media/'
-MEDIA_ROOT = BASE_DIR / 'media'
 
 # 1. Leemos las credenciales
 CLOUDINARY_CLOUD_NAME = config('CLOUDINARY_CLOUD_NAME', default=config('CLOUD_NAME', default=None))
