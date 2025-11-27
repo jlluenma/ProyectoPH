@@ -150,21 +150,21 @@ DEFAULT_FILE_STORAGE = 'cloudinary_storage.storage.MediaCloudinaryStorage'
 STATICFILES_STORAGE = 'cloudinary_storage.storage.StaticCloudinaryStorage'
 
 
-print("💾 ALMACENAMIENTO: Local/Build (Debug)")
+#print("💾 ALMACENAMIENTO: Local/Build (Debug)")
     
     # **MEDIA (Archivos subidos por el usuario)**
-DEFAULT_FILE_STORAGE = 'django.core.files.storage.FileSystemStorage'
+#DEFAULT_FILE_STORAGE = 'django.core.files.storage.FileSystemStorage'
     
     # Configuración de Cloudinary "dummy"
-CLOUDINARY_STORAGE = {
-    'CLOUD_NAME': 'dummy',
-    'API_KEY': 'dummy',
-    'API_SECRET': 'dummy',
-}
+#CLOUDINARY_STORAGE = {
+   # 'CLOUD_NAME': 'dummy',
+  #  'API_KEY': 'dummy',
+  #  'API_SECRET': 'dummy',
+#}
     
     # **ESTÁTICOS (CSS/JS)**
     # En local o durante el build, usamos Whitenoise
-STATICFILES_STORAGE = 'whitenoise.storage.CompressedManifestStaticFilesStorage'
+#STATICFILES_STORAGE = 'whitenoise.storage.CompressedManifestStaticFilesStorage'
     
 # Configuración adicional para Whitenoise (generalmente recomendado)
 WHITENOISE_MANIFEST_STRICT = False
