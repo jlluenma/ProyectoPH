@@ -3,10 +3,10 @@ from pathlib import Path
 import dj_database_url
 from decouple import config
 
-from environ import Env
-env = Env()
-Env.read_env()
-ENVIRONMENT = env('ENVIRONMENT', default='production')
+#from environ import Env
+#env = Env()
+#Env.read_env()
+#ENVIRONMENT = env('ENVIRONMENT', default='production')
 
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent
@@ -132,10 +132,10 @@ MEDIA_ROOT = BASE_DIR / 'media'
 #CLOUDINARY_CLOUD_NAME = config('CLOUDINARY_CLOUD_NAME', default='')
 
 # **MEDIA (Archivos subidos por el usuario)**
-if ENVIROMENT == 'production' or POSTGRES_LOCALLY == True:
-    DEFAULT_FILE_STORAGE = 'cloudinary_storage.storage.MediaCloudinaryStorage'
-else:
-    MEDIA_ROOT = BASE_DIR / 'media'
+#if ENVIROMENT == 'production' or POSTGRES_LOCALLY == True:
+DEFAULT_FILE_STORAGE = 'cloudinary_storage.storage.MediaCloudinaryStorage'
+#else:
+#    MEDIA_ROOT = BASE_DIR / 'media'
     
     # Configuración de Cloudinary
 CLOUDINARY_STORAGE = {
