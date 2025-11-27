@@ -6,7 +6,7 @@
     <title>Reporte Auditoría #{{ auditoria.idAuditoriaPK }}</title>
 
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap" rel="stylesheet">
-    evidencia
+
     <style>
         /* --- ESTILOS GENERALES --- */
         @page {
@@ -27,7 +27,6 @@
             justify-content: space-between;
             align-items: flex-start;
             border-bottom: 3px solid #D7000F;
-            /* Rojo Pizza Hut */
             padding-bottom: 20px;
             margin-bottom: 30px;
         }
@@ -70,17 +69,13 @@
             font-weight: 600;
         }
 
-        /* Clases dinámicas para el color (Soluciona el error de sintaxis) */
         .aprobado {
             background-color: #2E7D32;
         }
 
-        /* Verde */
         .reprobado {
             background-color: #D32F2F;
         }
-
-        /* Rojo */
 
         /* --- TABLAS --- */
         table {
@@ -106,7 +101,7 @@
             vertical-align: middle;
         }
 
-        /* --- TÍTULOS DE SECCIÓN --- */
+        /* --- TÍTULOS --- */
         h2 {
             font-size: 14pt;
             margin-top: 30px;
@@ -128,7 +123,7 @@
             text-transform: uppercase;
         }
 
-        /* --- ICONOS E INDICADORES --- */
+        /* --- ICONOS --- */
         .icon-check {
             color: #2E7D32;
             font-size: 14pt;
@@ -163,7 +158,6 @@
             border-left: 4px solid #333;
             margin-bottom: 12px;
             display: flow-root;
-            /* Fix para floats */
         }
 
         .anexo-status-pass {
@@ -187,7 +181,7 @@
             color: #555;
         }
 
-        /* Grid de Imágenes para PDF */
+        /* Grid de Imágenes */
         .image-grid {
             display: flex;
             flex-wrap: wrap;
@@ -196,7 +190,6 @@
 
         .image-container {
             width: 48%;
-            /* 2 por fila */
             border: 1px solid #e5e7eb;
             padding: 5px;
             border-radius: 4px;
@@ -204,6 +197,7 @@
             box-sizing: border-box;
         }
 
+        /* 💡 ESTILO IMPORTANTE PARA IMÁGENES WEBP/CLOUDINARY */
         .evidence-img {
             max-width: 100%;
             max-height: 220px;
@@ -218,13 +212,10 @@
             margin-top: 5px;
         }
 
-        /* ... otros estilos ... */
-
         .text-center {
             text-align: center;
         }
 
-        /* Clases para el conteo de No Cumple */
         .count-danger {
             color: #D32F2F;
             font-weight: bold;
@@ -233,7 +224,6 @@
         .count-neutral {
             color: #aaa;
             font-weight: normal;
-            /* O bold si prefieres */
         }
     </style>
 </head>
@@ -303,22 +293,13 @@
             {% for detalle in categoria.detalles %}
             <tr>
                 <td>{{ detalle.idPreguntaFK.descripcionPregunta }}</td>
-
                 <td style="text-align: center;">
-                    {% if detalle.verificacion %}
-                    <span class="icon-check">✅</span>
-                    {% else %}
-                    <span class="icon-cross">❌</span>
-                    {% endif %}
+                    {% if detalle.verificacion %}<span class="icon-check">✅</span>{% else %}<span
+                        class="icon-cross">❌</span>{% endif %}
                 </td>
-
                 <td style="text-align: center;">
-                    {% if detalle.archivos_adjuntos.all %}
-                    <span class="indicator">📷 Foto</span>
-                    {% endif %}
-                    {% if detalle.detalle %}
-                    <span class="indicator">📝 Nota</span>
-                    {% endif %}
+                    {% if detalle.archivos_adjuntos.all %}<span class="indicator">📷 Foto</span>{% endif %}
+                    {% if detalle.detalle %}<span class="indicator">📝 Nota</span>{% endif %}
                 </td>
             </tr>
             {% endfor %}
@@ -336,34 +317,24 @@
 
     <div class="anexo-item">
         <div class="anexo-header">
-            {% if detalle.verificacion %}
-            <span class="anexo-status-pass">✅ CUMPLE</span>
-            {% else %}
-            <span class="anexo-status-fail">❌ NO CUMPLE</span>
-            {% endif %}
-
-            <span style="font-weight: bold; color: #333; display: block;">
-                {{ detalle.idPreguntaFK.idCategoriaFK.nombreCategoria }}
-            </span>
-
-            <span style="font-size: 0.95em; color: #555;">
-                {{ detalle.idPreguntaFK.descripcionPregunta }}
-            </span>
+            {% if detalle.verificacion %}<span class="anexo-status-pass">✅ CUMPLE</span>{% else %}<span
+                class="anexo-status-fail">❌ NO CUMPLE</span>{% endif %}
+            <span style="font-weight: bold; color: #333; display: block;">{{
+                detalle.idPreguntaFK.idCategoriaFK.nombreCategoria }}</span>
+            <span style="font-size: 0.95em; color: #555;">{{ detalle.idPreguntaFK.descripcionPregunta }}</span>
         </div>
 
         {% if detalle.detalle %}
-        <div class="obs-box">
-            <strong>Observación:</strong> {{ detalle.detalle }}
-        </div>
+        <div class="obs-box"><strong>Observación:</strong> {{ detalle.detalle }}</div>
         {% endif %}
 
         {% if detalle.archivos_adjuntos.all %}
         <div class="image-grid">
             {% for evidencia in detalle.archivos_adjuntos.all %}
             <div class="image-container">
-                <img src="{{ media_root }}/{{ evidencia.archivo.name }}" class="evidence-img" alt="Evidencia">
-
-                <p class="evidence-id">ID: {{ evidencia.pk }}</p>
+                {# 💡 FIX: Usamos evidencia.archivo.url directamente para Cloudinary #}
+                <img src="{{ evidencia.archivo.url }}" class="evidence-img" alt="Evidencia">
+                <p class="evidence-id">ID: {{ evidencia.idEvidenciaPK }}</p>
             </div>
             {% endfor %}
         </div>
@@ -374,7 +345,7 @@
     {% endfor %}
     {% else %}
     <p style="text-align: center; color: #999; margin-top: 50px; font-style: italic;">No hay observaciones ni evidencias
-        registradas para esta auditoría.</p>
+        registradas.</p>
     {% endif %}
 
 </body>

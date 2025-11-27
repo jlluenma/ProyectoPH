@@ -9,29 +9,61 @@ import sys
 
 def get_tienda_path_components(tienda_instance):
     """ Genera los componentes base de la ruta: MARCA/CODIGO_TIENDA """
-    # Validación robusta
     if not tienda_instance or not hasattr(tienda_instance, 'idMarcaFK') or not tienda_instance.idMarcaFK:
         return 'NO_ASIGNADA', 'TIENDA_DESCONOCIDA'
         
-    # Limpieza de strings para evitar problemas en URLs
     marca_nombre = tienda_instance.idMarcaFK.nombreMarca.upper().strip().replace(' ', '_')
     codigo_tienda = tienda_instance.codigoTienda.upper().strip().replace(' ', '')
     
     return marca_nombre, codigo_tienda
 
 def evidencia_upload_path(instance, filename):
-    # Genera una ruta limpia: evidencias/ID_DETALLE/archivo.webp
+    """ 
+    Ruta para Cloudinary: MARCA/CODIGO/evidencias/AAAA/MM/archivo.webp 
+    """
+    try:
+        # Navegación FK: Evidencia -> Detalle -> Auditoria -> Tienda
+        detalle = getattr(instance, 'idDetalleFK', None)
+        auditoria = getattr(detalle, 'idAuditoriaFK', None)
+        tienda = getattr(auditoria, 'idTiendaFK', None)
+        
+        marca_nombre, codigo_tienda = get_tienda_path_components(tienda)
+        
+        # 💡 CORRECCIÓN: Usamos idDetallePK en lugar de .id
+        detalle_id = detalle.idDetallePK if detalle else 'temp'
+        
+    except Exception:
+        marca_nombre = "SIN_MARCA"
+        codigo_tienda = "ERROR_RUTA"
+        detalle_id = "temp"
+    
+    ahora = datetime.now()
     ext = filename.split('.')[-1]
-    filename = f"{instance.idDetalleFK.id if instance.idDetalleFK else 'temp'}_{date.today()}.{ext}"
-    return os.path.join('evidencias', filename)
+    
+    # Nombre del archivo con ID del detalle para evitar colisiones
+    nuevo_nombre = f"{detalle_id}_{ahora.strftime('%d%H%M')}.{ext}"
+    
+    return f"{marca_nombre}/{codigo_tienda}/evidencias/{ahora.year}/{ahora.month:02d}/{nuevo_nombre}"
 
 def carnet_upload_path(instance, filename):
-    # Genera una ruta limpia: carnets/DNI_EMPLEADO/archivo.webp
-    id_empleado = instance.idEmpleadoFK.dni if instance.idEmpleadoFK else 'sin_dni'
-    return os.path.join('carnets', str(id_empleado), filename)
+    """ 
+    Ruta para Cloudinary: MARCA/CODIGO/carnets/AAAA/MM/archivo.webp 
+    """
+    try:
+        empleado = getattr(instance, 'idEmpleadoFK', None)
+        tienda = getattr(empleado, 'idTiendaFK', None)
+        
+        marca_nombre, codigo_tienda = get_tienda_path_components(tienda)
+    except Exception:
+        marca_nombre = "SIN_MARCA"
+        codigo_tienda = "ERROR_RUTA"
+    
+    ahora = datetime.now()
+    
+    return f"{marca_nombre}/{codigo_tienda}/carnets/{ahora.year}/{ahora.month:02d}/{filename}"
 
 
-# --- FUNCIÓN DE COMPRESIÓN (Tu lógica + Ajustes Memoria) ---
+# --- FUNCIÓN DE COMPRESIÓN ---
 
 def comprimir_imagen_webp(uploaded_image):
     """
@@ -41,41 +73,33 @@ def comprimir_imagen_webp(uploaded_image):
     print(f"--- [DEBUG] Procesando imagen: {uploaded_image.name} ---")
 
     filename = uploaded_image.name
-    # Filtro rápido de extensiones
     if not filename.lower().endswith(('.jpg', '.jpeg', '.png', '.bmp', '.tiff', '.webp')):
         return uploaded_image
 
     try:
-        # Asegurar lectura desde el inicio del archivo en memoria
         if hasattr(uploaded_image, 'seek'):
             uploaded_image.seek(0)
 
-        # Abrir imagen con Pillow
         with Image.open(uploaded_image) as img_original:
             img_original.load()
             img = img_original.copy()
 
-            # 1. Corregir rotación (EXIF) y convertir color
             img = ImageOps.exif_transpose(img)
             if img.mode in ("RGBA", "P"):
                 img = img.convert("RGB")
 
-            # 2. Redimensionar (Max 1000px) - Optimización PDF
             max_dimension = 1000 
             if img.width > max_dimension or img.height > max_dimension:
                 img.thumbnail((max_dimension, max_dimension), Image.Resampling.LANCZOS)
                 print(f"--- [DEBUG] Redimensionado a: {img.size}")
 
-            # 3. Guardar en buffer (MEMORIA RAM - BytesIO)
             output_io = BytesIO()
             img.save(output_io, format='WEBP', quality=75, method=6)
-            output_io.seek(0) # Rebobinar puntero
+            output_io.seek(0)
 
-            # 4. Preparar nombre final .webp
             base_name = os.path.basename(filename)
             new_filename = os.path.splitext(base_name)[0] + '.webp'
             
-            # 5. Crear objeto Django en memoria (Esto es lo que Cloudinary recibirá)
             new_image = InMemoryUploadedFile(
                 file=output_io,
                 field_name='ImageField',
@@ -91,6 +115,5 @@ def comprimir_imagen_webp(uploaded_image):
 
     except Exception as e:
         print(f"--- [ERROR] Falló compresión: {e} ---")
-        # Si falla, devolvemos la original para no perder datos
         return uploaded_image
 

@@ -491,96 +491,63 @@ def historialAuditorias(request):
 @login_required
 def generar_reporte_pdf(request, pk):
     try:
-        
-        # Cargamos la auditoría y TODA la jerarquía necesaria en una sola consulta
+        # Cargamos la auditoría y jerarquía
         auditoria = get_object_or_404(
             Auditoria.objects.select_related(
                 'idTiendaFK', 
-                'idTiendaFK__idGerenteFK',                 # Gerente de Tienda (el auditado)
-                'idTiendaFK__idGerenteFK__idJefeFK',        # Gerente de Área (Jefe del Gte. Tienda)
+                'idTiendaFK__idGerenteFK',
+                'idTiendaFK__idGerenteFK__idJefeFK',
                 'idTiendaFK__idGerenteFK__idJefeFK__idEmpleadoFK',
-                'idGerenteFK',                             # Usuario Creador (el auditor)
-                'idGerenteFK__idEmpleadoFK'              # Empleado Creador (el auditor)
+                'idGerenteFK',
+                'idGerenteFK__idEmpleadoFK'
             ), 
             pk=pk, 
             estado=False, 
             resultado__isnull=False
         )
 
-        if settings.MEDIA_ROOT.startswith('/'):
-            # Linux/Mac
-            media_root_uri = f"file://{settings.MEDIA_ROOT}"
-        else:
-            # Windows: Necesita un slash extra y barras invertidas corregidas
-            media_root_uri = f"file:///{settings.MEDIA_ROOT.replace(os.sep, '/')}"
-
-        context = {
-            # ... (tus otras variables) ...
-            'media_root': media_root_uri, # <--- AGREGAR ESTA VARIABLE
-        }
-
-        # 1.1. LÓGICA DE ROLES
-        
-        # Rol 1: Encargado de turno (El Auditor/Creador)
+        # 1.1. LÓGICA DE ROLES (Simplificada para el ejemplo)
         creador_auditoria_usuario = auditoria.idGerenteFK
-        empleado_creador = creador_auditoria_usuario.idEmpleadoFK # Acceso directo (precargado)
+        empleado_creador = creador_auditoria_usuario.idEmpleadoFK
         
         if empleado_creador:
             encargado_turno = f"{empleado_creador.nombres} {empleado_creador.apellidosPater} {empleado_creador.apellidosMater}"
         else:
             encargado_turno = creador_auditoria_usuario.nombreUsuario
         
-        #print(f"[DEBUG] Encargado de Turno (Auditor): {encargado_turno}")
-
-        
-        # Rol 2: Gerente de área (El Jefe del Gerente de la Tienda)
         gerente_tienda_usuario = auditoria.idTiendaFK.idGerenteFK 
         
         if gerente_tienda_usuario:
-            #print(f"[DEBUG] Gerente de Tienda (Auditado): {gerente_tienda_usuario.nombreUsuario}")
-            
-            # Acceso directo al Jefe (precargado)
             gerente_area_usuario = gerente_tienda_usuario.idJefeFK 
-            
             if gerente_area_usuario:
                 empleado_gerente_area = gerente_area_usuario.idEmpleadoFK
-                #print(f"[DEBUG] Gerente de Área (Jefe): {gerente_area_nombre}")
-
                 if empleado_gerente_area:
                     gerente_area_nombre = f"{empleado_gerente_area.nombres} {empleado_gerente_area.apellidosPater} {empleado_gerente_area.apellidosMater}"
                 else:
-                    # Fallback si el Gerente de Área no tiene un Empleado linkeado
                     gerente_area_nombre = gerente_area_usuario.nombreUsuario
-
             else:
-                # Si llega aquí, el 'idJefeFK' del Gte. de Tienda ES NULO en la BD.
-                gerente_area_nombre = "NO ASIGNADO (Sin Jefe en BD)"
-                print(f"[DEBUG] ERROR: El Gte. de Tienda '{gerente_tienda_usuario.nombreUsuario}' (ID: {gerente_tienda_usuario.pk}) no tiene idJefeFK.")
+                gerente_area_nombre = "NO ASIGNADO"
         else:
             gerente_area_nombre = "TIENDA SIN GERENTE ASIGNADO"
-            print("[DEBUG] ERROR: La Tienda no tiene idGerenteFK.")
 
-        
-        # 1.2. OBTENER DETALLES (SIN REDUNDANCIA)
-        # Usamos la consulta optimizada que carga las evidencias para el Anexo
+        # 1.2. OBTENER DETALLES
         detalles_de_esta_auditoria = DetalleAuditoria.objects.filter(
             idAuditoriaFK=auditoria
         ).select_related(
             'idPreguntaFK', 'idPreguntaFK__idCategoriaFK'
         ).prefetch_related( 
-            'archivos_adjuntos' # Carga las evidencias (usa el related_name correcto)
+            'archivos_adjuntos'
         ).order_by(
             'idPreguntaFK__idCategoriaFK__orden', 'idPreguntaFK__orden'
         )
 
-        # 1.3. AGRUPAMIENTO Y CÁLCULO DE TOTALES
+        # 1.3. AGRUPAMIENTO
         categorias_agrupadas_dict = {}
         total_cumple = 0
         total_no_cumple = 0
         
         for detalle in detalles_de_esta_auditoria:
             if not detalle.idPreguntaFK or not detalle.idPreguntaFK.idCategoriaFK:
-                print(f"[DEBUG] Omitiendo Detalle ID {detalle.pk}: Pregunta o Categoría faltante.")
                 continue 
 
             categoria_obj = detalle.idPreguntaFK.idCategoriaFK
@@ -616,62 +583,57 @@ def generar_reporte_pdf(request, pk):
             else:
                 cat['porcentaje'] = 0
 
-        # --- 2. PREPARACIÓN DEL CONTEXTO Y RENDERIZADO ---
-        
+        # --- 2. CONTEXTO ---
         context = {
             'auditoria': auditoria,
             'gerente_area_nombre': gerente_area_nombre, 
             'encargado_turno': encargado_turno,
-            'fecha_evaluacion': auditoria.fechaHora.strftime("%d/%m/%Y"), 
+            'fecha_evaluacion': auditoria.fechaHora, 
             'categorias_agrupadas': categorias_lista, 
             'detalles_auditoria': detalles_de_esta_auditoria, 
             'total_cumple': total_cumple,
             'total_no_cumple': total_no_cumple,
             'resultado_global': auditoria.resultado,    
             'request': request, 
-            'media_root': media_root_uri,
+            # Ya no necesitamos media_root para archivos locales
         }
 
-        # --- 3. GENERAR HTML Y CONVERTIR A BYTES ---
+        # --- 3. GENERAR PDF ---
         html_content = render_to_string('html/reporte_auditoria.html', context)
+        # WeasyPrint descargará las imágenes de Cloudinary automáticamente gracias a los URLs
         pdf_bytes = HTML(string=html_content, base_url=request.build_absolute_uri()).write_pdf()
 
-        # --- 4. GUARDAR EN DISCO (Persistencia) ---
-        
+        # --- 4. GUARDAR EN CLOUDINARY (Persistencia) ---
         tienda = auditoria.idTiendaFK
         marca_nombre, codigo_tienda = get_tienda_path_components(tienda)
         
         ahora = datetime.now()
-        sub_path_guardado = os.path.join(
-            marca_nombre, codigo_tienda, 'reportes', str(ahora.year), f"{ahora.month:02d}"
-        )
+        # Ruta lógica para Cloudinary (sin os.path.join para evitar slashes de windows)
+        sub_path_guardado = f"{marca_nombre}/{codigo_tienda}/reportes/{ahora.year}/{ahora.month:02d}"
         nombre_archivo_base = f"Reporte_Auditoria_{pk}_{ahora.strftime('%Y%m%d_%H%M%S')}.pdf"
         
-        ruta_completa_guardado_dir = os.path.join(settings.MEDIA_ROOT, sub_path_guardado)
-        ruta_completa_archivo = os.path.join(ruta_completa_guardado_dir, nombre_archivo_base)
+        ruta_nube = f"{sub_path_guardado}/{nombre_archivo_base}"
         
-        os.makedirs(os.path.dirname(ruta_completa_archivo), exist_ok=True)
-        with open(ruta_completa_archivo, 'wb') as f:
-            f.write(pdf_bytes)
+        # 💡 GUARDADO DIRECTO A LA NUBE
+        # Usamos default_storage para que Django maneje la subida a Cloudinary
+        # sin necesidad de archivos temporales en disco.
+        default_storage.save(ruta_nube, ContentFile(pdf_bytes))
+        
+        print(f"✅ Reporte guardado en Cloudinary: {ruta_nube}")
 
-        # --- 5. DEVOLVER RESPUESTA ---
+        # --- 5. RESPUESTA ---
         response = HttpResponse(pdf_bytes, content_type='application/pdf')
         response['Content-Disposition'] = f'attachment; filename="{nombre_archivo_base}"' 
 
         return response
 
-    # --- 6. MANEJO DE EXCEPCIONES ---
     except Auditoria.DoesNotExist:
-        messages.error(request, "La auditoría no existe o no ha sido finalizada/calculada.")
+        messages.error(request, "La auditoría no existe.")
         return redirect('panelauditorias')
-        
-    except AttributeError:
-        messages.error(request, "Error de datos: La jerarquía, Empleado o Tienda no están asignados.")
-        raise # Muestra el error detallado
-    
     except Exception as e:
-        messages.error(request, f"Ocurrió un error inesperado al generar el reporte: {e}")
-        raise
+        print(f"ERROR GENERANDO PDF: {e}")
+        messages.error(request, f"Error generando reporte: {e}")
+        return redirect('panelauditorias')
 
 @method_decorator(login_required, name='dispatch')
 class AuditoriaCancelarAPIView(APIView):
