@@ -126,7 +126,6 @@ MEDIA_ROOT = os.path.join(BASE_DIR, 'media')
 CLOUDINARY_CLOUD_NAME = config('CLOUDINARY_CLOUD_NAME', default='')
 
 if not IN_DOCKER_BUILD and CLOUDINARY_CLOUD_NAME:
-    print("Usando Cloudinary como almacenamiento principal para media y estáticos.")
     
     # Configuración de Cloudinary
     CLOUDINARY_STORAGE = {
@@ -134,9 +133,14 @@ if not IN_DOCKER_BUILD and CLOUDINARY_CLOUD_NAME:
         'API_KEY': config('CLOUDINARY_API_KEY'),
         'API_SECRET': config('CLOUDINARY_API_SECRET'),
         
-        # Opcional: Si quieres un prefijo específico para tu media en Cloudinary
-        # 'MEDIA_TAG': 'media_proyecto_ph',
+        # 💡 FIX: Define carpetas explícitas para evitar conflictos de path
+        # Todo lo subido por Media se guardará en la carpeta 'media_proyecto_ph' en Cloudinary
+        'MEDIA_FOLDER': 'media_proyecto_ph', 
+        # Todo lo subido por Static se guardará en la carpeta 'static_proyecto_ph' en Cloudinary
+        'STATIC_FOLDER': 'static_proyecto_ph',
     }
+    
+    print("🚀 ALMACENAMIENTO: Cloudinary (Producción)")
     
     # **MEDIA (Archivos subidos por el usuario)**
     DEFAULT_FILE_STORAGE = 'cloudinary_storage.storage.MediaCloudinaryStorage'
@@ -146,8 +150,7 @@ if not IN_DOCKER_BUILD and CLOUDINARY_CLOUD_NAME:
     STATICFILES_STORAGE = 'cloudinary_storage.storage.StaticCloudinaryStorage'
 
 else:
-    # Fallback local para desarrollo, construcción, o si faltan credenciales
-    print("Usando FileSystemStorage (almacenamiento local) para media y WhiteNoise para estáticos.")
+    print("💾 ALMACENAMIENTO: Local/Build (Debug)")
     
     # **MEDIA (Archivos subidos por el usuario)**
     DEFAULT_FILE_STORAGE = 'django.core.files.storage.FileSystemStorage'
