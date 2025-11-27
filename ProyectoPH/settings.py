@@ -121,53 +121,53 @@ STATIC_ROOT = BASE_DIR / 'staticfiles'
 MEDIA_URL = '/media/'
 MEDIA_ROOT = BASE_DIR / 'media'
 
-# Lógica para Cloudinary (Similar a la BD)
-# Solo usamos Cloudinary si no estamos construyendo y tenemos credenciales.
-# CLOUDINARY_CLOUD_NAME se usa para verificar si las credenciales existen.
-CLOUDINARY_CLOUD_NAME = config('CLOUDINARY_CLOUD_NAME', default='')
+# 1. Leemos las credenciales explícitamente primero
+CLOUDINARY_CLOUD_NAME = config('CLOUDINARY_CLOUD_NAME', default=None)
+CLOUDINARY_API_KEY = config('CLOUDINARY_API_KEY', default=None)
+CLOUDINARY_API_SECRET = config('CLOUDINARY_API_SECRET', default=None)
 
-if not IN_DOCKER_BUILD and CLOUDINARY_CLOUD_NAME:
+# 2. Configuración Base de Cloudinary (si existen credenciales)
+if CLOUDINARY_CLOUD_NAME and CLOUDINARY_API_KEY and CLOUDINARY_API_SECRET:
+    print(f"🚀 CREDENCIALES ENCONTRADAS. Cloud Name: {CLOUDINARY_CLOUD_NAME}")
     
-    # Configuración de Cloudinary
     CLOUDINARY_STORAGE = {
-        # 💡 CORRECCIÓN CRÍTICA: Usar config() y los nombres de variables correctos
         'CLOUD_NAME': CLOUDINARY_CLOUD_NAME,
-        'API_KEY': config('CLOUDINARY_API_KEY'),
-        'API_SECRET': config('CLOUDINARY_API_SECRET'),
-        
-        # Define carpetas explícitas para evitar conflictos de path
-        'MEDIA_FOLDER': 'media_proyecto_ph', 
-        'STATIC_FOLDER': 'static_proyecto_ph',
+        'API_KEY': CLOUDINARY_API_KEY,
+        'API_SECRET': CLOUDINARY_API_SECRET,
+        # Opcional: Esto agregaría un prefijo a todo, pero tu utils.py ya maneja rutas
+        # 'MEDIA_TAG': 'proyecto_ph', 
     }
-    
-    print("🚀 ALMACENAMIENTO: Cloudinary (Producción)")
-    
-    # **MEDIA (Archivos subidos por el usuario)**
+
+    # --- CONFIGURACIÓN DE MEDIA (ARCHIVOS DE USUARIO) ---
+    # ¡ESTO ES LO CRÍTICO!
+    # Si hay credenciales, usamos Cloudinary para Media SIEMPRE.
+    # Eliminamos el chequeo de IN_DOCKER_BUILD para Media.
     DEFAULT_FILE_STORAGE = 'cloudinary_storage.storage.MediaCloudinaryStorage'
-    
-    # **ESTÁTICOS (CSS/JS)**
-    STATICFILES_STORAGE = 'cloudinary_storage.storage.StaticCloudinaryStorage'
+    print("✅ STORAGE: Configurado a MediaCloudinaryStorage")
+
+    # --- CONFIGURACIÓN DE STATIC (CSS/JS) ---
+    # Para estáticos sí respetamos el build para no ralentizar el despliegue
+    if not IN_DOCKER_BUILD:
+        STATICFILES_STORAGE = 'cloudinary_storage.storage.StaticCloudinaryStorage'
+    else:
+        STATICFILES_STORAGE = 'whitenoise.storage.CompressedManifestStaticFilesStorage'
 
 else:
-    print("💾 ALMACENAMIENTO: Local/Build (Debug)")
-    
-    # **MEDIA (Archivos subidos por el usuario)**
+    # Fallback si no hay credenciales (Localhost sin .env o error de lectura)
+    print("⚠️  ALERTA: No se encontraron credenciales de Cloudinary. Usando almacenamiento local.")
     DEFAULT_FILE_STORAGE = 'django.core.files.storage.FileSystemStorage'
+    STATICFILES_STORAGE = 'whitenoise.storage.CompressedManifestStaticFilesStorage'
     
-    # Configuración de Cloudinary "dummy" para evitar errores en el SDK
+    # Dummy config para evitar crashes si se importa cloudinary
     CLOUDINARY_STORAGE = {
         'CLOUD_NAME': 'dummy',
         'API_KEY': 'dummy',
         'API_SECRET': 'dummy',
     }
-    
-    # **ESTÁTICOS (CSS/JS)**
-    STATICFILES_STORAGE = 'whitenoise.storage.CompressedManifestStaticFilesStorage'
-    
-# Configuración adicional para Whitenoise (generalmente recomendado)
+
+# Configuración adicional para Whitenoise
 WHITENOISE_MANIFEST_STRICT = False
-WHITENOISE_MAX_AGE = 60 * 60 * 24 * 365  # Cache por un año
-STATIC_URL = '/static/'
+WHITENOISE_MAX_AGE = 60 * 60 * 24 * 365
 
 # ----------------------------------------------------------------------
 # 7. AUTENTICACIÓN Y LOCALIZACIÓN
