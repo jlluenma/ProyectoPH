@@ -115,23 +115,28 @@ else:
 # ----------------------------------------------------------------------
 
 STATIC_URL = '/static/'
+STATICFILES_DIRS = [BASE_DIR / 'static']
 STATIC_ROOT = BASE_DIR / 'staticfiles'
 
 MEDIA_URL = '/media/'
-MEDIA_ROOT = os.path.join(BASE_DIR, 'media')
+MEDIA_ROOT = BASE_DIR / 'media'
 
 # Lógica para Cloudinary (Similar a la BD)
 # Solo usamos Cloudinary si no estamos construyendo y tenemos credenciales.
 # CLOUDINARY_CLOUD_NAME se usa para verificar si las credenciales existen.
-CLOUDINARY_CLOUD_NAME = config('CLOUDINARY_CLOUD_NAME', default='')
+#CLOUDINARY_CLOUD_NAME = config('CLOUDINARY_CLOUD_NAME', default='')
 
-
+# **MEDIA (Archivos subidos por el usuario)**
+if ENVIROMENT == 'production' or POSTGRES_LOCALLY == True:
+    DEFAULT_FILE_STORAGE = 'cloudinary_storage.storage.MediaCloudinaryStorage'
+else:
+    MEDIA_ROOT = BASE_DIR / 'media'
     
     # Configuración de Cloudinary
 CLOUDINARY_STORAGE = {
-    'CLOUD_NAME': 'doknebhy3',
-    'API_KEY': '889588925616986',
-    'API_SECRET': 'WFKj_mpkKvrXaWjhIluCSpWqcYo',
+    'CLOUD_NAME': env('CLOUD_NAME'),
+    'API_KEY': env('API_KEY'),
+    'API_SECRET': env('API_SECRET'),
     
     # 💡 FIX: Define carpetas explícitas para evitar conflictos de path
     # Todo lo subido por Media se guardará en la carpeta 'media_proyecto_ph' en Cloudinary
@@ -141,9 +146,6 @@ CLOUDINARY_STORAGE = {
 }
     
 print("🚀 ALMACENAMIENTO: Cloudinary (Producción)")
-    
-# **MEDIA (Archivos subidos por el usuario)**
-DEFAULT_FILE_STORAGE = 'cloudinary_storage.storage.MediaCloudinaryStorage'
     
 # **ESTÁTICOS (CSS/JS)**
 # Esto asegura que los archivos estáticos se sirvan desde Cloudinary en producción.
