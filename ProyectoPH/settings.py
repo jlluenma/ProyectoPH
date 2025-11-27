@@ -112,7 +112,7 @@ else:
     }
 
 # ----------------------------------------------------------------------
-# 6. ARCHIVOS ESTÁTICOS Y MEDIA (Cloudinary)
+# 6. ARCHIVOS ESTÁTICOS Y MEDIA (Cloudinary - Compatible Django 5+)
 # ----------------------------------------------------------------------
 
 STATIC_URL = '/static/'
@@ -122,40 +122,12 @@ STATIC_ROOT = BASE_DIR / 'staticfiles'
 MEDIA_URL = '/media/'
 MEDIA_ROOT = BASE_DIR / 'media'
 
-# ==============================================================================
-# 🕵️‍♂️ ZONA DE DIAGNÓSTICO FORENSE (DEBUG)
-# ==============================================================================
-print("\n" + "="*50)
-print("🔍 INICIANDO DIAGNÓSTICO DE VARIABLES DE ENTORNO")
-print("="*50)
-
-# 1. Listar todas las llaves que parecen relacionadas (sin mostrar valores secretos)
-keys_cloud = [k for k in os.environ.keys() if 'CLOUD' in k or 'API' in k or 'KEY' in k]
-print(f"🔑 Llaves encontradas en el sistema (os.environ): {keys_cloud}")
-
-# 2. Prueba de lectura directa con os.getenv vs config()
-test_cloud_name_os = os.getenv('CLOUDINARY_CLOUD_NAME')
-test_cloud_name_decouple = config('CLOUDINARY_CLOUD_NAME', default=None)
-
-print(f"🧪 Test lectura 'CLOUDINARY_CLOUD_NAME':")
-print(f"   -> Vía os.getenv: {'[TIENE VALOR]' if test_cloud_name_os else '[VACÍO/NONE]'}")
-print(f"   -> Vía config():  {'[TIENE VALOR]' if test_cloud_name_decouple else '[VACÍO/NONE]'}")
-
-if test_cloud_name_decouple:
-    print(f"   -> Valor detectado: {test_cloud_name_decouple}")
-else:
-    print("   -> ⚠️ LA VARIABLE NO SE ESTÁ LEYENDO.")
-
-print("="*50 + "\n")
-# ==============================================================================
-
-
-# 1. Leemos las credenciales con FALLBACK
+# 1. Leemos las credenciales
 CLOUDINARY_CLOUD_NAME = config('CLOUDINARY_CLOUD_NAME', default=config('CLOUD_NAME', default=None))
 CLOUDINARY_API_KEY = config('CLOUDINARY_API_KEY', default=config('API_KEY', default=None))
 CLOUDINARY_API_SECRET = config('CLOUDINARY_API_SECRET', default=config('API_SECRET', default=None))
 
-# 2. Configuración Base de Cloudinary (si existen credenciales)
+# 2. Configuración Base de Cloudinary
 if CLOUDINARY_CLOUD_NAME and CLOUDINARY_API_KEY and CLOUDINARY_API_SECRET:
     print(f"🚀 CREDENCIALES ACEPTADAS. Cloud Name: {CLOUDINARY_CLOUD_NAME}")
     
@@ -165,22 +137,41 @@ if CLOUDINARY_CLOUD_NAME and CLOUDINARY_API_KEY and CLOUDINARY_API_SECRET:
         'API_SECRET': CLOUDINARY_API_SECRET,
     }
 
-    # --- CONFIGURACIÓN DE MEDIA ---
-    DEFAULT_FILE_STORAGE = 'cloudinary_storage.storage.MediaCloudinaryStorage'
-    print("✅ STORAGE: Configurado a MediaCloudinaryStorage (Nube)")
-
-    # --- CONFIGURACIÓN DE STATIC ---
+    # Definimos el backend de estáticos según el entorno de build
+    static_backend = 'whitenoise.storage.CompressedManifestStaticFilesStorage'
     if not IN_DOCKER_BUILD:
-        STATICFILES_STORAGE = 'cloudinary_storage.storage.StaticCloudinaryStorage'
-    else:
-        STATICFILES_STORAGE = 'whitenoise.storage.CompressedManifestStaticFilesStorage'
+        # En producción real, puedes usar Cloudinary para estáticos si quieres
+        # static_backend = 'cloudinary_storage.storage.StaticCloudinaryStorage'
+        pass
+
+    # 🛑 CONFIGURACIÓN NUEVA (DJANGO 4.2 / 5.0+)
+    # En lugar de DEFAULT_FILE_STORAGE, usamos el diccionario STORAGES.
+    STORAGES = {
+        "default": {
+            "BACKEND": "cloudinary_storage.storage.MediaCloudinaryStorage",
+        },
+        "staticfiles": {
+            "BACKEND": static_backend,
+        },
+    }
+    
+    # Mantenemos esto por compatibilidad con librerías antiguas, aunque Django 5 lo ignore
+    DEFAULT_FILE_STORAGE = 'cloudinary_storage.storage.MediaCloudinaryStorage'
+    
+    print("✅ STORAGES: Diccionario 'default' apuntando a Cloudinary.")
 
 else:
-    # Fallback si no hay credenciales
-    print("⚠️  ALERTA: FALLO EN LA DETECCIÓN DE CREDENCIALES.")
+    print("⚠️ ALERTA: Sin credenciales. Usando almacenamiento local.")
     
-    DEFAULT_FILE_STORAGE = 'django.core.files.storage.FileSystemStorage'
-    STATICFILES_STORAGE = 'whitenoise.storage.CompressedManifestStaticFilesStorage'
+    # Configuración Local
+    STORAGES = {
+        "default": {
+            "BACKEND": "django.core.files.storage.FileSystemStorage",
+        },
+        "staticfiles": {
+            "BACKEND": "whitenoise.storage.CompressedManifestStaticFilesStorage",
+        },
+    }
     
     CLOUDINARY_STORAGE = {
         'CLOUD_NAME': 'dummy',
