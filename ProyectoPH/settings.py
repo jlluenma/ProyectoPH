@@ -137,17 +137,13 @@ if CLOUDINARY_CLOUD_NAME and CLOUDINARY_API_KEY and CLOUDINARY_API_SECRET:
         'API_SECRET': CLOUDINARY_API_SECRET,
     }
 
-    # Definimos el backend de estáticos según el entorno de build
+    # Definimos el backend de estáticos (Whitenoise es ideal para estáticos, Cloudinary para Media)
     static_backend = 'whitenoise.storage.CompressedManifestStaticFilesStorage'
-    if not IN_DOCKER_BUILD:
-        # En producción real, puedes usar Cloudinary para estáticos si quieres
-        # static_backend = 'cloudinary_storage.storage.StaticCloudinaryStorage'
-        pass
-
+    
     # 🛑 CONFIGURACIÓN NUEVA (DJANGO 4.2 / 5.0+)
-    # En lugar de DEFAULT_FILE_STORAGE, usamos el diccionario STORAGES.
     STORAGES = {
         "default": {
+            # Esto asegura que TODOS los archivos generados (PDFs, Carnets) vayan a Cloudinary
             "BACKEND": "cloudinary_storage.storage.MediaCloudinaryStorage",
         },
         "staticfiles": {
@@ -155,7 +151,7 @@ if CLOUDINARY_CLOUD_NAME and CLOUDINARY_API_KEY and CLOUDINARY_API_SECRET:
         },
     }
     
-    # Mantenemos esto por compatibilidad con librerías antiguas, aunque Django 5 lo ignore
+    # Compatibilidad legacy
     DEFAULT_FILE_STORAGE = 'cloudinary_storage.storage.MediaCloudinaryStorage'
     
     print("✅ STORAGES: Diccionario 'default' apuntando a Cloudinary.")
@@ -197,3 +193,27 @@ USE_I18N = True
 USE_TZ = True 
 
 DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
+
+# ----------------------------------------------------------------------
+# 8. LOGGING (Para detectar errores 500 en producción)
+# ----------------------------------------------------------------------
+LOGGING = {
+    'version': 1,
+    'disable_existing_loggers': False,
+    'handlers': {
+        'console': {
+            'class': 'logging.StreamHandler',
+        },
+    },
+    'root': {
+        'handlers': ['console'],
+        'level': 'INFO',
+    },
+    'loggers': {
+        'django': {
+            'handlers': ['console'],
+            'level': 'INFO',
+            'propagate': True,
+        },
+    },
+}
