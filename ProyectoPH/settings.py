@@ -122,9 +122,9 @@ MEDIA_URL = '/media/'
 MEDIA_ROOT = BASE_DIR / 'media'
 
 # 1. Leemos las credenciales explícitamente primero
-CLOUDINARY_CLOUD_NAME = config('CLOUDINARY_CLOUD_NAME', default=None)
-CLOUDINARY_API_KEY = config('CLOUDINARY_API_KEY', default=None)
-CLOUDINARY_API_SECRET = config('CLOUDINARY_API_SECRET', default=None)
+CLOUDINARY_CLOUD_NAME = config('CLOUD_NAME', default=None)
+CLOUDINARY_API_KEY = config('API_KEY', default=None)
+CLOUDINARY_API_SECRET = config('API_SECRET', default=None)
 
 # 2. Configuración Base de Cloudinary (si existen credenciales)
 if CLOUDINARY_CLOUD_NAME and CLOUDINARY_API_KEY and CLOUDINARY_API_SECRET:
