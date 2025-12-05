@@ -401,21 +401,34 @@ class AuditoriaFinalizarAPIView(APIView):
                 for detalle in detalles:
                     detalle.full_clean() 
                 
-                # 3. CÁLCULO DE PUNTAJE (Excluyendo N/A)
+                # 3. CÁLCULO DE PUNTAJE (Lógica Matemática Revisada)
+                # 1=Cumple, 2=No Cumple, 3=No Aplica
+                
                 total_cumple = detalles.filter(verificacion=1).count()
                 total_no_cumple = detalles.filter(verificacion=2).count()
-                # total_na = detalles.filter(verificacion=3).count() # No suma al denominador
+                total_na = detalles.filter(verificacion=3).count()
                 
+                # 🛑 LOGS DE DEPURACIÓN (Míralos en Railway Logs) 🛑
+                print(f"\n--- 📊 CÁLCULO DE RESULTADOS (ID: {pk}) ---")
+                print(f"✅ Cumple: {total_cumple}")
+                print(f"❌ No Cumple: {total_no_cumple}")
+                print(f"⚪ No Aplica: {total_na}")
+                
+                # El universo total SOLO incluye lo que SÍ aplica
                 total_evaluables = total_cumple + total_no_cumple
+                print(f"📝 Total Evaluable: {total_evaluables}")
                 
                 if total_evaluables > 0:
                     puntaje = (total_cumple / total_evaluables) * 100
                     puntaje = round(puntaje, 2)
                 else:
-                    # Si todo es N/A, asumimos 100% (Neutral)
+                    # Caso Borde: Si todo es "No Aplica", se considera 100% (No hay fallas)
+                    print("⚠️ Todo es N/A. Asignando 100% por defecto.")
                     puntaje = 100.00 
 
-                # 4. Guardar Resultado
+                print(f"🏆 Resultado Final: {puntaje}%\n")
+
+                # 4. Guardar Resultado y Cerrar
                 auditoria.resultado = puntaje
                 auditoria.estado = False # Cerrar
                 auditoria.save()
