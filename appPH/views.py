@@ -383,7 +383,6 @@ class AuditoriaAPIView(APIView):
 
 @method_decorator(login_required, name='dispatch')
 class AuditoriaAPIView(APIView):
-    # ... (Sin cambios aquí) ...
     permission_classes = [permissions.IsAuthenticated] 
 
     def get_usuario_perfil(self, django_user):
@@ -626,7 +625,15 @@ def generar_reporte_pdf(request, pk):
     try:
         # Carga optimizada
         auditoria = get_object_or_404(
-            Auditoria.objects.select_related('idTiendaFK', 'idGerenteFK', 'idTipoFK'), 
+            Auditoria.objects.select_related(
+                'idTiendaFK', 
+                'idTiendaFK__idGerenteFK', 
+                'idTiendaFK__idGerenteFK__idJefeFK', # Traemos al Jefe (Gte. Área)
+                'idTiendaFK__idGerenteFK__idJefeFK__idEmpleadoFK', # Traemos los datos personales del Jefe
+                'idGerenteFK', 
+                'idGerenteFK__idEmpleadoFK',
+                'idTipoFK'
+            ), 
             pk=pk, 
             resultado__isnull=False
         )
@@ -634,9 +641,30 @@ def generar_reporte_pdf(request, pk):
         # Detectar tipo de auditoría para lógica visual
         es_tolerancia_cero = auditoria.idTipoFK.nombreTipo.upper() == "TOLERANCIA CERO"
 
-        # ... (Lógica de roles se mantiene igual - resumida aquí) ...
-        encargado_turno = auditoria.idGerenteFK.nombreUsuario
-        gerente_area_nombre = "VERIFICAR EN SISTEMA" # Placeholder para brevedad
+        # 1.1. LÓGICA DE ROLES (Restaurada)
+        
+        # Encargado de Turno (Quien hizo la auditoría)
+        creador_auditoria_usuario = auditoria.idGerenteFK
+        empleado_creador = creador_auditoria_usuario.idEmpleadoFK
+        if empleado_creador:
+            encargado_turno = f"{empleado_creador.nombres} {empleado_creador.apellidosPater}"
+        else:
+            encargado_turno = creador_auditoria_usuario.nombreUsuario
+
+        # Gerente de Área (Jefe del Gerente de Tienda)
+        gerente_tienda_usuario = auditoria.idTiendaFK.idGerenteFK 
+        if gerente_tienda_usuario:
+            gerente_area_usuario = gerente_tienda_usuario.idJefeFK 
+            if gerente_area_usuario:
+                empleado_gerente_area = gerente_area_usuario.idEmpleadoFK
+                if empleado_gerente_area:
+                    gerente_area_nombre = f"{empleado_gerente_area.nombres} {empleado_gerente_area.apellidosPater}"
+                else:
+                    gerente_area_nombre = gerente_area_usuario.nombreUsuario
+            else:
+                gerente_area_nombre = "NO ASIGNADO"
+        else:
+            gerente_area_nombre = "TIENDA SIN GERENTE"
 
         # 1.2. OBTENER DETALLES
         detalles_de_esta_auditoria = DetalleAuditoria.objects.filter(
@@ -734,14 +762,7 @@ def generar_reporte_pdf(request, pk):
     except Exception as e:
         print(f"Error PDF: {e}")
         return redirect('panelauditorias')
-    except Auditoria.DoesNotExist:
-        messages.error(request, "La auditoría no existe.")
-        return redirect('panelauditorias')
-    except Exception as e:
-        print(f"ERROR GENERANDO PDF: {e}")
-        messages.error(request, f"Error generando reporte: {e}")
-        return redirect('panelauditorias')
-    
+      
 @method_decorator(login_required, name='dispatch')
 class AuditoriaCancelarAPIView(APIView):
     """
