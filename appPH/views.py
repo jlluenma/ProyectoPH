@@ -945,39 +945,69 @@ def panelCarnets(request):
 
 # Vista para la CREACIÓN (POST)
 class CarnetListCreateAPIView(generics.ListCreateAPIView):
+    """
+    Maneja el listado y creación de Carnets.
+    Incluye depuración para evitar errores 500 por datos de usuario faltantes.
+    """
+    serializer_class = CarnetSerializer
+    permission_classes = [permissions.IsAuthenticated]
+    parser_classes = (MultiPartParser, FormParser) # Para subir archivos
+
+    def get_queryset(self):
+        # Filtrar carnets según jurisdicción del usuario (lógica simplificada para ejemplo)
+        return Carnet.objects.all()
+
+    def create(self, request, *args, **kwargs):
+        print(f"\n--- 🏥 DEBUG CARNET CREATE ---")
+        print(f"Usuario: {request.user.username}")
+        print(f"Datos recibidos: {request.data}")
+
+        # 1. Validación de Usuario/Empleado (Causa #1 de Error 500)
+        try:
+            usuario = Usuario.objects.select_related('idEmpleadoFK').get(user=request.user)
+            if not usuario.idEmpleadoFK:
+                print("❌ ERROR: El usuario no tiene un empleado asociado.")
+                return Response({"error": "Tu usuario no está vinculado a un empleado. Contacta a RRHH."}, status=status.HTTP_400_BAD_REQUEST)
+            
+            # (Opcional) Si el carnet es para sí mismo o para otros, aquí validarías permisos
+            # Por ahora, asumimos que el frontend envía 'idEmpleadoFK' correcto o lo asignamos aquí
+            
+        except Usuario.DoesNotExist:
+            print("❌ ERROR: No existe perfil de Usuario para este login.")
+            return Response({"error": "Perfil de usuario no encontrado."}, status=status.HTTP_400_BAD_REQUEST)
+        except Exception as e:
+            print(f"❌ ERROR INTERNO validando usuario: {e}")
+            return Response({"error": f"Error interno de usuario: {str(e)}"}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+
+        # 2. Intentar guardar
+        try:
+            return super().create(request, *args, **kwargs)
+        except ValidationError as e:
+            print(f"❌ ERROR VALIDACIÓN DJANGO: {e}")
+            return Response({"error": f"Datos inválidos: {e}"}, status=status.HTTP_400_BAD_REQUEST)
+        except Exception as e:
+            # Este 'catch-all' evita que el servidor explote con error 500 HTML
+            print(f"❌ ERROR CRÍTICO AL GUARDAR CARNET: {e}")
+            import traceback
+            traceback.print_exc() # Imprime el error completo en logs de Railway
+            return Response({"error": f"Error desconocido al guardar: {str(e)}"}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+
+# Vista para la EDICIÓN/ACTUALIZACIÓN (GET, PUT, PATCH)
+class CarnetRetrieveUpdateAPIView(generics.RetrieveUpdateAPIView):
+    """
+    Maneja ver, editar y borrar un carnet específico.
+    """
     queryset = Carnet.objects.all()
     serializer_class = CarnetSerializer
     permission_classes = [permissions.IsAuthenticated]
     parser_classes = (MultiPartParser, FormParser)
-    
-    def perform_create(self, serializer):
-        """
-        Sobrescribe el guardado para inspeccionar los datos antes de la persistencia.
-        """
-        
-        # 1. DEPURACIÓN: Imprime los datos validados en la terminal
-        print("\n--- DEBUG: CARNET CREATE DATA ---")
-        # Esto te dirá si 'idEmpleadoFK' está presente y qué valor tiene
-        print(serializer.validated_data)
-        print("---------------------------------\n")
 
+    def update(self, request, *args, **kwargs):
+        print(f"\n--- 🏥 DEBUG CARNET UPDATE (ID: {kwargs.get('pk')}) ---")
         try:
-            # 2. Ejecutar el guardado
-            carnet = serializer.save()
-            print(f"--- DEBUG: CARNET GUARDADO CON ÉXITO: PK={carnet.idCarnetPK} ---")
-        
+            return super().update(request, *args, **kwargs)
         except Exception as e:
-            # 3. Capturar errores de base de datos (IntegrityError, etc.)
-            print(f"--- DEBUG: ERROR FATAL EN BASE DE DATOS: {e} ---")
-            
-            # Lanzamos el error para que el cliente AJAX lo vea como un 500
-            raise
-
-# Vista para la EDICIÓN/ACTUALIZACIÓN (GET, PUT, PATCH)
-class CarnetRetrieveUpdateAPIView(generics.RetrieveUpdateAPIView):
-    queryset = Carnet.objects.all()
-    serializer_class = CarnetSerializer
-    permission_classes = [permissions.IsAuthenticated]
-    parser_classes = (MultiPartParser, FormParser) # Permite actualizar con nuevos archivos
+            print(f"❌ ERROR AL ACTUALIZAR CARNET: {e}")
+            return Response({"error": f"No se pudo actualizar: {str(e)}"}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
 
 
