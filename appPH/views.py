@@ -401,7 +401,7 @@ class AuditoriaFinalizarAPIView(APIView):
                 
                 # 1. Validación de Integridad y Reglas de Negocio
                 for detalle in detalles:
-                    # A. Validación básica del modelo (comentarios vacíos, etc)
+                    # A. Validación básica del modelo
                     try:
                         detalle.full_clean()
                     except ValidationError as e:
@@ -411,10 +411,25 @@ class AuditoriaFinalizarAPIView(APIView):
 
                     # B. REGLA: Evidencia Obligatoria (Ignorar si es N/A)
                     # 💡 Si la pregunta pide evidencia Y la respuesta NO es "No Aplica" (3)
-                    if detalle.idPreguntaFK.requiereEvidencia and detalle.verificacion != 3:
+                    requiere_foto = detalle.idPreguntaFK.requiereEvidencia
+                    estado_actual = detalle.verificacion # 1=Cumple, 2=No Cumple, 3=N/A
+                    
+                    # Log para debug en consola de Railway
+                    print(f"--> Revisando Item {detalle.pk}: RequiereFoto={requiere_foto}, Estado={estado_actual}, Fotos={detalle.archivos_adjuntos.count()}")
+
+                    if requiere_foto and estado_actual != 3:
                         if not detalle.archivos_adjuntos.exists():
                              nombre_pregunta = detalle.idPreguntaFK.descripcionPregunta
-                             raise ValidationError({"error": f"La pregunta '{nombre_pregunta}' requiere foto obligatoria."})
+                             
+                             # Traducción del estado para el mensaje de error
+                             estado_str = "Desconocido"
+                             if estado_actual == 1: estado_str = "CUMPLE"
+                             elif estado_actual == 2: estado_str = "NO CUMPLE"
+                             elif estado_actual is None: estado_str = "VACÍO"
+                             
+                             raise ValidationError({
+                                 "error": f"La pregunta '{nombre_pregunta}' pide foto obligatoria porque su estado actual es '{estado_str}' ({estado_actual}). Solo 'NO APLICA' exime de foto."
+                             })
                 
                 # 2. CÁLCULO DE PUNTAJE
                 total_cumple = detalles.filter(verificacion=1).count()
@@ -429,6 +444,7 @@ class AuditoriaFinalizarAPIView(APIView):
                     puntaje = (total_cumple / total_evaluables) * 100
                     puntaje = round(puntaje, 2)
                 else:
+                    # Si todo es N/A, asignamos 100%
                     puntaje = 100.00 
 
                 # 3. Guardar Resultado y Cerrar
