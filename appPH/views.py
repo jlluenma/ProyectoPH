@@ -288,7 +288,7 @@ def auditoriaResponder(request, pk):
     except Auditoria.DoesNotExist:
         messages.error(request, "La auditoría no existe o ya ha sido finalizada.")
         return redirect('panelauditorias') 
-    return render(request, 'html/auditoria_form.html', {'auditoria': auditoria, 'categorias_agrupadas': categorias_lista})
+    return render(request, 'html/auditoria.html', {'auditoria': auditoria, 'categorias_agrupadas': categorias_lista})
 
 @method_decorator(login_required, name='dispatch')
 class AuditoriaAPIView(APIView):
