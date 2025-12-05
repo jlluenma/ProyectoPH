@@ -410,28 +410,32 @@ class AuditoriaFinalizarAPIView(APIView):
                         raise ValidationError({"error": f"Error en '{nombre_pregunta}': {error_msg}"})
 
                     # B. REGLA: Evidencia Obligatoria (Ignorar si es N/A)
-                    # 💡 Si la pregunta pide evidencia Y la respuesta NO es "No Aplica" (3)
+                    # 💡 BLINDAJE: Convertimos a entero seguro para evitar errores de tipo '3' vs 3
                     requiere_foto = detalle.idPreguntaFK.requiereEvidencia
-                    estado_actual = detalle.verificacion # 1=Cumple, 2=No Cumple, 3=N/A
+                    try:
+                        estado_actual = int(detalle.verificacion) if detalle.verificacion is not None else 0
+                    except (ValueError, TypeError):
+                        estado_actual = 0 # Tratar datos corruptos como 0 (sin responder)
                     
-                    # Log para debug en consola de Railway
-                    print(f"--> Revisando Item {detalle.pk}: RequiereFoto={requiere_foto}, Estado={estado_actual}, Fotos={detalle.archivos_adjuntos.count()}")
+                    # Log para debug (Ahora mostrará el tipo de dato también)
+                    # print(f"--> Item {detalle.pk}: Foto={requiere_foto}, Estado={estado_actual} (Tipo: {type(detalle.verificacion)})")
 
+                    # La condición clave: Si pide foto Y el estado NO es 3 (N/A)
                     if requiere_foto and estado_actual != 3:
                         if not detalle.archivos_adjuntos.exists():
                              nombre_pregunta = detalle.idPreguntaFK.descripcionPregunta
                              
-                             # Traducción del estado para el mensaje de error
                              estado_str = "Desconocido"
                              if estado_actual == 1: estado_str = "CUMPLE"
                              elif estado_actual == 2: estado_str = "NO CUMPLE"
-                             elif estado_actual is None: estado_str = "VACÍO"
+                             elif estado_actual == 0: estado_str = "SIN RESPONDER"
                              
                              raise ValidationError({
                                  "error": f"La pregunta '{nombre_pregunta}' pide foto obligatoria porque su estado actual es '{estado_str}' ({estado_actual}). Solo 'NO APLICA' exime de foto."
                              })
                 
                 # 2. CÁLCULO DE PUNTAJE
+                # Usamos los mismos filtros seguros
                 total_cumple = detalles.filter(verificacion=1).count()
                 total_no_cumple = detalles.filter(verificacion=2).count()
                 total_na = detalles.filter(verificacion=3).count()
@@ -445,6 +449,7 @@ class AuditoriaFinalizarAPIView(APIView):
                     puntaje = round(puntaje, 2)
                 else:
                     # Si todo es N/A, asignamos 100%
+                    print("⚠️ Todo es N/A. Asignando 100% por defecto.")
                     puntaje = 100.00 
 
                 # 3. Guardar Resultado y Cerrar
@@ -462,6 +467,9 @@ class AuditoriaFinalizarAPIView(APIView):
             }, status=status.HTTP_200_OK)
 
         except ValidationError as e:
+            # 🛑 DEBUG CRÍTICO: Imprimir el error exacto en los logs de Railway
+            print(f"❌ ERROR DE VALIDACIÓN CAPTURADO: {e}")
+            
             error_data = e.message_dict if hasattr(e, 'message_dict') else {"error": str(e)}
             if isinstance(e, ValidationError) and hasattr(e, 'error_list'):
                  for error in e.error_list:
@@ -470,6 +478,7 @@ class AuditoriaFinalizarAPIView(APIView):
             return Response(error_data, status=status.HTTP_400_BAD_REQUEST)
         
         except Exception as e:
+            print(f"❌ ERROR INESPERADO (500): {e}")
             return Response({"error": f"Error inesperado: {str(e)}"}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
 
 class EvidenciaCreateAPIView(generics.CreateAPIView):
