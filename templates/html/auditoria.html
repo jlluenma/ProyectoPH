@@ -2,6 +2,7 @@
 {% load static %}
 {% block content %}
 
+<!-- Encabezado igual que antes... -->
 <div class="mb-8">
     <div class="flex items-center gap-2 text-sm text-gray-500 mb-1">
         <span>Auditorías</span> / <span class="text-pizza-red font-medium">En Curso</span>
@@ -12,15 +13,15 @@
     <p class="text-gray-500 mt-1">{{ auditoria.idTiendaFK.distrito }}</p>
 </div>
 
-<div id="status-mensaje"
-    class="fixed bottom-4 right-4 z-50 bg-gray-800 text-white px-6 py-3 rounded-lg shadow-lg text-sm font-medium hidden transition-opacity duration-300">
-</div>
+<!-- Mensaje Flotante igual... -->
+<div id="status-mensaje" class="fixed bottom-4 right-4 z-50 bg-gray-800 text-white px-6 py-3 rounded-lg shadow-lg text-sm font-medium hidden transition-opacity duration-300"></div>
 
 <div id="cuestionario" class="space-y-10">
 
     {% for categoria in categorias_agrupadas %}
     <section>
-        <div class="sticky top-16 z-40 bg-gray-50/95 backdrop-blur py-3 border-b border-gray-200 mb-4">
+        <!-- Título Categoría Sticky -->
+        <div class="sticky top-16 z-40 bg-gray-50/95 backdrop-blur py-3 border-b border-gray-200 mb-4 shadow-sm">
             <h2 class="text-xl font-bold text-gray-800 flex items-center gap-2">
                 <span class="w-1.5 h-6 bg-pizza-red rounded-full"></span>
                 {{ categoria.nombre }}
@@ -31,69 +32,85 @@
             {% for detalle in categoria.detalles %}
             {% with requiere_evidencia=detalle.idPreguntaFK.requiereEvidencia %}
 
-            <div id="detalle-{{ detalle.idDetallePK }}"
-                class="bg-white rounded-xl shadow-sm border border-gray-200 p-6 hover:shadow-md transition-shadow duration-200">
+            <div id="detalle-{{ detalle.idDetallePK }}" class="bg-white rounded-xl shadow-sm border border-gray-200 p-6 hover:shadow-md transition-shadow duration-200">
 
                 <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
 
+                    <!-- Columna Pregunta y Opciones -->
                     <div class="lg:col-span-7">
-                        <div class="flex justify-between items-start gap-2">
+                        <div class="flex justify-between items-start gap-2 mb-4">
                             <h3 class="text-base font-medium text-gray-900 leading-snug">
                                 {{ detalle.idPreguntaFK.descripcionPregunta }}
                             </h3>
                             {% if requiere_evidencia %}
-                            <span
-                                class="shrink-0 inline-flex items-center px-2.5 py-0.5 rounded-md text-xs font-bold bg-orange-100 text-orange-700 border border-orange-200">
+                            <span class="shrink-0 inline-flex items-center px-2.5 py-0.5 rounded-md text-xs font-bold bg-orange-100 text-orange-700 border border-orange-200">
                                 FOTO
                             </span>
                             {% endif %}
                         </div>
 
-                        <div class="mt-4">
-                            <label class="inline-flex items-center cursor-pointer group">
-                                <div class="relative flex items-center">
-                                    <input type="checkbox"
-                                        class="respuesta-check peer w-6 h-6 border-2 border-gray-300 rounded cursor-pointer transition accent-pizza-red focus:ring-pizza-red focus:ring-offset-0"
-                                        data-detalle-pk="{{ detalle.idDetallePK }}" {% if detalle.verificacion
-                                        %}checked>
+                        <!-- 🟢 NUEVOS CONTROLES: 3 OPCIONES (RADIO BUTTONS) -->
+                        <div class="flex flex-wrap gap-2">
+                            
+                            <!-- Opción 1: CUMPLE -->
+                            <label class="cursor-pointer">
+                                <input type="radio" name="verificacion_{{ detalle.idDetallePK }}" value="1" 
+                                       class="respuesta-radio peer sr-only" 
+                                       data-detalle-pk="{{ detalle.idDetallePK }}"
+                                       {% if detalle.verificacion == 1 %}checked{% endif %}>
+                                <div class="px-4 py-2 rounded-lg border border-gray-200 bg-gray-50 text-gray-600 text-sm font-medium transition-all
+                                            peer-checked:bg-green-100 peer-checked:text-green-700 peer-checked:border-green-500 hover:bg-gray-100">
+                                    ✅ Cumple
                                 </div>
-                                <span class="ml-3 text-gray-700 font-medium group-hover:text-gray-900 transition">Cumple
-                                    el estándar</span>
                             </label>
+
+                            <!-- Opción 2: NO CUMPLE -->
+                            <label class="cursor-pointer">
+                                <input type="radio" name="verificacion_{{ detalle.idDetallePK }}" value="2" 
+                                       class="respuesta-radio peer sr-only" 
+                                       data-detalle-pk="{{ detalle.idDetallePK }}"
+                                       {% if detalle.verificacion == 2 %}checked{% endif %}>
+                                <div class="px-4 py-2 rounded-lg border border-gray-200 bg-gray-50 text-gray-600 text-sm font-medium transition-all
+                                            peer-checked:bg-red-100 peer-checked:text-red-700 peer-checked:border-red-500 hover:bg-gray-100">
+                                    ❌ No Cumple
+                                </div>
+                            </label>
+
+                            <!-- Opción 3: NO APLICA -->
+                            <label class="cursor-pointer">
+                                <input type="radio" name="verificacion_{{ detalle.idDetallePK }}" value="3" 
+                                       class="respuesta-radio peer sr-only" 
+                                       data-detalle-pk="{{ detalle.idDetallePK }}"
+                                       {% if detalle.verificacion == 3 %}checked{% endif %}>
+                                <div class="px-4 py-2 rounded-lg border border-gray-200 bg-gray-50 text-gray-600 text-sm font-medium transition-all
+                                            peer-checked:bg-gray-600 peer-checked:text-white peer-checked:border-gray-600 hover:bg-gray-100">
+                                    ⚪ No Aplica
+                                </div>
+                            </label>
+
                         </div>
                     </div>
 
+                    <!-- Columna Observación y Foto -->
                     <div class="lg:col-span-5 flex flex-col gap-3 border-l lg:pl-6 border-gray-100">
-
-                        <textarea class="respuesta-detalle w-full p-3 border border-gray-300 rounded-lg 
-                 focus:ring-red-500 focus:border-red-500 
-                 text-base shadow-sm" rows="2" data-detalle-pk="{{ detalle.idDetallePK }}"
-                            placeholder="Escribe una observación aquí...">{{ detalle.detalle }}</textarea>
+                        
+                        <textarea class="respuesta-detalle w-full p-3 border border-gray-300 rounded-lg focus:ring-red-500 focus:border-red-500 text-base shadow-sm" 
+                                  rows="2" 
+                                  data-detalle-pk="{{ detalle.idDetallePK }}"
+                                  placeholder="Escribe una observación aquí...">{{ detalle.detalle|default_if_none:"" }}</textarea>
 
                         {% if requiere_evidencia %}
-                        <div class="form-evidencia bg-orange-50 rounded-lg p-3 border border-orange-100"
-                            data-detalle-pk="{{ detalle.idDetallePK }}">
+                        <div class="form-evidencia bg-orange-50 rounded-lg p-3 border border-orange-100" data-detalle-pk="{{ detalle.idDetallePK }}">
                             <div class="flex items-center gap-2">
-                                <input type="file" class="input-archivo block w-full text-xs text-gray-500
-                                                      file:mr-2 file:py-1.5 file:px-3
-                                                      file:rounded-md file:border-0
-                                                      file:text-xs file:font-bold
-                                                      file:bg-white file:text-orange-700
-                                                      hover:file:bg-orange-50 cursor-pointer"
-                                    data-detalle-pk="{{ detalle.idDetallePK }}">
-
-                                <button
-                                    class="btn-subir-evidencia bg-gray-900 hover:bg-black text-white p-2 rounded-md transition shadow-sm"
-                                    title="Subir Archivo" data-detalle-pk="{{ detalle.idDetallePK }}">
-                                    <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none"
-                                        viewBox="0 0 24 24" stroke="currentColor">
-                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                            d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" />
+                                <input type="file" class="input-archivo block w-full text-xs text-gray-500 file:mr-2 file:py-1.5 file:px-3 file:rounded-md file:border-0 file:text-xs file:font-bold file:bg-white file:text-orange-700 hover:file:bg-orange-50 cursor-pointer" 
+                                       data-detalle-pk="{{ detalle.idDetallePK }}">
+                                <button class="btn-subir-evidencia bg-gray-900 hover:bg-black text-white p-2 rounded-md transition shadow-sm" title="Subir Archivo" data-detalle-pk="{{ detalle.idDetallePK }}">
+                                    <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" />
                                     </svg>
                                 </button>
                             </div>
-                            <p class="evidencia-mensaje text-[10px] mt-1 font-semibold h-3"
-                                id="evidencia-msg-{{ detalle.idDetallePK }}"></p>
+                            <p class="evidencia-mensaje text-[10px] mt-1 font-semibold h-3" id="evidencia-msg-{{ detalle.idDetallePK }}"></p>
                         </div>
                         {% endif %}
                     </div>
@@ -107,26 +124,13 @@
     {% endfor %}
 </div>
 
+<!-- Botones de Acción (Igual que antes) -->
 <div class="mt-12 mb-20 flex justify-end gap-4 border-t pt-6">
-
-    <button id="cancelarAuditoriaBtn"
-        class="bg-white hover:bg-gray-100 text-gray-700 font-bold py-3 px-6 rounded-xl border border-gray-300 shadow-sm transform transition hover:-translate-y-0.5 flex items-center gap-2">
-        <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 text-gray-500" viewBox="0 0 20 20" fill="currentColor">
-            <path fill-rule="evenodd"
-                d="M9 2a1 1 0 00-.894.553L7.382 4H4a1 1 0 000 2v10a2 2 0 002 2h8a2 2 0 002-2V6a1 1 0 100-2h-3.382l-.724-1.447A1 1 0 0011 2H9zM7 8a1 1 0 012 0v6a1 1 0 11-2 0V8zm5-1a1 1 0 00-1 1v6a1 1 0 102 0V8a1 1 0 00-1-1z"
-                clip-rule="evenodd" />
-        </svg>
-        <span>Cancelar Auditoría</span>
+    <button id="cancelarAuditoriaBtn" class="bg-white hover:bg-gray-100 text-gray-700 font-bold py-3 px-6 rounded-xl border border-gray-300 shadow-sm transition flex items-center gap-2">
+        Cancelar Auditoría
     </button>
-
-    <button id="finalizarAuditoriaBtn"
-        class="bg-pizza-red hover:bg-red-700 text-white text-lg font-bold py-3 px-8 rounded-xl shadow-lg shadow-red-200 transform transition hover:-translate-y-0.5 hover:shadow-xl flex items-center gap-2">
-        <span>Finalizar Auditoría</span>
-        <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" viewBox="0 0 20 20" fill="currentColor">
-            <path fill-rule="evenodd"
-                d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z"
-                clip-rule="evenodd" />
-        </svg>
+    <button id="finalizarAuditoriaBtn" class="bg-pizza-red hover:bg-red-700 text-white text-lg font-bold py-3 px-8 rounded-xl shadow-lg transition flex items-center gap-2">
+        Finalizar Auditoría
     </button>
 </div>
 

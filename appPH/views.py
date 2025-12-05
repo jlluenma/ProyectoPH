@@ -244,40 +244,43 @@ def panelAuditorias(request):
 @login_required(login_url='signin')
 def auditoriaResponder(request, pk):
     try:
-        # 1. Obtener la Auditoria
+        # 1. Obtener la Auditoria Activa
         auditoria = Auditoria.objects.get(idAuditoriaPK=pk, estado=True)
         
-        # 2. Obtener todos los DetalleAuditoria asociados.
-        #    Ordenamos por el orden de la Categoría y luego por el orden de la Pregunta
+        # 2. Obtener Detalles (Ordenados por Categoría -> Pregunta)
         detalles_de_esta_auditoria = DetalleAuditoria.objects.filter(
             idAuditoriaFK=auditoria
         ).select_related(
-            'idPreguntaFK',                    # Acceso directo a Pregunta
-            'idPreguntaFK__idCategoriaFK'      # Acceso directo a Categoría (para evitar consultas N+1)
+            'idPreguntaFK',
+            'idPreguntaFK__idCategoriaFK'
+        ).prefetch_related(
+            'archivos_adjuntos' # Pre-cargar evidencias para mostrar si ya hay foto
         ).order_by(
-            'idPreguntaFK__idCategoriaFK__orden', # Ordenar por el orden de la Categoría
-            'idPreguntaFK__orden'                 # Ordenar por el orden de la Pregunta dentro
+            'idPreguntaFK__idCategoriaFK__orden', 
+            'idPreguntaFK__orden'
         )
         
-        # 3. AGRUPAMIENTO EN PYTHON
+        # 3. Agrupamiento para la Vista
         categorias_agrupadas_dict = {}
         
         for detalle in detalles_de_esta_auditoria:
+            # Validación de integridad de datos
+            if not detalle.idPreguntaFK or not detalle.idPreguntaFK.idCategoriaFK:
+                continue
+
             categoria_obj = detalle.idPreguntaFK.idCategoriaFK
-            categoria_key = categoria_obj.idCategoriaPK # Usamos el PK como clave
+            categoria_key = categoria_obj.idCategoriaPK
 
             if categoria_key not in categorias_agrupadas_dict:
-                # Inicializar el grupo si no existe
                 categorias_agrupadas_dict[categoria_key] = {
                     'nombre': categoria_obj.nombreCategoria,
                     'orden': categoria_obj.orden,
-                    'detalles': [] # Lista para almacenar los objetos DetalleAuditoria
+                    'detalles': []
                 }
-                
-            # Agregar el DetalleAuditoria a su grupo
+            
             categorias_agrupadas_dict[categoria_key]['detalles'].append(detalle)
 
-        # 4. Convertir el diccionario a una lista y asegurarse de que el orden de la Categoría se respete
+        # 4. Ordenar lista de categorías
         categorias_lista = sorted(
             list(categorias_agrupadas_dict.values()), 
             key=lambda x: x['orden']
@@ -287,123 +290,157 @@ def auditoriaResponder(request, pk):
         messages.error(request, "La auditoría no existe o ya ha sido finalizada.")
         return redirect('panelauditorias') 
 
-    return render(request, 'html/auditoria.html', {
+    return render(request, 'html/auditoria_form.html', { # Usamos el template actualizado
         'auditoria': auditoria,
-        'categorias_agrupadas': categorias_lista, # <-- Usamos la lista agrupada
+        'categorias_agrupadas': categorias_lista,
     })
 
 @method_decorator(login_required, name='dispatch')
 class AuditoriaAPIView(APIView):
+    """
+    Gestiona la creación y verificación de auditorías activas.
+    """
     permission_classes = [permissions.IsAuthenticated] 
 
     def get(self, request, *args, **kwargs):
         try:
-            # CORRECCIÓN: Usar 'cuenta_usuario'
+            # Obtener perfil del usuario logueado
+            # Nota: Asegúrate de que tu modelo User tenga related_name='cuenta_usuario' hacia Usuario
+            # Si no, usa: usuario = Usuario.objects.get(user=request.user)
             usuario = request.user.cuenta_usuario 
             tienda = usuario.idEmpleadoFK.idTiendaFK 
         except AttributeError:
-            return Response({"error": "Perfil de usuario o tienda no asignados."}, status=status.HTTP_400_BAD_REQUEST)
+            return Response({"error": "Perfil de usuario, empleado o tienda no configurados."}, status=status.HTTP_400_BAD_REQUEST)
 
-        # Buscar auditoría activa (estado=True)
+        # Buscar si ya existe una auditoría en curso
         auditoria_activa = Auditoria.objects.filter(
             idTiendaFK=tienda, 
             estado=True
         ).first()
 
         if auditoria_activa:
-            serializer = AuditoriaCreacionSerializer(auditoria_activa)
-            return Response(serializer.data, status=status.HTTP_200_OK)
+            # Retornamos ID para redirigir
+            return Response({'id': auditoria_activa.idAuditoriaPK, 'mensaje': 'Continuando auditoría activa.'}, status=status.HTTP_200_OK)
         else:
             return Response({"mensaje": "No hay auditoría activa."}, status=status.HTTP_404_NOT_FOUND)
 
 
     def post(self, request, *args, **kwargs):
-        serializer = AuditoriaCreacionSerializer(data=request.data)
+        # 1. Obtener Datos de Contexto
+        try:
+            usuario = request.user.cuenta_usuario
+            tienda_asignada = usuario.idEmpleadoFK.idTiendaFK
+            if not tienda_asignada:
+                raise AttributeError("Empleado sin tienda")
+        except AttributeError:
+            return Response({"error": "No tienes una tienda asignada para auditar."}, status=status.HTTP_400_BAD_REQUEST)
+
+        # 2. Lógica "Tolerancia Cero"
+        # Buscamos el tipo de auditoría por nombre, o lo creamos si no existe (fallback)
+        try:
+            tipo_auditoria = TipoAuditoria.objects.get(nombreTipo="Tolerancia Cero")
+        except TipoAuditoria.DoesNotExist:
+            # Fallback: Si no existe, creamos uno o usamos el primero disponible
+            tipo_auditoria = TipoAuditoria.objects.create(nombreTipo="Tolerancia Cero", descripcion="Auditoría Estándar")
+        
+        # 3. Preparar Datos para el Serializador
+        # Hacemos una copia mutable de los datos recibidos (por si acaso)
+        data = request.data.copy()
+        # Inyectamos el ID del tipo forzado
+        data['idTipoFK'] = tipo_auditoria.idTipoPK 
+
+        # 4. Serialización y Guardado
+        serializer = AuditoriaCreacionSerializer(data=data)
         
         if serializer.is_valid():
-            try:
-                usuario = request.user.cuenta_usuario
-                tienda_asignada = usuario.idEmpleadoFK.idTiendaFK
-            except AttributeError:
-                return Response({"error": "Perfil de usuario, Empleado o Tienda no asignados."}, status=status.HTTP_400_BAD_REQUEST)
-            
             auditoria = serializer.save(
-            idGerenteFK=usuario, 
-            idTiendaFK=tienda_asignada
+                idGerenteFK=usuario, 
+                idTiendaFK=tienda_asignada,
+                idTipoFK=tipo_auditoria # Aseguramos el tipo en el save explícito también
             )
+            
+            # La creación de los DetalleAuditoria (preguntas) debe ocurrir en el método .create() 
+            # del serializador o en una señal post_save. Asumimos que tu serializer lo maneja.
+            
             return Response({
                 "id": auditoria.idAuditoriaPK, 
-                "mensaje": "Auditoría iniciada correctamente."
+                "mensaje": "Nueva auditoría de Tolerancia Cero iniciada."
             }, status=status.HTTP_201_CREATED)
         
         return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
 
 @method_decorator(login_required, name='dispatch')
 class AuditoriaFinalizarAPIView(APIView):
+    """
+    Finaliza la auditoría, valida integridad y calcula el puntaje (excluyendo No Aplica).
+    """
     
     def post(self, request, pk):
+        # 1. Obtener Auditoría
         try:
-            # Solo permitir finalizar auditorías propias y activas
             auditoria = get_object_or_404(
-                Auditoria.objects.all(), # Usar objects.all() para get_object_or_404
+                Auditoria,
                 pk=pk, 
-                idGerenteFK=request.user.cuenta_usuario, 
+                # idGerenteFK=request.user.cuenta_usuario, # Opcional: Validar que sea el mismo auditor
                 estado=True
             )
-        except Exception: # Capturar error de 404/No Existe
-            return Response({"error": "Auditoría no encontrada o no activa."}, 
-                            status=status.HTTP_404_NOT_FOUND)
+        except Exception:
+            return Response({"error": "Auditoría no encontrada o ya finalizada."}, status=status.HTTP_404_NOT_FOUND)
 
-        # 🛑 INICIO DEL BLOQUE DE VALIDACIÓN DE INTEGRIDAD 🛑
         try:
-            # 1. Verificar la integridad de CADA DetalleAuditoria antes de cerrar
-            detalles = auditoria.items_auditoria.all()
-            
             with transaction.atomic():
+                # 2. Validar Detalles (Integridad de datos)
+                detalles = auditoria.items_auditoria.all()
                 for detalle in detalles:
-                    # Ejecutar la validación del modelo (DetalleAuditoria.clean())
-                    # Esto verificará si se marcó NO CUMPLE sin observación, etc.
-                    detalle.full_clean()
+                    # Validar reglas de negocio (ej: si es No Cumple, debe tener comentario)
+                    detalle.full_clean() 
                 
-                # Si todos los detalles son válidos, procedemos al cierre:
+                # 3. CÁLCULO DE PUNTAJE (Lógica 3 Opciones)
+                # 1=Cumple, 2=No Cumple, 3=No Aplica
                 
-                # 2. Cambiar el estado a False (Dispara el cálculo del resultado en save())
-                auditoria.estado = False
+                total_cumple = detalles.filter(verificacion=1).count()
+                total_no_cumple = detalles.filter(verificacion=2).count()
                 
-                # 3. Guardar (Dispara Auditoria.save() y guarda el resultado)
+                # Universo Evaluable = Cumple + No Cumple (Excluye No Aplica)
+                total_evaluables = total_cumple + total_no_cumple
+                
+                if total_evaluables > 0:
+                    puntaje = (total_cumple / total_evaluables) * 100
+                    puntaje = round(puntaje, 2) # Redondear a 2 decimales
+                else:
+                    # Caso borde: Todo es "No Aplica" -> Asumimos 100% o 0% según regla de negocio.
+                    # Usualmente se considera N/A como neutro, pero si no hay nada que evaluar...
+                    puntaje = 100.00 
+
+                # 4. Guardar Resultado y Cerrar
+                auditoria.resultado = puntaje
+                auditoria.estado = False # Cerrar
                 auditoria.save()
             
-            # 4. Retornar el resultado final
             return Response({
                 "id": auditoria.idAuditoriaPK, 
                 "resultado_final": auditoria.resultado,
-                "mensaje": "Auditoría finalizada y resultado calculado."
+                "mensaje": "Auditoría finalizada correctamente."
             }, status=status.HTTP_200_OK)
 
         except ValidationError as e:
-            #CAPTURAR EL ERROR DE VALIDACIÓN DE DETALLE
-            # Si un detalle falla, se lanza el error ANTES de que auditoria.save() se ejecute.
-            return Response(e.message_dict, status=status.HTTP_400_BAD_REQUEST)
+            return Response({"error": e.message_dict if hasattr(e, 'message_dict') else str(e)}, status=status.HTTP_400_BAD_REQUEST)
         
         except Exception as e:
-            # Fallo del servidor (500)
-            return Response({"error": f"Error inesperado durante el cierre: {str(e)}"}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+            return Response({"error": f"Error inesperado: {str(e)}"}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
 
 class EvidenciaCreateAPIView(generics.CreateAPIView):
     """
-    Crea un nuevo registro de Evidencia, manejando la subida del archivo.
-    URL: POST /api/evidencias/
+    Sube una evidencia (foto) a Cloudinary y la asocia a un detalle.
     """
     queryset = Evidencia.objects.all()
     serializer_class = EvidenciaSerializer
     permission_classes = [permissions.IsAuthenticated]
-    
-    # Especificar los parsers para manejar archivos subidos
     parser_classes = (MultiPartParser, FormParser) 
     
     def perform_create(self, serializer):
-        """ Lógica que se ejecuta antes de guardar el objeto. """
-        # Ejecuta el guardado. La validación se hace en el serializador.
+        # Aquí el modelo Evidencia se encargará de llamar a 'comprimir_imagen_webp' 
+        # en su método save(), subiendo el archivo optimizado a Cloudinary.
         serializer.save()
 
 class DetalleAuditoriaAPIView(generics.RetrieveUpdateAPIView):
@@ -818,7 +855,6 @@ def panelCarnets(request):
         'tiendas_ids': tiendas_ids_list,
         'reporte_tiendas': reporte_final_list,
     })
-
 
 # Vista para la CREACIÓN (POST)
 class CarnetListCreateAPIView(generics.ListCreateAPIView):

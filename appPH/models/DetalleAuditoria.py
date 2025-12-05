@@ -15,7 +15,14 @@ class DetalleAuditoria(models.Model):
         blank=True,
         related_name='respuestas_detalle'
     )
-    verificacion = models.BooleanField(default=False)
+    #verificacion = models.BooleanField(default=False)
+    OPCIONES_VERIFICACION = [
+        (1, 'Cumple'),
+        (2, 'No Cumple'),
+        (3, 'No Aplica'),
+    ]
+    verificacion = models.IntegerField(choices=OPCIONES_VERIFICACION, default=2)
+
     detalle = models.TextField(blank=True, null=True)
 
     class Meta:
