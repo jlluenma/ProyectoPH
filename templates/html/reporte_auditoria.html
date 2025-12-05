@@ -1,230 +1,69 @@
 <!DOCTYPE html>
 <html lang="es">
-
 <head>
     <meta charset="UTF-8">
     <title>Reporte Auditoría #{{ auditoria.idAuditoriaPK }}</title>
 
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap" rel="stylesheet">
-
+    
     <style>
         /* --- ESTILOS GENERALES --- */
-        @page {
-            size: A4;
-            margin: 2cm;
-        }
-
-        body {
-            font-family: 'Inter', sans-serif;
-            font-size: 10pt;
-            color: #333;
-            line-height: 1.4;
-        }
+        @page { size: A4; margin: 2cm; }
+        body { font-family: 'Inter', sans-serif; font-size: 10pt; color: #333; line-height: 1.4; }
 
         /* --- CABECERA --- */
-        .header {
-            display: flex;
-            justify-content: space-between;
-            align-items: flex-start;
-            border-bottom: 3px solid #D7000F;
-            padding-bottom: 20px;
-            margin-bottom: 30px;
-        }
-
-        .header h1 {
-            margin: 0 0 8px 0;
-            font-size: 18pt;
-            color: #111;
-            font-weight: 800;
-        }
-
-        .info-box {
-            font-size: 10pt;
-            color: #555;
-            line-height: 1.6;
-        }
+        .header { display: flex; justify-content: space-between; align-items: flex-start; border-bottom: 3px solid #D7000F; padding-bottom: 20px; margin-bottom: 30px; }
+        .header h1 { margin: 0 0 8px 0; font-size: 18pt; color: #111; font-weight: 800; }
+        .info-box { font-size: 10pt; color: #555; line-height: 1.6; }
 
         /* Caja de Resultado */
-        .result-box {
-            color: white;
-            padding: 15px;
-            border-radius: 8px;
-            text-align: center;
-            width: 140px;
-            box-shadow: 0 2px 5px rgba(0, 0, 0, 0.1);
-        }
-
-        .result-number {
-            font-size: 24pt;
-            font-weight: 800;
-            display: block;
-            line-height: 1;
-            margin-bottom: 5px;
-        }
-
-        .result-label {
-            font-size: 9pt;
-            text-transform: uppercase;
-            letter-spacing: 1px;
-            font-weight: 600;
-        }
-
-        .aprobado {
-            background-color: #2E7D32;
-        }
-
-        .reprobado {
-            background-color: #D32F2F;
-        }
+        .result-box { color: white; padding: 15px; border-radius: 8px; text-align: center; width: 140px; box-shadow: 0 2px 5px rgba(0, 0, 0, 0.1); }
+        .result-number { font-size: 24pt; font-weight: 800; display: block; line-height: 1; margin-bottom: 5px; }
+        .result-label { font-size: 9pt; text-transform: uppercase; letter-spacing: 1px; font-weight: 600; }
+        .aprobado { background-color: #2E7D32; }
+        .reprobado { background-color: #D32F2F; }
 
         /* --- TABLAS --- */
-        table {
-            width: 100%;
-            border-collapse: collapse;
-            margin-bottom: 25px;
-        }
-
-        th {
-            background-color: #f3f4f6;
-            color: #444;
-            font-weight: 700;
-            text-transform: uppercase;
-            font-size: 8pt;
-            padding: 10px 12px;
-            text-align: left;
-            border-bottom: 2px solid #e5e7eb;
-        }
-
-        td {
-            padding: 12px;
-            border-bottom: 1px solid #eee;
-            vertical-align: middle;
-        }
+        table { width: 100%; border-collapse: collapse; margin-bottom: 25px; }
+        th { background-color: #f3f4f6; color: #444; font-weight: 700; text-transform: uppercase; font-size: 8pt; padding: 10px 12px; text-align: left; border-bottom: 2px solid #e5e7eb; }
+        td { padding: 12px; border-bottom: 1px solid #eee; vertical-align: middle; }
 
         /* --- TÍTULOS --- */
-        h2 {
-            font-size: 14pt;
-            margin-top: 30px;
-            margin-bottom: 15px;
-            color: #111;
-            border-bottom: 1px solid #eee;
-            padding-bottom: 5px;
-        }
-
-        .category-title {
-            background-color: #fff;
-            color: #D7000F;
-            font-size: 11pt;
-            font-weight: bold;
-            padding: 10px 0 5px 0;
-            border-bottom: 1px solid #D7000F;
-            margin-top: 15px;
-            margin-bottom: 10px;
-            text-transform: uppercase;
-        }
+        h2 { font-size: 14pt; margin-top: 30px; margin-bottom: 15px; color: #111; border-bottom: 1px solid #eee; padding-bottom: 5px; }
+        .category-title { background-color: #fff; color: #D7000F; font-size: 11pt; font-weight: bold; padding: 10px 0 5px 0; border-bottom: 1px solid #D7000F; margin-top: 15px; margin-bottom: 10px; text-transform: uppercase; }
 
         /* --- ICONOS --- */
-        .icon-check {
-            color: #2E7D32;
-            font-size: 14pt;
-        }
-
-        .icon-cross {
-            color: #D32F2F;
-            font-size: 14pt;
-        }
-
-        .indicator {
-            display: inline-block;
-            font-size: 7pt;
-            padding: 3px 6px;
-            border-radius: 4px;
-            background-color: #f3f4f6;
-            color: #666;
-            margin-right: 4px;
-            font-weight: 600;
-            border: 1px solid #e5e7eb;
-        }
+        .icon-check { color: #2E7D32; font-size: 14pt; }
+        .icon-cross { color: #D32F2F; font-size: 14pt; }
+        .indicator { display: inline-block; font-size: 7pt; padding: 3px 6px; border-radius: 4px; background-color: #f3f4f6; color: #666; margin-right: 4px; font-weight: 600; border: 1px solid #e5e7eb; }
+        .na-tag { color: #666; font-weight: bold; font-size: 0.9em; background: #eee; padding: 2px 6px; border-radius: 4px; }
 
         /* --- ANEXO --- */
-        .anexo-item {
-            margin-bottom: 30px;
-            page-break-inside: avoid;
-        }
+        .anexo-item { margin-bottom: 30px; page-break-inside: avoid; }
+        .anexo-header { background-color: #f9fafb; padding: 12px; border-left: 4px solid #333; margin-bottom: 12px; display: flow-root; }
+        
+        .anexo-status-pass { color: #2E7D32; font-weight: bold; float: right; font-size: 0.9em; }
+        .anexo-status-fail { color: #D32F2F; font-weight: bold; float: right; font-size: 0.9em; }
+        .anexo-status-na { color: #666; font-weight: bold; float: right; font-size: 0.9em; }
 
-        .anexo-header {
-            background-color: #f9fafb;
-            padding: 12px;
-            border-left: 4px solid #333;
-            margin-bottom: 12px;
-            display: flow-root;
-        }
-
-        .anexo-status-pass {
-            color: #2E7D32;
-            font-weight: bold;
-            float: right;
-            font-size: 0.9em;
-        }
-
-        .anexo-status-fail {
-            color: #D32F2F;
-            font-weight: bold;
-            float: right;
-            font-size: 0.9em;
-        }
-
-        .obs-box {
-            background: #fff;
-            padding: 5px 0;
-            margin-bottom: 15px;
-            color: #555;
-        }
+        .obs-box { background: #fff; padding: 5px 0; margin-bottom: 15px; color: #555; }
 
         /* Grid de Imágenes */
-        .image-grid {
-            display: flex;
-            flex-wrap: wrap;
-            gap: 15px;
+        .image-grid { display: flex; flex-wrap: wrap; gap: 15px; }
+        .image-container { width: 48%; border: 1px solid #e5e7eb; padding: 5px; border-radius: 4px; text-align: center; box-sizing: border-box; }
+        
+        .evidence-img { 
+            max-width: 100%; 
+            max-height: 220px; 
+            object-fit: contain; 
+            display: block; 
+            margin: 0 auto; 
         }
-
-        .image-container {
-            width: 48%;
-            border: 1px solid #e5e7eb;
-            padding: 5px;
-            border-radius: 4px;
-            text-align: center;
-            box-sizing: border-box;
-        }
-
-        /* 💡 ESTILO IMPORTANTE PARA IMÁGENES WEBP/CLOUDINARY */
-        .evidence-img {
-            max-width: 100%;
-            max-height: 220px;
-            object-fit: contain;
-            display: block;
-            margin: 0 auto;
-        }
-
-        .evidence-id {
-            font-size: 8pt;
-            color: #999;
-            margin-top: 5px;
-        }
-
-        .text-center {
-            text-align: center;
-        }
-
-        .count-danger {
-            color: #D32F2F;
-            font-weight: bold;
-        }
-
-        .count-neutral {
-            color: #aaa;
-            font-weight: normal;
-        }
+        
+        .evidence-id { font-size: 8pt; color: #999; margin-top: 5px; }
+        .text-center { text-align: center; }
+        .count-danger { color: #D32F2F; font-weight: bold; }
+        .count-neutral { color: #aaa; font-weight: normal; }
     </style>
 </head>
 
@@ -294,8 +133,16 @@
             <tr>
                 <td>{{ detalle.idPreguntaFK.descripcionPregunta }}</td>
                 <td style="text-align: center;">
-                    {% if detalle.verificacion %}<span class="icon-check">✅</span>{% else %}<span
-                        class="icon-cross">❌</span>{% endif %}
+                    {# 💡 CORRECCIÓN LÓGICA: 1=Cumple, 2=No Cumple, 3=No Aplica #}
+                    {% if detalle.verificacion == 1 %}
+                        <span class="icon-check">✅</span>
+                    {% elif detalle.verificacion == 2 %}
+                        <span class="icon-cross">❌</span>
+                    {% elif detalle.verificacion == 3 %}
+                        <span class="na-tag">N/A</span>
+                    {% else %}
+                        <span style="color:#ccc;">--</span>
+                    {% endif %}
                 </td>
                 <td style="text-align: center;">
                     {% if detalle.archivos_adjuntos.all %}<span class="indicator">📷 Foto</span>{% endif %}
@@ -317,11 +164,22 @@
 
     <div class="anexo-item">
         <div class="anexo-header">
-            {% if detalle.verificacion %}<span class="anexo-status-pass">✅ CUMPLE</span>{% else %}<span
-                class="anexo-status-fail">❌ NO CUMPLE</span>{% endif %}
-            <span style="font-weight: bold; color: #333; display: block;">
-                {{ detalle.idPreguntaFK.idCategoriaFK.nombreCategoria }}</span>
-            <span style="font-size: 0.95em; color: #555;">{{ detalle.idPreguntaFK.descripcionPregunta }}</span>
+            {# 💡 CORRECCIÓN LÓGICA EN ANEXO TAMBIÉN #}
+            {% if detalle.verificacion == 1 %}
+                <span class="anexo-status-pass">✅ CUMPLE</span>
+            {% elif detalle.verificacion == 2 %}
+                <span class="anexo-status-fail">❌ NO CUMPLE</span>
+            {% elif detalle.verificacion == 3 %}
+                <span class="anexo-status-na">⚪ NO APLICA</span>
+            {% endif %}
+            
+            <span style="font-size: 0.85em; color: #666; text-transform: uppercase; letter-spacing: 0.5px; display: block; margin-bottom: 4px;">
+                {{ detalle.idPreguntaFK.idCategoriaFK.nombreCategoria }}
+            </span>
+
+            <span style="font-weight: bold; color: #111; font-size: 1.1em; display: block;">
+                {{ detalle.idPreguntaFK.descripcionPregunta }}
+            </span>
         </div>
 
         {% if detalle.detalle %}
@@ -332,7 +190,6 @@
         <div class="image-grid">
             {% for evidencia in detalle.archivos_adjuntos.all %}
             <div class="image-container">
-                {# 💡 FIX: Usamos evidencia.archivo.url directamente para Cloudinary #}
                 <img src="{{ evidencia.archivo.url }}" class="evidence-img" alt="Evidencia">
                 <p class="evidence-id">ID: {{ evidencia.idEvidenciaPK }}</p>
             </div>
@@ -344,10 +201,8 @@
     {% endif %}
     {% endfor %}
     {% else %}
-    <p style="text-align: center; color: #999; margin-top: 50px; font-style: italic;">No hay observaciones ni evidencias
-        registradas.</p>
+    <p style="text-align: center; color: #999; margin-top: 50px; font-style: italic;">No hay observaciones ni evidencias registradas.</p>
     {% endif %}
 
 </body>
-
 </html>
