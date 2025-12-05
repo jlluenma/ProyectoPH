@@ -384,6 +384,7 @@ class AuditoriaAPIView(APIView):
         
         print(f"Errores de validación: {serializer.errors}")
         return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
+
 @method_decorator(login_required, name='dispatch')
 class AuditoriaFinalizarAPIView(APIView):
     """
