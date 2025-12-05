@@ -474,8 +474,6 @@ class AuditoriaAPIView(APIView):
         data = request.data.copy()
         
         # 🛑 INICIO DE TRANSACCIÓN ATÓMICA
-        # Todo lo que ocurra aquí dentro se guardará solo si NO hay errores.
-        # Si algo falla (duplicados, etc.), se borra todo automáticamente.
         try:
             with transaction.atomic():
                 
@@ -488,7 +486,6 @@ class AuditoriaAPIView(APIView):
                 )
                 
                 # 2. Verificar Preguntas Existentes (Anti-Duplicados)
-                # Si tienes un Signal que crea preguntas, este conteo será > 0
                 cant_preguntas_existentes = DetalleAuditoria.objects.filter(idAuditoriaFK=auditoria).count()
                 
                 if cant_preguntas_existentes > 0:
@@ -504,13 +501,12 @@ class AuditoriaAPIView(APIView):
                         DetalleAuditoria(
                             idAuditoriaFK=auditoria,
                             idPreguntaFK=p,
-                            # 🛑 FIX: Usamos None para que ninguna opción aparezca marcada por defecto
-                            # Esto obliga al auditor a seleccionar explícitamente Cumple/No Cumple/NA
-                            verificacion=None 
+                            # 🛑 FIX: Usamos 0 (entero) en lugar de None para evitar error NOT NULL
+                            # El 0 representará "Sin responder"
+                            verificacion=0 
                         ) for p in preguntas
                     ]
                     
-                    # bulk_create sin conflictos para doble seguridad
                     DetalleAuditoria.objects.bulk_create(detalles_a_crear, ignore_conflicts=True)
 
                 return Response({
@@ -520,10 +516,7 @@ class AuditoriaAPIView(APIView):
 
         except Exception as e:
             print(f"❌ ERROR CRÍTICO TRANSACCIÓN: {e}")
-            # La transacción atómica revertirá la creación de la auditoría aquí.
-            # Así evitamos que se quede una auditoría "zombi" en el historial.
             return Response({"error": f"Error al iniciar: {str(e)}"}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
-
 
 @method_decorator(login_required, name='dispatch')
 class AuditoriaFinalizarAPIView(APIView):
