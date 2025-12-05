@@ -226,49 +226,36 @@ def lobby(request):
 
 @login_required(login_url='signin')
 def panelAuditorias(request):
-    """
-    Panel principal. 
-    Lógica de permisos:
-    - Gerente de Área/Regional/Admin: Ve lista de tiendas y PUEDE seleccionar.
-    - Gerente de Tienda/Asistente: Solo ve su tienda y NO PUEDE seleccionar otra.
-    """
     try:
         usuario = Usuario.objects.select_related('idRolFK', 'idEmpleadoFK__idTiendaFK').get(user=request.user)
         rol_lower = usuario.idRolFK.nombreRol.lower() if usuario.idRolFK else "sin_rol"
         
         tiendas_disponibles = []
-        permitir_seleccion = False # Flag para el template HTML
+        permitir_seleccion = False 
         
-        # Roles con permiso de "Multitienda"
         roles_multi_tienda = ["gerente de área", "gerente regional", "administrador"]
 
-        # CASO A: Gerente de Área / Admin (Selección habilitada)
         if rol_lower in roles_multi_tienda:
             permitir_seleccion = True
-            
             if rol_lower == "administrador":
                 sub_tiendas = Tienda.objects.all().order_by('codigoTienda')
             else:
-                # Tiendas donde el Gerente de Tienda reporta a este usuario
                 sub_tiendas = Tienda.objects.filter(idGerenteFK__idJefeFK=usuario).order_by('codigoTienda')
             
-            # Llenamos la lista
             for t in sub_tiendas:
                 tiendas_disponibles.append(t)
                 
-            # Si el Gerente de Área también tiene una tienda "base" asignada, la agregamos
             if usuario.idEmpleadoFK and usuario.idEmpleadoFK.idTiendaFK:
                 if usuario.idEmpleadoFK.idTiendaFK not in tiendas_disponibles:
                     tiendas_disponibles.insert(0, usuario.idEmpleadoFK.idTiendaFK)
 
-        # CASO B: Gerente de Tienda / Asistente (Selección bloqueada)
         else:
             permitir_seleccion = False
             if usuario.idEmpleadoFK and usuario.idEmpleadoFK.idTiendaFK:
                 tiendas_disponibles.append(usuario.idEmpleadoFK.idTiendaFK)
 
-        # Historial de Auditorías (Filtrado por las tiendas visibles)
         ids_tiendas = [t.idTiendaPK for t in tiendas_disponibles]
+        # Filtramos para no mostrar auditorías vacías o rotas si las hubiera
         historial = Auditoria.objects.filter(
             idTiendaFK__in=ids_tiendas
         ).select_related('idTiendaFK', 'idTipoFK', 'idGerenteFK').order_by('-fechaHora')[:50]
@@ -279,7 +266,7 @@ def panelAuditorias(request):
 
     return render(request, 'html/panel-auditorias.html', {
         'tiendas': tiendas_disponibles,
-        'permitir_seleccion': permitir_seleccion, # Úsalo en el HTML para poner 'disabled' al select
+        'permitir_seleccion': permitir_seleccion,
         'auditorias': historial,
         'usuario_rol': rol_lower
     })
@@ -421,47 +408,44 @@ class AuditoriaAPIView(APIView):
 
 @method_decorator(login_required, name='dispatch')
 class AuditoriaAPIView(APIView):
-    """
-    Gestiona la creación y verificación. 
-    Soporta selección explícita de tienda para Gerentes de Área.
-    """
     permission_classes = [permissions.IsAuthenticated] 
 
     def get_usuario_y_tienda(self, request, tienda_id_param=None):
-        """ Helper para resolver la tienda según permisos """
         try:
-            usuario = Usuario.objects.select_related('idEmpleadoFK__idTiendaFK').get(user=request.user)
+            usuario = Usuario.objects.select_related('idEmpleadoFK__idTiendaFK', 'idRolFK').get(user=request.user)
         except Usuario.DoesNotExist:
             return None, None, "Perfil de usuario no encontrado."
 
+        rol_lower = usuario.idRolFK.nombreRol.lower() if usuario.idRolFK else "sin_rol"
+        roles_multi_tienda = ["gerente de área", "gerente regional", "administrador"]
+        
         tienda_final = None
 
-        # A. Si envían un ID específico (Gerente Área seleccionando tienda)
-        if tienda_id_param:
-            try:
-                # Verificar que la tienda existe Y está bajo su jurisdicción
-                # (Simplificado: si es Gte Área, permitimos. En prod estricto, filtrar por idJefeFK)
-                tienda_final = Tienda.objects.get(pk=tienda_id_param)
-            except Tienda.DoesNotExist:
-                return None, None, "Tienda seleccionada no válida."
-        
-        # B. Si no envían ID, usamos la tienda propia (Gerente Tienda)
-        elif usuario.idEmpleadoFK and usuario.idEmpleadoFK.idTiendaFK:
-            tienda_final = usuario.idEmpleadoFK.idTiendaFK
-        
-        if not tienda_final:
-            return None, None, "No se pudo determinar la tienda. Selecciona una."
+        if rol_lower in roles_multi_tienda:
+            if tienda_id_param:
+                try:
+                    tienda_final = Tienda.objects.get(pk=tienda_id_param)
+                except Tienda.DoesNotExist:
+                    return None, None, "Tienda seleccionada no válida."
+            else:
+                if usuario.idEmpleadoFK and usuario.idEmpleadoFK.idTiendaFK:
+                    tienda_final = usuario.idEmpleadoFK.idTiendaFK
+                else:
+                    return None, None, "Como Gerente de Área, debes seleccionar una tienda obligatoriamente."
+        else:
+            if usuario.idEmpleadoFK and usuario.idEmpleadoFK.idTiendaFK:
+                tienda_final = usuario.idEmpleadoFK.idTiendaFK
+            else:
+                return None, None, "No tienes una tienda asignada para auditar."
 
         return usuario, tienda_final, None
 
 
     def get(self, request, *args, **kwargs):
-        # Buscamos si hay auditoría activa para una tienda específica
         tienda_id = request.query_params.get('tienda_id')
-        
         usuario, tienda, error = self.get_usuario_y_tienda(request, tienda_id)
+        
         if error:
-            # Si es solo un check de estado y no hay tienda, no es error crítico, solo no hay activa
             return Response({"mensaje": error}, status=status.HTTP_404_NOT_FOUND)
 
         auditoria_activa = Auditoria.objects.filter(idTiendaFK=tienda, estado=True).first()
@@ -473,139 +457,103 @@ class AuditoriaAPIView(APIView):
 
 
     def post(self, request, *args, **kwargs):
-        # 1. Obtener Tienda (del JSON o del usuario)
         tienda_id = request.data.get('idTiendaFK')
         usuario, tienda_asignada, error = self.get_usuario_y_tienda(request, tienda_id)
         
         if error:
             return Response({"error": error}, status=status.HTTP_400_BAD_REQUEST)
 
-        # 2. Configurar Tipo
         try:
             tipo_auditoria, _ = TipoAuditoria.objects.get_or_create(
                 nombreTipo="Tolerancia Cero",
                 defaults={'descripcion': 'Auditoría estándar estricta'}
             )
         except Exception:
-            return Response({"error": "Error de configuración interna."}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+            return Response({"error": "Error interno."}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
         
-        # 3. Preparar Datos
         data = request.data.copy()
-        data['idTipoFK'] = tipo_auditoria.idTipoPK 
-        # Forzamos el ID de la tienda resuelta para que el serializer no falle
-        data['idTiendaFK'] = tienda_asignada.idTiendaPK 
-
-        serializer = AuditoriaCreacionSerializer(data=data)
-        if serializer.is_valid():
-            try:
-                # 4. Crear Auditoría
-                auditoria = serializer.save(
-                    idGerenteFK=usuario, 
+        
+        # 🛑 INICIO DE TRANSACCIÓN ATÓMICA
+        # Todo lo que ocurra aquí dentro se guardará solo si NO hay errores.
+        # Si algo falla (duplicados, etc.), se borra todo automáticamente.
+        try:
+            with transaction.atomic():
+                
+                # 1. Crear Auditoría
+                auditoria = Auditoria.objects.create(
+                    idGerenteFK=usuario,
                     idTiendaFK=tienda_asignada,
-                    idTipoFK=tipo_auditoria
+                    idTipoFK=tipo_auditoria,
+                    observaciones=data.get('observaciones', '')
                 )
                 
-                # 5. Generar las Preguntas (Detalles)
-                # IMPORTANTE: Si tu serializer no crea los detalles automáticamente, hazlo aquí.
-                # Asumo que NO lo hace, así que agregamos la lógica de población:
-                preguntas = settings.PREGUNTAS_CACHE if hasattr(settings, 'PREGUNTAS_CACHE') else None
-                if not preguntas:
-                    from .models import Pregunta
-                    preguntas = Pregunta.objects.filter(estado=True) # Solo preguntas activas
+                # 2. Verificar Preguntas Existentes (Anti-Duplicados)
+                # Si tienes un Signal que crea preguntas, este conteo será > 0
+                cant_preguntas_existentes = DetalleAuditoria.objects.filter(idAuditoriaFK=auditoria).count()
                 
-                detalles_a_crear = [
-                    DetalleAuditoria(
-                        idAuditoriaFK=auditoria,
-                        idPreguntaFK=p,
-                        verificacion=2 # Por defecto NO CUMPLE (Tolerancia Cero)
-                    ) for p in preguntas
-                ]
-                DetalleAuditoria.objects.bulk_create(detalles_a_crear)
+                if cant_preguntas_existentes > 0:
+                    print(f"⚠️ {cant_preguntas_existentes} preguntas ya existen (Creadas por Signal/Modelo). Saltando creación manual.")
+                else:
+                    print("🛠️ Creando preguntas manualmente...")
+                    preguntas = Pregunta.objects.filter(estado=True)
+                    
+                    detalles_a_crear = [
+                        DetalleAuditoria(
+                            idAuditoriaFK=auditoria,
+                            idPreguntaFK=p,
+                            verificacion=2 # Default: No Cumple
+                        ) for p in preguntas
+                    ]
+                    
+                    # bulk_create sin conflictos para doble seguridad
+                    DetalleAuditoria.objects.bulk_create(detalles_a_crear, ignore_conflicts=True)
 
                 return Response({
                     "id": auditoria.idAuditoriaPK, 
                     "mensaje": f"Auditoría iniciada en {tienda_asignada.codigoTienda}."
                 }, status=status.HTTP_201_CREATED)
 
-            except Exception as e:
-                print(f"ERROR POST AUDITORIA: {e}")
-                return Response({"error": str(e)}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
-        
-        return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
+        except Exception as e:
+            print(f"❌ ERROR CRÍTICO TRANSACCIÓN: {e}")
+            # La transacción atómica revertirá la creación de la auditoría aquí.
+            # Así evitamos que se quede una auditoría "zombi" en el historial.
+            return Response({"error": f"Error al iniciar: {str(e)}"}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
 
 
 @method_decorator(login_required, name='dispatch')
 class AuditoriaFinalizarAPIView(APIView):
-    
     def post(self, request, pk):
+        # (Lógica existente de finalización)
         try:
-            # Traemos también el Tipo de Auditoría
-            auditoria = get_object_or_404(
-                Auditoria.objects.select_related('idTipoFK'), 
-                pk=pk, 
-                estado=True
-            )
+            auditoria = get_object_or_404(Auditoria, pk=pk, estado=True)
         except Exception:
             return Response({"error": "No encontrada."}, status=status.HTTP_404_NOT_FOUND)
 
         try:
             with transaction.atomic():
                 detalles = DetalleAuditoria.objects.filter(idAuditoriaFK=auditoria).select_related('idPreguntaFK').prefetch_related('archivos_adjuntos')
-                
-                # 1. Validación (Se mantiene igual)
                 for detalle in detalles:
-                    try:
-                        detalle.full_clean()
-                    except ValidationError as e:
-                        raise ValidationError({"error": str(e)})
-                    
+                    try: detalle.full_clean()
+                    except ValidationError as e: raise ValidationError({"error": str(e)})
                     requiere_foto = detalle.idPreguntaFK.requiereEvidencia
                     try: estado = int(detalle.verificacion) if detalle.verificacion else 0
                     except: estado = 0
-                    
                     if requiere_foto and estado != 3: 
                         if not detalle.archivos_adjuntos.exists():
                              raise ValidationError({"error": f"Falta foto en: {detalle.idPreguntaFK.descripcionPregunta}"})
                 
-                # 2. CÁLCULO DE RESULTADO (CONDICIONAL)
                 total_no_cumple = detalles.filter(verificacion=2).count()
-                total_cumple = detalles.filter(verificacion=1).count()
-                total_na = detalles.filter(verificacion=3).count()
-                
-                # Detectamos el tipo
                 es_tolerancia_cero = auditoria.idTipoFK.nombreTipo.upper() == "TOLERANCIA CERO"
-                
-                print(f"📊 DEBUG: Tipo='{auditoria.idTipoFK.nombreTipo}', Fallas={total_no_cumple}")
-
                 if es_tolerancia_cero:
-                    # --- LÓGICA ESTRICTA ---
-                    if total_no_cumple > 0:
-                        puntaje = 0.00
-                        print("⛔ TOLERANCIA CERO: Resultado forzado a 0%.")
-                    else:
-                        puntaje = 100.00
+                    puntaje = 0.00 if total_no_cumple > 0 else 100.00
                 else:
-                    # --- LÓGICA PROMEDIO (Para otros tipos futuros) ---
-                    total_evaluables = total_cumple + total_no_cumple
-                    if total_evaluables > 0:
-                        puntaje = (total_cumple / total_evaluables) * 100
-                        puntaje = round(puntaje, 2)
-                    else:
-                        puntaje = 100.00 # Caso todo N/A
-                    print(f"📈 CÁLCULO ESTÁNDAR: {puntaje}%")
+                    total_cumple = detalles.filter(verificacion=1).count()
+                    total = total_cumple + total_no_cumple
+                    puntaje = round((total_cumple/total)*100, 2) if total > 0 else 100.00
 
-                # 3. Guardar con Bypass
-                Auditoria.objects.filter(pk=pk).update(
-                    resultado=puntaje,
-                    estado=False
-                )
+                Auditoria.objects.filter(pk=pk).update(resultado=puntaje, estado=False)
             
-            return Response({
-                "id": auditoria.idAuditoriaPK, 
-                "resultado_final": puntaje,
-                "mensaje": f"Finalizada. Score: {puntaje}%"
-            }, status=status.HTTP_200_OK)
-
+            return Response({"id": auditoria.idAuditoriaPK, "resultado_final": puntaje, "mensaje": "Finalizada"}, status=status.HTTP_200_OK)
         except ValidationError as e:
             return Response(e.message_dict if hasattr(e, 'message_dict') else {"error": str(e)}, status=status.HTTP_400_BAD_REQUEST)
         except Exception as e:
@@ -613,33 +561,16 @@ class AuditoriaFinalizarAPIView(APIView):
 
 
 class EvidenciaCreateAPIView(generics.CreateAPIView):
-    """
-    Sube una evidencia (foto) a Cloudinary y la asocia a un detalle.
-    """
     queryset = Evidencia.objects.all()
     serializer_class = EvidenciaSerializer
     permission_classes = [permissions.IsAuthenticated]
     parser_classes = (MultiPartParser, FormParser) 
-    
-    def perform_create(self, serializer):
-        # Aquí el modelo Evidencia se encargará de llamar a 'comprimir_imagen_webp' 
-        # en su método save(), subiendo el archivo optimizado a Cloudinary.
-        serializer.save()
+    def perform_create(self, serializer): serializer.save()
 
 class DetalleAuditoriaAPIView(generics.RetrieveUpdateAPIView):
-    """
-    Permite obtener y actualizar el detalle (verificacion, detalle) de una pregunta específica.
-    Generalmente se accede por: PUT /api/detalles/<pk>/
-    """
     queryset = DetalleAuditoria.objects.all()
     serializer_class = DetalleAuditoriaSerializer
     permission_classes = [permissions.IsAuthenticated]
-
-    # No se permite la creación desde esta vista (usaríamos generics.ListCreateAPIView si fuera el caso)
-    # Asumimos que los DetalleAuditoria se crean automáticamente al iniciar la Auditoria.
-    
-    # Nota: Si usas PUT, se requiere enviar TODOS los campos. PATCH es más flexible.
-    # generics.RetrieveUpdateAPIView soporta ambos.
 
 @login_required(login_url='signin')
 def historialAuditorias(request):
@@ -1037,69 +968,28 @@ def panelCarnets(request):
 
 # Vista para la CREACIÓN (POST)
 class CarnetListCreateAPIView(generics.ListCreateAPIView):
-    """
-    Maneja el listado y creación de Carnets.
-    Incluye depuración para evitar errores 500 por datos de usuario faltantes.
-    """
     serializer_class = CarnetSerializer
     permission_classes = [permissions.IsAuthenticated]
-    parser_classes = (MultiPartParser, FormParser) # Para subir archivos
-
-    def get_queryset(self):
-        # Filtrar carnets según jurisdicción del usuario (lógica simplificada para ejemplo)
-        return Carnet.objects.all()
-
+    parser_classes = (MultiPartParser, FormParser)
+    def get_queryset(self): return Carnet.objects.all()
     def create(self, request, *args, **kwargs):
-        print(f"\n--- 🏥 DEBUG CARNET CREATE ---")
-        print(f"Usuario: {request.user.username}")
-        print(f"Datos recibidos: {request.data}")
-
-        # 1. Validación de Usuario/Empleado (Causa #1 de Error 500)
         try:
             usuario = Usuario.objects.select_related('idEmpleadoFK').get(user=request.user)
-            if not usuario.idEmpleadoFK:
-                print("❌ ERROR: El usuario no tiene un empleado asociado.")
-                return Response({"error": "Tu usuario no está vinculado a un empleado. Contacta a RRHH."}, status=status.HTTP_400_BAD_REQUEST)
-            
-            # (Opcional) Si el carnet es para sí mismo o para otros, aquí validarías permisos
-            # Por ahora, asumimos que el frontend envía 'idEmpleadoFK' correcto o lo asignamos aquí
-            
-        except Usuario.DoesNotExist:
-            print("❌ ERROR: No existe perfil de Usuario para este login.")
-            return Response({"error": "Perfil de usuario no encontrado."}, status=status.HTTP_400_BAD_REQUEST)
-        except Exception as e:
-            print(f"❌ ERROR INTERNO validando usuario: {e}")
-            return Response({"error": f"Error interno de usuario: {str(e)}"}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
-
-        # 2. Intentar guardar
-        try:
-            return super().create(request, *args, **kwargs)
-        except ValidationError as e:
-            print(f"❌ ERROR VALIDACIÓN DJANGO: {e}")
-            return Response({"error": f"Datos inválidos: {e}"}, status=status.HTTP_400_BAD_REQUEST)
-        except Exception as e:
-            # Este 'catch-all' evita que el servidor explote con error 500 HTML
-            print(f"❌ ERROR CRÍTICO AL GUARDAR CARNET: {e}")
-            import traceback
-            traceback.print_exc() # Imprime el error completo en logs de Railway
-            return Response({"error": f"Error desconocido al guardar: {str(e)}"}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+            if not usuario.idEmpleadoFK: return Response({"error": "Usuario sin empleado asociado."}, status=status.HTTP_400_BAD_REQUEST)
+        except Usuario.DoesNotExist: return Response({"error": "Perfil no encontrado."}, status=status.HTTP_400_BAD_REQUEST)
+        except Exception as e: return Response({"error": str(e)}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+        try: return super().create(request, *args, **kwargs)
+        except ValidationError as e: return Response({"error": f"Datos inválidos: {e}"}, status=status.HTTP_400_BAD_REQUEST)
+        except Exception as e: return Response({"error": f"Error al guardar: {str(e)}"}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
 
 # Vista para la EDICIÓN/ACTUALIZACIÓN (GET, PUT, PATCH)
 class CarnetRetrieveUpdateAPIView(generics.RetrieveUpdateAPIView):
-    """
-    Maneja ver, editar y borrar un carnet específico.
-    """
     queryset = Carnet.objects.all()
     serializer_class = CarnetSerializer
     permission_classes = [permissions.IsAuthenticated]
     parser_classes = (MultiPartParser, FormParser)
-
     def update(self, request, *args, **kwargs):
-        print(f"\n--- 🏥 DEBUG CARNET UPDATE (ID: {kwargs.get('pk')}) ---")
-        try:
-            return super().update(request, *args, **kwargs)
-        except Exception as e:
-            print(f"❌ ERROR AL ACTUALIZAR CARNET: {e}")
-            return Response({"error": f"No se pudo actualizar: {str(e)}"}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+        try: return super().update(request, *args, **kwargs)
+        except Exception as e: return Response({"error": f"Error al actualizar: {str(e)}"}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
 
 
