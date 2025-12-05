@@ -289,7 +289,7 @@ def auditoriaResponder(request, pk):
         messages.error(request, "La auditoría no existe o ya ha sido finalizada.")
         return redirect('panelauditorias') 
 
-    return render(request, 'html/auditoria_form.html', {
+    return render(request, 'html/auditoria.html', {
         'auditoria': auditoria,
         'categorias_agrupadas': categorias_lista,
     })
