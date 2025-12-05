@@ -386,9 +386,7 @@ class AuditoriaFinalizarAPIView(APIView):
     """
     Finaliza la auditoría, valida integridad y calcula el puntaje (excluyendo No Aplica).
     """
-    
     def post(self, request, pk):
-        # 1. Obtener Auditoría
         try:
             auditoria = get_object_or_404(Auditoria, pk=pk, estado=True)
         except Exception:
@@ -397,40 +395,39 @@ class AuditoriaFinalizarAPIView(APIView):
         try:
             with transaction.atomic():
                 # 2. Validar Detalles (Integridad de datos)
-                detalles = auditoria.items_auditoria.all()
+                detalles = auditoria.items_auditoria.select_related('idPreguntaFK').all()
+                
+                # 🛑 CORRECCIÓN: Validación iterativa para detectar CUÁL falla
                 for detalle in detalles:
-                    detalle.full_clean() 
+                    try:
+                        detalle.full_clean()
+                    except ValidationError as e:
+                        # Extraemos el mensaje de error del diccionario o string
+                        error_msg = list(e.message_dict.values())[0][0] if hasattr(e, 'message_dict') else str(e)
+                        nombre_pregunta = detalle.idPreguntaFK.descripcionPregunta if detalle.idPreguntaFK else f"Item {detalle.pk}"
+                        
+                        # Retornamos el error específico al frontend
+                        raise ValidationError({"error": f"Error en '{nombre_pregunta}': {error_msg}"})
                 
-                # 3. CÁLCULO DE PUNTAJE (Lógica Matemática Revisada)
-                # 1=Cumple, 2=No Cumple, 3=No Aplica
-                
+                # 3. CÁLCULO DE PUNTAJE (Lógica 3 Opciones)
                 total_cumple = detalles.filter(verificacion=1).count()
                 total_no_cumple = detalles.filter(verificacion=2).count()
                 total_na = detalles.filter(verificacion=3).count()
                 
-                # 🛑 LOGS DE DEPURACIÓN (Míralos en Railway Logs) 🛑
-                print(f"\n--- 📊 CÁLCULO DE RESULTADOS (ID: {pk}) ---")
-                print(f"✅ Cumple: {total_cumple}")
-                print(f"❌ No Cumple: {total_no_cumple}")
-                print(f"⚪ No Aplica: {total_na}")
-                
-                # El universo total SOLO incluye lo que SÍ aplica
                 total_evaluables = total_cumple + total_no_cumple
-                print(f"📝 Total Evaluable: {total_evaluables}")
+                print(f"📝 Total Evaluable: {total_evaluables} (N/A: {total_na})")
                 
                 if total_evaluables > 0:
                     puntaje = (total_cumple / total_evaluables) * 100
                     puntaje = round(puntaje, 2)
                 else:
-                    # Caso Borde: Si todo es "No Aplica", se considera 100% (No hay fallas)
                     print("⚠️ Todo es N/A. Asignando 100% por defecto.")
                     puntaje = 100.00 
 
-                print(f"🏆 Resultado Final: {puntaje}%\n")
+                print(f"🏆 Resultado Final: {puntaje}%")
 
-                # 4. Guardar Resultado y Cerrar
                 auditoria.resultado = puntaje
-                auditoria.estado = False # Cerrar
+                auditoria.estado = False 
                 auditoria.save()
             
             return Response({
@@ -440,7 +437,15 @@ class AuditoriaFinalizarAPIView(APIView):
             }, status=status.HTTP_200_OK)
 
         except ValidationError as e:
-            return Response({"error": e.message_dict if hasattr(e, 'message_dict') else str(e)}, status=status.HTTP_400_BAD_REQUEST)
+            # Ahora atrapamos el mensaje personalizado que lanzamos arriba
+            error_data = e.message_dict if hasattr(e, 'message_dict') else {"error": str(e)}
+            # Si lanzamos un ValidationError con string, Django lo envuelven en lista ['mensaje']
+            if isinstance(e, ValidationError) and hasattr(e, 'error_list'):
+                 for error in e.error_list:
+                     if hasattr(error, 'message'):
+                         return Response({"error": error.message}, status=status.HTTP_400_BAD_REQUEST)
+
+            return Response(error_data, status=status.HTTP_400_BAD_REQUEST)
         
         except Exception as e:
             return Response({"error": f"Error inesperado: {str(e)}"}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
