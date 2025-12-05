@@ -495,13 +495,18 @@ class AuditoriaAPIView(APIView):
                     print(f"⚠️ {cant_preguntas_existentes} preguntas ya existen (Creadas por Signal/Modelo). Saltando creación manual.")
                 else:
                     print("🛠️ Creando preguntas manualmente...")
-                    preguntas = Pregunta.objects.filter(estado=True)
+                    preguntas = settings.PREGUNTAS_CACHE if hasattr(settings, 'PREGUNTAS_CACHE') else None
+                    if not preguntas:
+                        from .models import Pregunta
+                        preguntas = Pregunta.objects.filter(estado=True)
                     
                     detalles_a_crear = [
                         DetalleAuditoria(
                             idAuditoriaFK=auditoria,
                             idPreguntaFK=p,
-                            verificacion=2 # Default: No Cumple
+                            # 🛑 FIX: Usamos None para que ninguna opción aparezca marcada por defecto
+                            # Esto obliga al auditor a seleccionar explícitamente Cumple/No Cumple/NA
+                            verificacion=None 
                         ) for p in preguntas
                     ]
                     
