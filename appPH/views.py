@@ -11,9 +11,7 @@ from django.contrib import messages
 from django.utils import timezone
 from django.db.models import Q, Prefetch
 from django.conf import settings
-
-from ProyectoPH.appPH.models.Pregunta import Pregunta
-from .models import Usuario, Auditoria, DetalleAuditoria, Evidencia, TipoAuditoria, Tienda, Carnet, Empleado
+from .models import Usuario, Pregunta,Auditoria, DetalleAuditoria, Evidencia, TipoAuditoria, Tienda, Carnet, Empleado
 from .forms import RegistroUsuarioForm
 from datetime import datetime, date, timedelta
 from rest_framework.views import APIView
