@@ -302,15 +302,23 @@ class AuditoriaAPIView(APIView):
     """
     permission_classes = [permissions.IsAuthenticated] 
 
-    def get(self, request, *args, **kwargs):
+    def get_usuario_perfil(self, django_user):
+        """ Método auxiliar seguro para obtener el perfil de Usuario """
         try:
-            # Obtener perfil del usuario logueado
-            # Nota: Asegúrate de que tu modelo User tenga related_name='cuenta_usuario' hacia Usuario
-            # Si no, usa: usuario = Usuario.objects.get(user=request.user)
-            usuario = request.user.cuenta_usuario 
-            tienda = usuario.idEmpleadoFK.idTiendaFK 
-        except AttributeError:
-            return Response({"error": "Perfil de usuario, empleado o tienda no configurados."}, status=status.HTTP_400_BAD_REQUEST)
+            return Usuario.objects.select_related('idEmpleadoFK__idTiendaFK').get(user=django_user)
+        except Usuario.DoesNotExist:
+            return None
+
+    def get(self, request, *args, **kwargs):
+        usuario = self.get_usuario_perfil(request.user)
+        
+        if not usuario or not usuario.idEmpleadoFK or not usuario.idEmpleadoFK.idTiendaFK:
+            return Response(
+                {"error": "Tu usuario no tiene un empleado o tienda asignada."}, 
+                status=status.HTTP_400_BAD_REQUEST
+            )
+
+        tienda = usuario.idEmpleadoFK.idTiendaFK
 
         # Buscar si ya existe una auditoría en curso
         auditoria_activa = Auditoria.objects.filter(
@@ -319,56 +327,63 @@ class AuditoriaAPIView(APIView):
         ).first()
 
         if auditoria_activa:
-            # Retornamos ID para redirigir
-            return Response({'id': auditoria_activa.idAuditoriaPK, 'mensaje': 'Continuando auditoría activa.'}, status=status.HTTP_200_OK)
+            return Response({
+                'id': auditoria_activa.idAuditoriaPK, 
+                'mensaje': 'Continuando auditoría activa.'
+            }, status=status.HTTP_200_OK)
         else:
             return Response({"mensaje": "No hay auditoría activa."}, status=status.HTTP_404_NOT_FOUND)
 
 
     def post(self, request, *args, **kwargs):
-        # 1. Obtener Datos de Contexto
-        try:
-            usuario = request.user.cuenta_usuario
-            tienda_asignada = usuario.idEmpleadoFK.idTiendaFK
-            if not tienda_asignada:
-                raise AttributeError("Empleado sin tienda")
-        except AttributeError:
+        # 1. Obtener Datos de Contexto de forma segura
+        usuario = self.get_usuario_perfil(request.user)
+        
+        if not usuario:
+            return Response({"error": "Perfil de usuario no encontrado."}, status=status.HTTP_400_BAD_REQUEST)
+            
+        if not usuario.idEmpleadoFK or not usuario.idEmpleadoFK.idTiendaFK:
             return Response({"error": "No tienes una tienda asignada para auditar."}, status=status.HTTP_400_BAD_REQUEST)
 
+        tienda_asignada = usuario.idEmpleadoFK.idTiendaFK
+
         # 2. Lógica "Tolerancia Cero"
-        # Buscamos el tipo de auditoría por nombre, o lo creamos si no existe (fallback)
         try:
-            tipo_auditoria = TipoAuditoria.objects.get(nombreTipo="Tolerancia Cero")
-        except TipoAuditoria.DoesNotExist:
-            # Fallback: Si no existe, creamos uno o usamos el primero disponible
-            tipo_auditoria = TipoAuditoria.objects.create(nombreTipo="Tolerancia Cero", descripcion="Auditoría Estándar")
+            tipo_auditoria, _ = TipoAuditoria.objects.get_or_create(
+                nombreTipo="Tolerancia Cero",
+                defaults={'descripcion': 'Auditoría estándar de cumplimiento estricto'}
+            )
+        except Exception as e:
+            print(f"Error obteniendo TipoAuditoria: {e}")
+            return Response({"error": "Error interno configurando el tipo de auditoría."}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
         
         # 3. Preparar Datos para el Serializador
-        # Hacemos una copia mutable de los datos recibidos (por si acaso)
         data = request.data.copy()
-        # Inyectamos el ID del tipo forzado
         data['idTipoFK'] = tipo_auditoria.idTipoPK 
 
         # 4. Serialización y Guardado
         serializer = AuditoriaCreacionSerializer(data=data)
         
         if serializer.is_valid():
-            auditoria = serializer.save(
-                idGerenteFK=usuario, 
-                idTiendaFK=tienda_asignada,
-                idTipoFK=tipo_auditoria # Aseguramos el tipo en el save explícito también
-            )
-            
-            # La creación de los DetalleAuditoria (preguntas) debe ocurrir en el método .create() 
-            # del serializador o en una señal post_save. Asumimos que tu serializer lo maneja.
-            
-            return Response({
-                "id": auditoria.idAuditoriaPK, 
-                "mensaje": "Nueva auditoría de Tolerancia Cero iniciada."
-            }, status=status.HTTP_201_CREATED)
+            try:
+                auditoria = serializer.save(
+                    idGerenteFK=usuario, 
+                    idTiendaFK=tienda_asignada,
+                    idTipoFK=tipo_auditoria
+                )
+                
+                # Opcional: Aquí podrías disparar la creación de DetalleAuditoria si no lo hace una señal
+                
+                return Response({
+                    "id": auditoria.idAuditoriaPK, 
+                    "mensaje": "Nueva auditoría iniciada."
+                }, status=status.HTTP_201_CREATED)
+            except Exception as e:
+                print(f"ERROR CRÍTICO AL CREAR AUDITORÍA: {e}")
+                return Response({"error": f"Error al guardar: {str(e)}"}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
         
+        print(f"Errores de validación: {serializer.errors}")
         return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
-
 @method_decorator(login_required, name='dispatch')
 class AuditoriaFinalizarAPIView(APIView):
     """
