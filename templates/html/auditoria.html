@@ -114,13 +114,16 @@
                         {% if requiere_evidencia %}
                         <div class="form-evidencia bg-orange-50 rounded-lg p-3 border border-orange-100" data-detalle-pk="{{ detalle.idDetallePK }}">
                             <div class="flex items-center gap-2">
-                                <input type="file" class="input-archivo block w-full text-xs text-gray-500 file:mr-2 file:py-1.5 file:px-3 file:rounded-md file:border-0 file:text-xs file:font-bold file:bg-white file:text-orange-700 hover:file:bg-orange-50 cursor-pointer" 
-                                       data-detalle-pk="{{ detalle.idDetallePK }}">
-                                <button type="button" class="btn-subir-evidencia bg-gray-900 hover:bg-black text-white p-2 rounded-md transition shadow-sm" title="Subir Archivo" data-detalle-pk="{{ detalle.idDetallePK }}">
-                                    <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" />
-                                    </svg>
-                                </button>
+                                <!-- 
+                                    🛑 FIX: Se eliminó el botón manual. 
+                                    El input ahora ocupa todo el ancho y se ve más limpio.
+                                -->
+                                <input type="file" class="input-archivo block w-full text-xs text-gray-500 
+                                       file:mr-2 file:py-2 file:px-4 file:rounded-md file:border-0 
+                                       file:text-xs file:font-bold file:bg-white file:text-orange-700 
+                                       hover:file:bg-orange-50 cursor-pointer" 
+                                       data-detalle-pk="{{ detalle.idDetallePK }}"
+                                       accept="image/*" capture="environment"> <!-- 'capture' optimiza para cámara móvil -->
                             </div>
                             <p class="evidencia-mensaje text-[10px] mt-1 font-semibold h-3" id="evidencia-msg-{{ detalle.idDetallePK }}"></p>
                         </div>
@@ -213,18 +216,17 @@
             updateDetalle(pk, 'detalle', $(this).val());
         });
 
-        // Subir Evidencia
-        $('.btn-subir-evidencia').on('click', function (event) {
-            event.preventDefault();
-            const pk = $(this).data('detalle-pk');
-            const container = $(this).closest('.form-evidencia');
-            const fileInput = container.find('.input-archivo')[0];
-
+        // 🛑 FIX: Subir Evidencia AUTOMÁTICA al cambiar el input
+        // Se cambió el selector de .btn-subir-evidencia a .input-archivo
+        $('.input-archivo').on('change', function (event) {
+            const fileInput = this;
+            
+            // Si el usuario cancela la selección, no hacemos nada
             if (fileInput.files.length === 0) {
-                showToast('Selecciona una imagen primero.', 'error');
                 return;
             }
 
+            const pk = $(this).data('detalle-pk');
             const formData = new FormData();
             formData.append('idDetalleFK', pk);
             formData.append('archivo', fileInput.files[0]);
