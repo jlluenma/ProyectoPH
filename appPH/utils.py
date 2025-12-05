@@ -66,10 +66,6 @@ def carnet_upload_path(instance, filename):
 # --- FUNCIÓN DE COMPRESIÓN ---
 
 def comprimir_imagen_webp(uploaded_image):
-    """
-    Convierte a WebP en MEMORIA, corrige rotación y redimensiona.
-    Devuelve un InMemoryUploadedFile listo para Cloudinary.
-    """
     print(f"--- [DEBUG] Procesando imagen: {uploaded_image.name} ---")
 
     filename = uploaded_image.name
@@ -91,14 +87,22 @@ def comprimir_imagen_webp(uploaded_image):
             max_dimension = 1000 
             if img.width > max_dimension or img.height > max_dimension:
                 img.thumbnail((max_dimension, max_dimension), Image.Resampling.LANCZOS)
-                print(f"--- [DEBUG] Redimensionado a: {img.size}")
 
             output_io = BytesIO()
             img.save(output_io, format='WEBP', quality=75, method=6)
             output_io.seek(0)
 
-            base_name = os.path.basename(filename)
-            new_filename = os.path.splitext(base_name)[0] + '.webp'
+            # 🛑 TIJERA DE SEGURIDAD 🛑
+            # Extraemos el nombre base sin extensión
+            base_name = os.path.splitext(os.path.basename(filename))[0]
+            
+            # Si el nombre es absurdamente largo (más de 30 caracteres), lo cortamos.
+            # Esto deja espacio suficiente para las carpetas (Marca/Tienda/Fecha) dentro de los 100 caracteres.
+            if len(base_name) > 30:
+                print(f"✂️ Nombre muy largo ({len(base_name)}), recortando a 30 caracteres.")
+                base_name = base_name[:30]
+            
+            new_filename = base_name + '.webp'
             
             new_image = InMemoryUploadedFile(
                 file=output_io,
@@ -110,7 +114,7 @@ def comprimir_imagen_webp(uploaded_image):
             )
             
             img.close()
-            print(f"--- [DEBUG] Imagen lista para subir: {new_filename} ({new_image.size} bytes) ---")
+            print(f"--- [DEBUG] Imagen lista: {new_filename} ({new_image.size} bytes) ---")
             return new_image
 
     except Exception as e:
