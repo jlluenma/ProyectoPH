@@ -26,17 +26,47 @@
         /* --- TABLAS --- */
         table { width: 100%; border-collapse: collapse; margin-bottom: 25px; }
         th { background-color: #f3f4f6; color: #444; font-weight: 700; text-transform: uppercase; font-size: 8pt; padding: 10px 12px; text-align: left; border-bottom: 2px solid #e5e7eb; }
-        td { padding: 12px; border-bottom: 1px solid #eee; vertical-align: middle; }
+        td { padding: 8px 12px; border-bottom: 1px solid #eee; vertical-align: middle; }
 
         /* --- TÍTULOS --- */
         h2 { font-size: 14pt; margin-top: 30px; margin-bottom: 15px; color: #111; border-bottom: 1px solid #eee; padding-bottom: 5px; }
         .category-title { background-color: #fff; color: #D7000F; font-size: 11pt; font-weight: bold; padding: 10px 0 5px 0; border-bottom: 1px solid #D7000F; margin-top: 15px; margin-bottom: 10px; text-transform: uppercase; }
 
-        /* --- ICONOS --- */
-        .icon-check { color: #2E7D32; font-size: 14pt; }
-        .icon-cross { color: #D32F2F; font-size: 14pt; }
+        /* --- ETIQUETAS DE ESTADO (Reemplazo de Emojis) --- */
+        .badge-cumple {
+            color: #1b5e20;
+            background-color: #e8f5e9;
+            padding: 4px 8px;
+            border-radius: 4px;
+            font-size: 0.85em;
+            font-weight: 700;
+            border: 1px solid #c8e6c9;
+            text-transform: uppercase;
+        }
+        
+        .badge-fallo {
+            color: #b71c1c;
+            background-color: #ffebee;
+            padding: 4px 8px;
+            border-radius: 4px;
+            font-size: 0.85em;
+            font-weight: 700;
+            border: 1px solid #ffcdd2;
+            text-transform: uppercase;
+        }
+
+        .badge-na {
+            color: #616161;
+            background-color: #f5f5f5;
+            padding: 4px 8px;
+            border-radius: 4px;
+            font-size: 0.85em;
+            font-weight: 700;
+            border: 1px solid #e0e0e0;
+            text-transform: uppercase;
+        }
+
         .indicator { display: inline-block; font-size: 7pt; padding: 3px 6px; border-radius: 4px; background-color: #f3f4f6; color: #666; margin-right: 4px; font-weight: 600; border: 1px solid #e5e7eb; }
-        .na-tag { color: #666; font-weight: bold; font-size: 0.9em; background: #eee; padding: 2px 6px; border-radius: 4px; }
 
         /* --- ANEXO --- */
         .anexo-item { margin-bottom: 30px; page-break-inside: avoid; }
@@ -92,7 +122,8 @@
                 <th>Categoría</th>
                 <th style="text-align: center;">Cumple</th>
                 <th style="text-align: center;">No cumple</th>
-                <th style="text-align: right;">% Cumplimiento</th>
+                <th style="text-align: center;">N/A</th>
+                <th style="text-align: right;">% Obtenido</th>
             </tr>
         </thead>
         <tbody>
@@ -103,6 +134,9 @@
                 <td class="text-center {% if cat.no_cumple_count > 0 %}count-danger{% else %}count-neutral{% endif %}">
                     {{ cat.no_cumple_count }}
                 </td>
+                <td class="text-center text-gray-400">
+                    {{ cat.na_count }}
+                </td>
                 <td style="text-align: right; font-weight: bold;">{{ cat.porcentaje }}%</td>
             </tr>
             {% endfor %}
@@ -110,6 +144,7 @@
                 <td><strong>TOTAL GLOBAL</strong></td>
                 <td style="text-align: center;"><strong>{{ total_cumple }}</strong></td>
                 <td style="text-align: center;"><strong>{{ total_no_cumple }}</strong></td>
+                <td style="text-align: center;"><strong>{{ total_na }}</strong></td>
                 <td style="text-align: right; font-size: 1.1em;"><strong>{{ resultado_global }}%</strong></td>
             </tr>
         </tbody>
@@ -123,8 +158,8 @@
     <table>
         <thead>
             <tr>
-                <th style="width: 75%;">Pregunta</th>
-                <th style="width: 10%; text-align: center;">Estado</th>
+                <th style="width: 70%;">Pregunta</th>
+                <th style="width: 15%; text-align: center;">Estado</th>
                 <th style="width: 15%; text-align: center;">Info</th>
             </tr>
         </thead>
@@ -133,13 +168,13 @@
             <tr>
                 <td>{{ detalle.idPreguntaFK.descripcionPregunta }}</td>
                 <td style="text-align: center;">
-                    {# 💡 CORRECCIÓN LÓGICA: 1=Cumple, 2=No Cumple, 3=No Aplica #}
+                    {# 💡 USO DE ETIQUETAS DE TEXTO (BADGES) EN LUGAR DE EMOJIS #}
                     {% if detalle.verificacion == 1 %}
-                        <span class="icon-check">✅</span>
+                        <span class="badge-cumple">CUMPLE</span>
                     {% elif detalle.verificacion == 2 %}
-                        <span class="icon-cross">❌</span>
+                        <span class="badge-fallo">NO CUMPLE</span>
                     {% elif detalle.verificacion == 3 %}
-                        <span class="na-tag">N/A</span>
+                        <span class="badge-na">N/A</span>
                     {% else %}
                         <span style="color:#ccc;">--</span>
                     {% endif %}
@@ -164,13 +199,12 @@
 
     <div class="anexo-item">
         <div class="anexo-header">
-            {# 💡 CORRECCIÓN LÓGICA EN ANEXO TAMBIÉN #}
             {% if detalle.verificacion == 1 %}
-                <span class="anexo-status-pass">✅ CUMPLE</span>
+                <span class="anexo-status-pass">CUMPLE</span>
             {% elif detalle.verificacion == 2 %}
-                <span class="anexo-status-fail">❌ NO CUMPLE</span>
+                <span class="anexo-status-fail">NO CUMPLE</span>
             {% elif detalle.verificacion == 3 %}
-                <span class="anexo-status-na">⚪ NO APLICA</span>
+                <span class="anexo-status-na">NO APLICA</span>
             {% endif %}
             
             <span style="font-size: 0.85em; color: #666; text-transform: uppercase; letter-spacing: 0.5px; display: block; margin-bottom: 4px;">

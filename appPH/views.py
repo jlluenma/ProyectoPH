@@ -254,7 +254,7 @@ def auditoriaResponder(request, pk):
             'idPreguntaFK',
             'idPreguntaFK__idCategoriaFK'
         ).prefetch_related(
-            'archivos_adjuntos' # Pre-cargar evidencias para mostrar si ya hay foto
+            'archivos_adjuntos' # Pre-cargar evidencias
         ).order_by(
             'idPreguntaFK__idCategoriaFK__orden', 
             'idPreguntaFK__orden'
@@ -264,7 +264,6 @@ def auditoriaResponder(request, pk):
         categorias_agrupadas_dict = {}
         
         for detalle in detalles_de_esta_auditoria:
-            # Validación de integridad de datos
             if not detalle.idPreguntaFK or not detalle.idPreguntaFK.idCategoriaFK:
                 continue
 
@@ -290,7 +289,7 @@ def auditoriaResponder(request, pk):
         messages.error(request, "La auditoría no existe o ya ha sido finalizada.")
         return redirect('panelauditorias') 
 
-    return render(request, 'html/auditoria.html', { # Usamos el template actualizado
+    return render(request, 'html/auditoria_form.html', {
         'auditoria': auditoria,
         'categorias_agrupadas': categorias_lista,
     })
@@ -336,7 +335,7 @@ class AuditoriaAPIView(APIView):
 
 
     def post(self, request, *args, **kwargs):
-        # 1. Obtener Datos de Contexto de forma segura
+        # 1. Obtener Datos de Contexto
         usuario = self.get_usuario_perfil(request.user)
         
         if not usuario:
@@ -357,11 +356,11 @@ class AuditoriaAPIView(APIView):
             print(f"Error obteniendo TipoAuditoria: {e}")
             return Response({"error": "Error interno configurando el tipo de auditoría."}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
         
-        # 3. Preparar Datos para el Serializador
+        # 3. Preparar Datos
         data = request.data.copy()
         data['idTipoFK'] = tipo_auditoria.idTipoPK 
 
-        # 4. Serialización y Guardado
+        # 4. Guardar
         serializer = AuditoriaCreacionSerializer(data=data)
         
         if serializer.is_valid():
@@ -371,9 +370,6 @@ class AuditoriaAPIView(APIView):
                     idTiendaFK=tienda_asignada,
                     idTipoFK=tipo_auditoria
                 )
-                
-                # Opcional: Aquí podrías disparar la creación de DetalleAuditoria si no lo hace una señal
-                
                 return Response({
                     "id": auditoria.idAuditoriaPK, 
                     "mensaje": "Nueva auditoría iniciada."
@@ -394,12 +390,7 @@ class AuditoriaFinalizarAPIView(APIView):
     def post(self, request, pk):
         # 1. Obtener Auditoría
         try:
-            auditoria = get_object_or_404(
-                Auditoria,
-                pk=pk, 
-                # idGerenteFK=request.user.cuenta_usuario, # Opcional: Validar que sea el mismo auditor
-                estado=True
-            )
+            auditoria = get_object_or_404(Auditoria, pk=pk, estado=True)
         except Exception:
             return Response({"error": "Auditoría no encontrada o ya finalizada."}, status=status.HTTP_404_NOT_FOUND)
 
@@ -408,27 +399,23 @@ class AuditoriaFinalizarAPIView(APIView):
                 # 2. Validar Detalles (Integridad de datos)
                 detalles = auditoria.items_auditoria.all()
                 for detalle in detalles:
-                    # Validar reglas de negocio (ej: si es No Cumple, debe tener comentario)
                     detalle.full_clean() 
                 
-                # 3. CÁLCULO DE PUNTAJE (Lógica 3 Opciones)
-                # 1=Cumple, 2=No Cumple, 3=No Aplica
-                
+                # 3. CÁLCULO DE PUNTAJE (Excluyendo N/A)
                 total_cumple = detalles.filter(verificacion=1).count()
                 total_no_cumple = detalles.filter(verificacion=2).count()
+                # total_na = detalles.filter(verificacion=3).count() # No suma al denominador
                 
-                # Universo Evaluable = Cumple + No Cumple (Excluye No Aplica)
                 total_evaluables = total_cumple + total_no_cumple
                 
                 if total_evaluables > 0:
                     puntaje = (total_cumple / total_evaluables) * 100
-                    puntaje = round(puntaje, 2) # Redondear a 2 decimales
+                    puntaje = round(puntaje, 2)
                 else:
-                    # Caso borde: Todo es "No Aplica" -> Asumimos 100% o 0% según regla de negocio.
-                    # Usualmente se considera N/A como neutro, pero si no hay nada que evaluar...
+                    # Si todo es N/A, asumimos 100% (Neutral)
                     puntaje = 100.00 
 
-                # 4. Guardar Resultado y Cerrar
+                # 4. Guardar Resultado
                 auditoria.resultado = puntaje
                 auditoria.estado = False # Cerrar
                 auditoria.save()
@@ -548,7 +535,7 @@ def historialAuditorias(request):
 @login_required
 def generar_reporte_pdf(request, pk):
     try:
-        # Cargamos la auditoría y jerarquía
+        # Cargamos la auditoría y jerarquía completa
         auditoria = get_object_or_404(
             Auditoria.objects.select_related(
                 'idTiendaFK', 
@@ -559,35 +546,33 @@ def generar_reporte_pdf(request, pk):
                 'idGerenteFK__idEmpleadoFK'
             ), 
             pk=pk, 
-            estado=False, 
             resultado__isnull=False
         )
 
-        # 1.1. LÓGICA DE ROLES (Simplificada para el ejemplo)
+        # 1.1. LÓGICA DE ROLES (Auditor, Gerente Tienda, Gerente Área)
         creador_auditoria_usuario = auditoria.idGerenteFK
         empleado_creador = creador_auditoria_usuario.idEmpleadoFK
         
         if empleado_creador:
-            encargado_turno = f"{empleado_creador.nombres} {empleado_creador.apellidosPater} {empleado_creador.apellidosMater}"
+            encargado_turno = f"{empleado_creador.nombres} {empleado_creador.apellidosPater}"
         else:
             encargado_turno = creador_auditoria_usuario.nombreUsuario
         
         gerente_tienda_usuario = auditoria.idTiendaFK.idGerenteFK 
-        
         if gerente_tienda_usuario:
             gerente_area_usuario = gerente_tienda_usuario.idJefeFK 
             if gerente_area_usuario:
                 empleado_gerente_area = gerente_area_usuario.idEmpleadoFK
                 if empleado_gerente_area:
-                    gerente_area_nombre = f"{empleado_gerente_area.nombres} {empleado_gerente_area.apellidosPater} {empleado_gerente_area.apellidosMater}"
+                    gerente_area_nombre = f"{empleado_gerente_area.nombres} {empleado_gerente_area.apellidosPater}"
                 else:
                     gerente_area_nombre = gerente_area_usuario.nombreUsuario
             else:
                 gerente_area_nombre = "NO ASIGNADO"
         else:
-            gerente_area_nombre = "TIENDA SIN GERENTE ASIGNADO"
+            gerente_area_nombre = "SIN GERENTE"
 
-        # 1.2. OBTENER DETALLES
+        # 1.2. OBTENER Y CALCULAR DETALLES
         detalles_de_esta_auditoria = DetalleAuditoria.objects.filter(
             idAuditoriaFK=auditoria
         ).select_related(
@@ -598,10 +583,10 @@ def generar_reporte_pdf(request, pk):
             'idPreguntaFK__idCategoriaFK__orden', 'idPreguntaFK__orden'
         )
 
-        # 1.3. AGRUPAMIENTO
         categorias_agrupadas_dict = {}
         total_cumple = 0
         total_no_cumple = 0
+        total_na = 0
         
         for detalle in detalles_de_esta_auditoria:
             if not detalle.idPreguntaFK or not detalle.idPreguntaFK.idCategoriaFK:
@@ -610,10 +595,13 @@ def generar_reporte_pdf(request, pk):
             categoria_obj = detalle.idPreguntaFK.idCategoriaFK
             categoria_key = categoria_obj.idCategoriaPK
             
-            if detalle.verificacion:
+            # Conteo Global (1=Cumple, 2=Fallo, 3=N/A)
+            if detalle.verificacion == 1:
                 total_cumple += 1
-            else:
+            elif detalle.verificacion == 2:
                 total_no_cumple += 1
+            elif detalle.verificacion == 3:
+                total_na += 1
 
             if categoria_key not in categorias_agrupadas_dict:
                 categorias_agrupadas_dict[categoria_key] = {
@@ -621,24 +609,30 @@ def generar_reporte_pdf(request, pk):
                     'orden': categoria_obj.orden,
                     'cumple_count': 0, 
                     'no_cumple_count': 0,
+                    'na_count': 0,
                     'detalles': []
                 }
             
-            if detalle.verificacion:
+            # Conteo por Categoría
+            if detalle.verificacion == 1:
                 categorias_agrupadas_dict[categoria_key]['cumple_count'] += 1
-            else:
+            elif detalle.verificacion == 2:
                 categorias_agrupadas_dict[categoria_key]['no_cumple_count'] += 1
+            elif detalle.verificacion == 3:
+                categorias_agrupadas_dict[categoria_key]['na_count'] += 1
                 
             categorias_agrupadas_dict[categoria_key]['detalles'].append(detalle)
 
         categorias_lista = sorted(list(categorias_agrupadas_dict.values()), key=lambda x: x['orden'])
 
+        # Calcular porcentajes por categoría (excluyendo N/A)
         for cat in categorias_lista:
-            total_cat = cat['cumple_count'] + cat['no_cumple_count']
-            if total_cat > 0:
-                cat['porcentaje'] = round((cat['cumple_count'] / total_cat) * 100)
+            total_evaluables_cat = cat['cumple_count'] + cat['no_cumple_count']
+            
+            if total_evaluables_cat > 0:
+                cat['porcentaje'] = round((cat['cumple_count'] / total_evaluables_cat) * 100)
             else:
-                cat['porcentaje'] = 0
+                cat['porcentaje'] = 100 # Si todo es N/A, asumimos cumplimiento total
 
         # --- 2. CONTEXTO ---
         context = {
@@ -650,35 +644,35 @@ def generar_reporte_pdf(request, pk):
             'detalles_auditoria': detalles_de_esta_auditoria, 
             'total_cumple': total_cumple,
             'total_no_cumple': total_no_cumple,
+            'total_na': total_na,
             'resultado_global': auditoria.resultado,    
             'request': request, 
-            # Ya no necesitamos media_root para archivos locales
         }
 
         # --- 3. GENERAR PDF ---
         html_content = render_to_string('html/reporte_auditoria.html', context)
-        # WeasyPrint descargará las imágenes de Cloudinary automáticamente gracias a los URLs
+        # build_absolute_uri es clave para que WeasyPrint encuentre las imágenes en Cloudinary
         pdf_bytes = HTML(string=html_content, base_url=request.build_absolute_uri()).write_pdf()
 
-        # --- 4. GUARDAR EN CLOUDINARY (Persistencia) ---
+        # --- 4. GUARDAR EN CLOUDINARY ---
         tienda = auditoria.idTiendaFK
         marca_nombre, codigo_tienda = get_tienda_path_components(tienda)
         
         ahora = datetime.now()
-        # Ruta lógica para Cloudinary (sin os.path.join para evitar slashes de windows)
         sub_path_guardado = f"{marca_nombre}/{codigo_tienda}/reportes/{ahora.year}/{ahora.month:02d}"
         nombre_archivo_base = f"Reporte_Auditoria_{pk}_{ahora.strftime('%Y%m%d_%H%M%S')}.pdf"
         
         ruta_nube = f"{sub_path_guardado}/{nombre_archivo_base}"
         
-        # 💡 GUARDADO DIRECTO A LA NUBE
-        # Usamos default_storage para que Django maneje la subida a Cloudinary
-        # sin necesidad de archivos temporales en disco.
-        default_storage.save(ruta_nube, ContentFile(pdf_bytes))
+        # Sobrescribir si existe (opcional)
+        if default_storage.exists(ruta_nube):
+             default_storage.delete(ruta_nube)
         
-        print(f"✅ Reporte guardado en Cloudinary: {ruta_nube}")
+        # Guardado en nube
+        default_storage.save(ruta_nube, ContentFile(pdf_bytes))
+        print(f"✅ Reporte PDF guardado exitosamente en Cloudinary: {ruta_nube}")
 
-        # --- 5. RESPUESTA ---
+        # --- 5. RESPUESTA AL NAVEGADOR ---
         response = HttpResponse(pdf_bytes, content_type='application/pdf')
         response['Content-Disposition'] = f'attachment; filename="{nombre_archivo_base}"' 
 
