@@ -225,7 +225,6 @@ def lobby(request):
     return render(request, 'html/lobby.html')
 
 @login_required(login_url='signin')
-@login_required(login_url='signin')
 def panelAuditorias(request):
     """
     Panel principal. 
@@ -306,6 +305,9 @@ def auditoriaResponder(request, pk):
 
 @method_decorator(login_required, name='dispatch')
 class AuditoriaAPIView(APIView):
+    """
+    Gestiona la creación y verificación. 
+    """
     permission_classes = [permissions.IsAuthenticated] 
 
     def get_usuario_y_tienda(self, request, tienda_id_param=None):
@@ -355,14 +357,12 @@ class AuditoriaAPIView(APIView):
 
 
     def post(self, request, *args, **kwargs):
-        # 1. Resolver Tienda
         tienda_id = request.data.get('idTiendaFK')
         usuario, tienda_asignada, error = self.get_usuario_y_tienda(request, tienda_id)
         
         if error:
             return Response({"error": error}, status=status.HTTP_400_BAD_REQUEST)
 
-        # 2. Configurar Tipo
         try:
             tipo_auditoria, _ = TipoAuditoria.objects.get_or_create(
                 nombreTipo="Tolerancia Cero",
@@ -371,7 +371,6 @@ class AuditoriaAPIView(APIView):
         except Exception:
             return Response({"error": "Error interno."}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
         
-        # 3. Preparar Datos (Validar con Serializer pero crear Manualmente)
         data = request.data.copy()
         data['idTipoFK'] = tipo_auditoria.idTipoPK 
         data['idTiendaFK'] = tienda_asignada.idTiendaPK 
@@ -387,30 +386,26 @@ class AuditoriaAPIView(APIView):
                     observaciones=data.get('observaciones', '')
                 )
                 
-                # 🛑 FIX DUPLICADOS: Cálculo Diferencial
-                # Consultamos qué preguntas ya existen para esta auditoría (por si un Signal se adelantó)
-                ids_preguntas_existentes = DetalleAuditoria.objects.filter(
-                    idAuditoriaFK=auditoria
-                ).values_list('idPreguntaFK_id', flat=True)
+                # 🛑 FIX: Usamos ignore_conflicts=True para delegar la duplicidad a la BD
+                # Esto es la "Bala de Plata": Si ya existe, NO hace nada y sigue feliz.
+                print("🛠️ Asegurando existencia de preguntas (ignore_conflicts=True)...")
                 
-                # Buscamos las preguntas activas que NO estén ya vinculadas
-                preguntas_faltantes = Pregunta.objects.filter(estado=True).exclude(
-                    idPreguntaPK__in=ids_preguntas_existentes
-                ).distinct()
+                # Obtenemos TODAS las preguntas activas
+                # (No importa si ya existen para esta auditoría, bulk_create las filtrará)
+                preguntas = settings.PREGUNTAS_CACHE if hasattr(settings, 'PREGUNTAS_CACHE') else None
+                if not preguntas:
+                    preguntas = Pregunta.objects.filter(estado=True)
                 
-                # Creamos solo lo que falta
-                if preguntas_faltantes.exists():
-                    print(f"🛠️ Creando {preguntas_faltantes.count()} preguntas faltantes...")
-                    detalles_a_crear = [
-                        DetalleAuditoria(
-                            idAuditoriaFK=auditoria,
-                            idPreguntaFK=p,
-                            verificacion=2 # Default: No Cumple
-                        ) for p in preguntas_faltantes
-                    ]
-                    DetalleAuditoria.objects.bulk_create(detalles_a_crear)
-                else:
-                    print("✅ Todas las preguntas ya existían (Creadas por Signal).")
+                detalles_a_crear = [
+                    DetalleAuditoria(
+                        idAuditoriaFK=auditoria,
+                        idPreguntaFK=p,
+                        verificacion=2 # Default: No Cumple
+                    ) for p in preguntas
+                ]
+                
+                # LA CLAVE DEL ÉXITO: ignore_conflicts=True
+                DetalleAuditoria.objects.bulk_create(detalles_a_crear, ignore_conflicts=True)
 
                 return Response({
                     "id": auditoria.idAuditoriaPK, 
@@ -422,6 +417,7 @@ class AuditoriaAPIView(APIView):
                 return Response({"error": str(e)}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
         
         return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
+
 
 @method_decorator(login_required, name='dispatch')
 class AuditoriaAPIView(APIView):
