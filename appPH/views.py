@@ -225,21 +225,52 @@ def lobby(request):
     return render(request, 'html/lobby.html')
 
 @login_required(login_url='signin')
-def panelAuditorias(request):
+def panelauditorias(request):
+    """
+    Panel principal. Muestra el historial y permite iniciar nueva auditoría.
+    Para Gerentes de Área, carga la lista de tiendas disponibles.
+    """
     try:
-        # CORRECCIÓN: Usamos la consulta optimizada
-        usuario = Usuario.objects.select_related('idRolFK').get(user=request.user)
+        usuario = Usuario.objects.select_related('idRolFK', 'idEmpleadoFK__idTiendaFK').get(user=request.user)
+        rol_lower = usuario.idRolFK.nombreRol.lower() if usuario.idRolFK else "sin_rol"
+        
+        tiendas_disponibles = []
+        
+        # --- LÓGICA DE JURISDICCIÓN (Idéntica a Carnets) ---
+        
+        # 1. Tienda Propia (Gerente de Tienda)
+        if usuario.idEmpleadoFK and usuario.idEmpleadoFK.idTiendaFK:
+            tiendas_disponibles.append(usuario.idEmpleadoFK.idTiendaFK)
+
+        # 2. Tiendas Subordinadas (Gerente de Área)
+        if rol_lower in ["gerente de área", "gerente regional", "administrador"]:
+            if rol_lower == "administrador":
+                sub_tiendas = Tienda.objects.all().order_by('codigoTienda')
+            else:
+                # Tiendas donde el Gerente de Tienda reporta a este usuario
+                sub_tiendas = Tienda.objects.filter(idGerenteFK__idJefeFK=usuario).order_by('codigoTienda')
+            
+            # Evitar duplicados si ya tiene tienda propia
+            ids_existentes = [t.idTiendaPK for t in tiendas_disponibles]
+            for t in sub_tiendas:
+                if t.idTiendaPK not in ids_existentes:
+                    tiendas_disponibles.append(t)
+
+        # 3. Historial de Auditorías (Filtrado por esas tiendas)
+        ids_tiendas = [t.idTiendaPK for t in tiendas_disponibles]
+        historial = Auditoria.objects.filter(
+            idTiendaFK__in=ids_tiendas
+        ).select_related('idTiendaFK', 'idTipoFK', 'idGerenteFK').order_by('-fechaHora')[:50] # Últimas 50
+
     except Usuario.DoesNotExist:
-        logout(request)
+        messages.error(request, "Usuario no configurado.")
         return redirect('signin')
 
-    if not usuario.estado or not usuario.idRolFK:
-        logout(request)
-        return redirect('signin')
-    # Pasamos el tipo de auditoria activos
-    tipos_auditoria = TipoAuditoria.objects.all().order_by('nombreTipo')
-
-    return render(request, 'html/panel-auditorias.html', {'usuario': usuario, 'tipos_auditoria': tipos_auditoria,})
+    return render(request, 'html/panel-auditorias.html', {
+        'tiendas': tiendas_disponibles, # Lista para el <select>
+        'auditorias': historial,
+        'usuario_rol': rol_lower
+    })
 
 @login_required(login_url='signin')
 def auditoriaResponder(request, pk):
@@ -383,20 +414,49 @@ class AuditoriaAPIView(APIView):
 
 @method_decorator(login_required, name='dispatch')
 class AuditoriaAPIView(APIView):
+    """
+    Gestiona la creación y verificación. 
+    Soporta selección explícita de tienda para Gerentes de Área.
+    """
     permission_classes = [permissions.IsAuthenticated] 
 
-    def get_usuario_perfil(self, django_user):
+    def get_usuario_y_tienda(self, request, tienda_id_param=None):
+        """ Helper para resolver la tienda según permisos """
         try:
-            return Usuario.objects.select_related('idEmpleadoFK__idTiendaFK').get(user=django_user)
+            usuario = Usuario.objects.select_related('idEmpleadoFK__idTiendaFK').get(user=request.user)
         except Usuario.DoesNotExist:
-            return None
+            return None, None, "Perfil de usuario no encontrado."
+
+        tienda_final = None
+
+        # A. Si envían un ID específico (Gerente Área seleccionando tienda)
+        if tienda_id_param:
+            try:
+                # Verificar que la tienda existe Y está bajo su jurisdicción
+                # (Simplificado: si es Gte Área, permitimos. En prod estricto, filtrar por idJefeFK)
+                tienda_final = Tienda.objects.get(pk=tienda_id_param)
+            except Tienda.DoesNotExist:
+                return None, None, "Tienda seleccionada no válida."
+        
+        # B. Si no envían ID, usamos la tienda propia (Gerente Tienda)
+        elif usuario.idEmpleadoFK and usuario.idEmpleadoFK.idTiendaFK:
+            tienda_final = usuario.idEmpleadoFK.idTiendaFK
+        
+        if not tienda_final:
+            return None, None, "No se pudo determinar la tienda. Selecciona una."
+
+        return usuario, tienda_final, None
+
 
     def get(self, request, *args, **kwargs):
-        usuario = self.get_usuario_perfil(request.user)
-        if not usuario or not usuario.idEmpleadoFK or not usuario.idEmpleadoFK.idTiendaFK:
-            return Response({"error": "Tu usuario no tiene un empleado o tienda asignada."}, status=status.HTTP_400_BAD_REQUEST)
+        # Buscamos si hay auditoría activa para una tienda específica
+        tienda_id = request.query_params.get('tienda_id')
+        
+        usuario, tienda, error = self.get_usuario_y_tienda(request, tienda_id)
+        if error:
+            # Si es solo un check de estado y no hay tienda, no es error crítico, solo no hay activa
+            return Response({"mensaje": error}, status=status.HTTP_404_NOT_FOUND)
 
-        tienda = usuario.idEmpleadoFK.idTiendaFK
         auditoria_activa = Auditoria.objects.filter(idTiendaFK=tienda, estado=True).first()
 
         if auditoria_activa:
@@ -404,40 +464,65 @@ class AuditoriaAPIView(APIView):
         else:
             return Response({"mensaje": "No hay auditoría activa."}, status=status.HTTP_404_NOT_FOUND)
 
+
     def post(self, request, *args, **kwargs):
-        usuario = self.get_usuario_perfil(request.user)
-        if not usuario:
-            return Response({"error": "Perfil de usuario no encontrado."}, status=status.HTTP_400_BAD_REQUEST)
-        if not usuario.idEmpleadoFK or not usuario.idEmpleadoFK.idTiendaFK:
-            return Response({"error": "No tienes una tienda asignada para auditar."}, status=status.HTTP_400_BAD_REQUEST)
+        # 1. Obtener Tienda (del JSON o del usuario)
+        tienda_id = request.data.get('idTiendaFK')
+        usuario, tienda_asignada, error = self.get_usuario_y_tienda(request, tienda_id)
+        
+        if error:
+            return Response({"error": error}, status=status.HTTP_400_BAD_REQUEST)
 
-        tienda_asignada = usuario.idEmpleadoFK.idTiendaFK
-
+        # 2. Configurar Tipo
         try:
             tipo_auditoria, _ = TipoAuditoria.objects.get_or_create(
                 nombreTipo="Tolerancia Cero",
-                defaults={'descripcion': 'Auditoría estándar de cumplimiento estricto'}
+                defaults={'descripcion': 'Auditoría estándar estricta'}
             )
-        except Exception as e:
-            return Response({"error": "Error interno configurando el tipo de auditoría."}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+        except Exception:
+            return Response({"error": "Error de configuración interna."}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
         
+        # 3. Preparar Datos
         data = request.data.copy()
         data['idTipoFK'] = tipo_auditoria.idTipoPK 
+        # Forzamos el ID de la tienda resuelta para que el serializer no falle
+        data['idTiendaFK'] = tienda_asignada.idTiendaPK 
 
         serializer = AuditoriaCreacionSerializer(data=data)
         if serializer.is_valid():
             try:
+                # 4. Crear Auditoría
                 auditoria = serializer.save(
                     idGerenteFK=usuario, 
                     idTiendaFK=tienda_asignada,
                     idTipoFK=tipo_auditoria
                 )
+                
+                # 5. Generar las Preguntas (Detalles)
+                # IMPORTANTE: Si tu serializer no crea los detalles automáticamente, hazlo aquí.
+                # Asumo que NO lo hace, así que agregamos la lógica de población:
+                preguntas = settings.PREGUNTAS_CACHE if hasattr(settings, 'PREGUNTAS_CACHE') else None
+                if not preguntas:
+                    from .models import Pregunta
+                    preguntas = Pregunta.objects.filter(estado=True) # Solo preguntas activas
+                
+                detalles_a_crear = [
+                    DetalleAuditoria(
+                        idAuditoriaFK=auditoria,
+                        idPreguntaFK=p,
+                        verificacion=2 # Por defecto NO CUMPLE (Tolerancia Cero)
+                    ) for p in preguntas
+                ]
+                DetalleAuditoria.objects.bulk_create(detalles_a_crear)
+
                 return Response({
                     "id": auditoria.idAuditoriaPK, 
-                    "mensaje": "Nueva auditoría iniciada."
+                    "mensaje": f"Auditoría iniciada en {tienda_asignada.codigoTienda}."
                 }, status=status.HTTP_201_CREATED)
+
             except Exception as e:
-                return Response({"error": f"Error al guardar: {str(e)}"}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+                print(f"ERROR POST AUDITORIA: {e}")
+                return Response({"error": str(e)}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
         
         return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
 

@@ -16,13 +16,14 @@
 
     <div class="mb-10">
         <h1 class="text-3xl font-extrabold text-gray-900">Panel de Control</h1>
-        <p class="text-gray-500 mt-2">Bienvenido, {{ usuario.nombreUsuario }}. Gestiona tus auditorías desde aquí.</p>
+        <p class="text-gray-500 mt-2">Bienvenido, {{ user.username|title }}. Gestiona tus auditorías desde aquí.</p>
     </div>
 
     <div id="status-mensaje" class="fixed bottom-4 right-4 z-50 bg-gray-800 text-white px-6 py-3 rounded-lg shadow-lg text-sm font-medium hidden transition-opacity duration-300"></div>
 
     <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
 
+        <!-- COLUMNA PRINCIPAL: FORMULARIO DE INICIO -->
         <div class="lg:col-span-2">
             <div class="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden">
                 
@@ -37,13 +38,31 @@
 
                 <div class="p-6 space-y-6">
                     
+                    <!-- SELECTOR DE TIENDA (CRÍTICO PARA GERENTE DE ÁREA) -->
+                    <div>
+                        <label for="selectTienda" class="block mb-2 text-sm font-semibold text-gray-700">Tienda a Auditar</label>
+                        <div class="relative">
+                            <select id="selectTienda" class="block w-full p-3 bg-gray-50 border border-gray-300 text-gray-900 text-sm rounded-lg focus:ring-pizza-red focus:border-pizza-red cursor-pointer appearance-none">
+                                {% for tienda in tiendas %}
+                                    <option value="{{ tienda.idTiendaPK }}">{{ tienda.codigoTienda }} - {{ tienda.distrito }}</option>
+                                {% empty %}
+                                    <option value="" disabled selected>No tienes tiendas asignadas</option>
+                                {% endfor %}
+                            </select>
+                            <div class="pointer-events-none absolute inset-y-0 right-0 flex items-center px-3 text-gray-700">
+                                <svg class="fill-current h-4 w-4" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20"><path d="M9.293 12.95l.707.707L15.657 8l-1.414-1.414L10 10.828 5.757 6.586 4.343 8z"/></svg>
+                            </div>
+                        </div>
+                        <p class="text-xs text-gray-500 mt-1 ml-1">Selecciona la tienda donde realizarás la evaluación.</p>
+                    </div>
+
+                    <!-- TIPO DE AUDITORÍA -->
                     <div>
                         <label for="tipoAuditoria" class="block mb-2 text-sm font-semibold text-gray-700">Tipo de Auditoría</label>
                         <div class="relative">
                             <select id="tipoAuditoria" class="block w-full p-3 bg-gray-50 border border-gray-300 text-gray-900 text-sm rounded-lg focus:ring-pizza-red focus:border-pizza-red cursor-pointer appearance-none">
-                                {% for tipo in tipos_auditoria %}
-                                    <option value="{{ tipo.idTipoPK }}">{{ tipo.nombreTipo }}</option>
-                                {% endfor %}
+                                <option value="1" selected>Tolerancia Cero</option>
+                                <!-- Aquí se pueden iterar más tipos si el backend los envía -->
                             </select>
                             <div class="pointer-events-none absolute inset-y-0 right-0 flex items-center px-3 text-gray-700">
                                 <svg class="fill-current h-4 w-4" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20"><path d="M9.293 12.95l.707.707L15.657 8l-1.414-1.414L10 10.828 5.757 6.586 4.343 8z"/></svg>
@@ -51,6 +70,7 @@
                         </div>
                     </div>
 
+                    <!-- OBSERVACIONES -->
                     <div>
                         <label for="observaciones" class="block mb-2 text-sm font-semibold text-gray-700">Observaciones Iniciales (Opcional)</label>
                         <textarea id="observaciones" rows="3" 
@@ -69,6 +89,7 @@
             </div>
         </div>
 
+        <!-- COLUMNA LATERAL: ACCESOS RÁPIDOS -->
         <div class="lg:col-span-1">
             
             <div class="bg-white rounded-xl shadow-sm border border-gray-200 p-6 mb-6">
@@ -83,24 +104,35 @@
                         <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                           <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
                         </svg>
-                        Ver Historial
+                        Ver Historial Completo
                     </button>
                 </a>
             </div>
 
-            <div class="bg-blue-50 rounded-xl border border-blue-100 p-6">
-                <div class="flex items-start gap-3">
-                    <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6 text-blue-600 mt-0.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
-                    </svg>
-                    <div>
-                        <h4 class="font-bold text-blue-900 text-sm">Recuerda</h4>
-                        <p class="text-blue-700 text-xs mt-1 leading-relaxed">
-                            Asegúrate de tener conexión a internet estable antes de cargar evidencias fotográficas pesadas.
-                        </p>
-                    </div>
+            <!-- Mini Historial (Opcional, si se envía 'auditorias' en el contexto) -->
+            {% if auditorias %}
+            <div class="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden">
+                <div class="bg-gray-50 px-4 py-3 border-b border-gray-200">
+                    <h3 class="text-xs font-bold text-gray-500 uppercase">Últimas Actividades</h3>
                 </div>
+                <ul class="divide-y divide-gray-200">
+                    {% for aud in auditorias|slice:":5" %}
+                    <li class="p-4 hover:bg-gray-50 transition">
+                        <div class="flex justify-between items-center">
+                            <div>
+                                <p class="text-sm font-bold text-gray-800">{{ aud.idTiendaFK.codigoTienda }}</p>
+                                <p class="text-xs text-gray-500">{{ aud.fechaHora|date:"d/m/Y" }}</p>
+                            </div>
+                            <span class="text-xs font-bold px-2 py-1 rounded-full 
+                                {% if aud.estado %}bg-blue-100 text-blue-800{% else %}bg-green-100 text-green-800{% endif %}">
+                                {% if aud.estado %}En curso{% else %}{{ aud.resultado }}%{% endif %}
+                            </span>
+                        </div>
+                    </li>
+                    {% endfor %}
+                </ul>
             </div>
+            {% endif %}
 
         </div>
     </div>
@@ -137,25 +169,41 @@
             }
             const csrftoken = getCookie('csrftoken');
 
-            // INICIAR AUDITORÍA
+            // --- INICIAR AUDITORÍA (AJAX) ---
             $('#iniciarAuditoriaBtn').click(function() {
+                const btn = $(this);
                 const tipoId = $('#tipoAuditoria').val();
                 const observaciones = $('#observaciones').val();
+                const tiendaId = $('#selectTienda').val(); // Captura de la tienda seleccionada
                 
+                // Validación básica
+                if(!tiendaId) {
+                    showToast('Por favor selecciona una tienda para auditar.', 'error');
+                    $('#selectTienda').focus();
+                    return;
+                }
+
                 if(!tipoId) {
                     showToast('Por favor selecciona un tipo de auditoría.', 'error');
                     return;
                 }
 
+                // Payload limpio
                 const data = {
+                    idTiendaFK: tiendaId,
                     idTipoFK: tipoId,
                     observaciones: observaciones,
                 };
 
                 showToast('Iniciando auditoría...', 'info');
                 
-                // Deshabilitar botón para evitar doble click
-                $(this).prop('disabled', true).addClass('opacity-50 cursor-not-allowed');
+                // Bloquear botón
+                btn.prop('disabled', true).addClass('opacity-50 cursor-not-allowed').html(`
+                    <svg class="animate-spin -ml-1 mr-3 h-5 w-5 text-white inline" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                        <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                        <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                    </svg> Creando...
+                `);
 
                 $.ajax({
                     url: "{% url 'auditoria-list-create' %}",
@@ -166,15 +214,21 @@
                     success: function(response) {
                         showToast('Auditoría creada. Redirigiendo...', 'success');
                         const auditoriaId = response.id;
-                        // Redirección
+                        
+                        // Pequeño delay para UX
                         setTimeout(() => {
                             window.location.href = "{% url 'auditoria_responder' pk=0 %}".replace('/0/', '/' + auditoriaId + '/');
-                        }, 1000);
+                        }, 800);
                     },
                     error: function(xhr) {
-                        $('#iniciarAuditoriaBtn').prop('disabled', false).removeClass('opacity-50 cursor-not-allowed');
+                        btn.prop('disabled', false).removeClass('opacity-50 cursor-not-allowed').text('Comenzar Evaluación');
+                        
                         let errorMsg = 'Error al iniciar.';
-                        if (xhr.responseJSON) errorMsg += ': ' + JSON.stringify(xhr.responseJSON);
+                        if (xhr.responseJSON) {
+                            if(xhr.responseJSON.error) errorMsg = xhr.responseJSON.error;
+                            else if(xhr.responseJSON.mensaje) errorMsg = xhr.responseJSON.mensaje;
+                            else errorMsg += ': ' + JSON.stringify(xhr.responseJSON);
+                        }
                         showToast(errorMsg, 'error');
                     }
                 });
