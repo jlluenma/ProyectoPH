@@ -382,30 +382,41 @@ class AuditoriaAPIView(APIView):
         return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
 
 @method_decorator(login_required, name='dispatch')
-class AuditoriaFinalizarAPIView(APIView):    
+class AuditoriaFinalizarAPIView(APIView):
+    """
+    Finaliza la auditoría, valida integridad y calcula el puntaje (excluyendo No Aplica).
+    """
+    
     def post(self, request, pk):
         try:
-            # Recuperamos la auditoría asegurando que sea la correcta
+            # Recuperamos la auditoría
             auditoria = get_object_or_404(Auditoria, pk=pk, estado=True)
         except Exception:
             return Response({"error": "Auditoría no encontrada o ya finalizada."}, status=status.HTTP_404_NOT_FOUND)
 
         try:
             with transaction.atomic():
-                # Forzamos una consulta fresca a la BD para tener los datos más recientes
-                detalles = DetalleAuditoria.objects.filter(idAuditoriaFK=auditoria).select_related('idPreguntaFK')
+                # Forzamos una consulta fresca a la BD con prefetch de evidencias
+                detalles = DetalleAuditoria.objects.filter(idAuditoriaFK=auditoria).select_related('idPreguntaFK').prefetch_related('archivos_adjuntos')
                 
-                # 1. Validación de Integridad
+                # 1. Validación de Integridad y Reglas de Negocio
                 for detalle in detalles:
+                    # A. Validación básica del modelo (comentarios vacíos, etc)
                     try:
                         detalle.full_clean()
                     except ValidationError as e:
                         error_msg = list(e.message_dict.values())[0][0] if hasattr(e, 'message_dict') else str(e)
                         nombre_pregunta = detalle.idPreguntaFK.descripcionPregunta if detalle.idPreguntaFK else f"Item {detalle.pk}"
                         raise ValidationError({"error": f"Error en '{nombre_pregunta}': {error_msg}"})
+
+                    # B. REGLA: Evidencia Obligatoria (Ignorar si es N/A)
+                    # 💡 Si la pregunta pide evidencia Y la respuesta NO es "No Aplica" (3)
+                    if detalle.idPreguntaFK.requiereEvidencia and detalle.verificacion != 3:
+                        if not detalle.archivos_adjuntos.exists():
+                             nombre_pregunta = detalle.idPreguntaFK.descripcionPregunta
+                             raise ValidationError({"error": f"La pregunta '{nombre_pregunta}' requiere foto obligatoria."})
                 
                 # 2. CÁLCULO DE PUNTAJE
-                # Recalculamos los totales basándonos en los datos frescos
                 total_cumple = detalles.filter(verificacion=1).count()
                 total_no_cumple = detalles.filter(verificacion=2).count()
                 total_na = detalles.filter(verificacion=3).count()
@@ -418,7 +429,6 @@ class AuditoriaFinalizarAPIView(APIView):
                     puntaje = (total_cumple / total_evaluables) * 100
                     puntaje = round(puntaje, 2)
                 else:
-                    # Si todo es N/A, asignamos 100%
                     puntaje = 100.00 
 
                 # 3. Guardar Resultado y Cerrar
@@ -426,7 +436,7 @@ class AuditoriaFinalizarAPIView(APIView):
                 auditoria.estado = False 
                 auditoria.save()
             
-            # Devolvemos el detalle del conteo en la respuesta para depuración visual en frontend
+            # Devolvemos el detalle
             mensaje_detalle = f"Finalizada. Score: {puntaje}% (✅{total_cumple}, ❌{total_no_cumple}, ⚪{total_na})"
             
             return Response({
