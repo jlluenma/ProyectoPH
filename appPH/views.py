@@ -11,6 +11,8 @@ from django.contrib import messages
 from django.utils import timezone
 from django.db.models import Q, Prefetch
 from django.conf import settings
+
+from ProyectoPH.appPH.models.Pregunta import Pregunta
 from .models import Usuario, Auditoria, DetalleAuditoria, Evidencia, TipoAuditoria, Tienda, Carnet, Empleado
 from .forms import RegistroUsuarioForm
 from datetime import datetime, date, timedelta
@@ -306,9 +308,6 @@ def auditoriaResponder(request, pk):
 
 @method_decorator(login_required, name='dispatch')
 class AuditoriaAPIView(APIView):
-    """
-    Gestiona la creación y verificación. 
-    """
     permission_classes = [permissions.IsAuthenticated] 
 
     def get_usuario_y_tienda(self, request, tienda_id_param=None):
@@ -382,10 +381,7 @@ class AuditoriaAPIView(APIView):
         serializer = AuditoriaCreacionSerializer(data=data)
         if serializer.is_valid():
             try:
-                # 🛑 FIX MAESTRO: CREACIÓN MANUAL PARA EVITAR DUPLICADOS
-                # En lugar de serializer.save(), creamos el objeto directamente.
-                # Esto nos da control total y evita que métodos ocultos del serializer dupliquen datos.
-                
+                # 4. Crear Auditoría
                 auditoria = Auditoria.objects.create(
                     idGerenteFK=usuario,
                     idTiendaFK=tienda_asignada,
@@ -393,25 +389,30 @@ class AuditoriaAPIView(APIView):
                     observaciones=data.get('observaciones', '')
                 )
                 
-                # 4. Crear Detalles (Solo si no existen)
-                # Verificamos si la creación de auditoria disparó una señal que ya creó las preguntas
-                if not DetalleAuditoria.objects.filter(idAuditoriaFK=auditoria).exists():
-                    print("🛠️ Creando preguntas manualmente...")
-                    preguntas = settings.PREGUNTAS_CACHE if hasattr(settings, 'PREGUNTAS_CACHE') else None
-                    if not preguntas:
-                        from .models import Pregunta
-                        preguntas = Pregunta.objects.filter(estado=True)
-                    
+                # 🛑 FIX DUPLICADOS: Cálculo Diferencial
+                # Consultamos qué preguntas ya existen para esta auditoría (por si un Signal se adelantó)
+                ids_preguntas_existentes = DetalleAuditoria.objects.filter(
+                    idAuditoriaFK=auditoria
+                ).values_list('idPreguntaFK_id', flat=True)
+                
+                # Buscamos las preguntas activas que NO estén ya vinculadas
+                preguntas_faltantes = Pregunta.objects.filter(estado=True).exclude(
+                    idPreguntaPK__in=ids_preguntas_existentes
+                ).distinct()
+                
+                # Creamos solo lo que falta
+                if preguntas_faltantes.exists():
+                    print(f"🛠️ Creando {preguntas_faltantes.count()} preguntas faltantes...")
                     detalles_a_crear = [
                         DetalleAuditoria(
                             idAuditoriaFK=auditoria,
                             idPreguntaFK=p,
                             verificacion=2 # Default: No Cumple
-                        ) for p in preguntas
+                        ) for p in preguntas_faltantes
                     ]
                     DetalleAuditoria.objects.bulk_create(detalles_a_crear)
                 else:
-                    print("⚠️ Las preguntas ya fueron creadas automáticamente (Señal o Modelo).")
+                    print("✅ Todas las preguntas ya existían (Creadas por Signal).")
 
                 return Response({
                     "id": auditoria.idAuditoriaPK, 
