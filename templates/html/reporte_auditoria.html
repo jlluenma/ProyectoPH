@@ -32,59 +32,35 @@
         h2 { font-size: 14pt; margin-top: 30px; margin-bottom: 15px; color: #111; border-bottom: 1px solid #eee; padding-bottom: 5px; }
         .category-title { background-color: #fff; color: #D7000F; font-size: 11pt; font-weight: bold; padding: 10px 0 5px 0; border-bottom: 1px solid #D7000F; margin-top: 15px; margin-bottom: 10px; text-transform: uppercase; }
 
-        /* --- ETIQUETAS DE ESTADO (Reemplazo de Emojis) --- */
-        .badge-cumple {
-            color: #1b5e20;
-            background-color: #e8f5e9;
-            padding: 4px 8px;
-            border-radius: 4px;
-            font-size: 0.85em;
-            font-weight: 700;
-            border: 1px solid #c8e6c9;
-            text-transform: uppercase;
-        }
-        
-        .badge-fallo {
-            color: #b71c1c;
-            background-color: #ffebee;
-            padding: 4px 8px;
-            border-radius: 4px;
-            font-size: 0.85em;
-            font-weight: 700;
-            border: 1px solid #ffcdd2;
-            text-transform: uppercase;
-        }
-
-        .badge-na {
-            color: #616161;
-            background-color: #f5f5f5;
-            padding: 4px 8px;
-            border-radius: 4px;
-            font-size: 0.85em;
-            font-weight: 700;
-            border: 1px solid #e0e0e0;
-            text-transform: uppercase;
-        }
+        /* --- ETIQUETAS DE ESTADO --- */
+        .badge-cumple { color: #1b5e20; background-color: #e8f5e9; padding: 4px 8px; border-radius: 4px; font-size: 0.85em; font-weight: 700; border: 1px solid #c8e6c9; text-transform: uppercase; }
+        .badge-fallo { color: #b71c1c; background-color: #ffebee; padding: 4px 8px; border-radius: 4px; font-size: 0.85em; font-weight: 700; border: 1px solid #ffcdd2; text-transform: uppercase; }
+        .badge-na { color: #616161; background-color: #f5f5f5; padding: 4px 8px; border-radius: 4px; font-size: 0.85em; font-weight: 700; border: 1px solid #e0e0e0; text-transform: uppercase; }
 
         .indicator { display: inline-block; font-size: 7pt; padding: 3px 6px; border-radius: 4px; background-color: #f3f4f6; color: #666; margin-right: 4px; font-weight: 600; border: 1px solid #e5e7eb; }
 
         /* --- ANEXO --- */
-        .anexo-item { margin-bottom: 30px; page-break-inside: avoid; }
-        .anexo-header { background-color: #f9fafb; padding: 12px; border-left: 4px solid #333; margin-bottom: 12px; display: flow-root; }
+        .anexo-item { margin-bottom: 30px; page-break-inside: avoid; border-left: 4px solid #ddd; padding-left: 15px; }
+        /* Bordes de color según estado */
+        .item-cumple { border-left-color: #2E7D32; }
+        .item-fallo { border-left-color: #D32F2F; }
+        .item-na { border-left-color: #999; }
+
+        .anexo-header { margin-bottom: 8px; display: flow-root; }
         
         .anexo-status-pass { color: #2E7D32; font-weight: bold; float: right; font-size: 0.9em; }
         .anexo-status-fail { color: #D32F2F; font-weight: bold; float: right; font-size: 0.9em; }
         .anexo-status-na { color: #666; font-weight: bold; float: right; font-size: 0.9em; }
 
-        .obs-box { background: #fff; padding: 5px 0; margin-bottom: 15px; color: #555; }
+        .obs-box { background: #fff; padding: 5px 0; margin-bottom: 10px; color: #333; font-style: italic; }
 
         /* Grid de Imágenes */
-        .image-grid { display: flex; flex-wrap: wrap; gap: 15px; }
-        .image-container { width: 48%; border: 1px solid #e5e7eb; padding: 5px; border-radius: 4px; text-align: center; box-sizing: border-box; }
+        .image-grid { display: flex; flex-wrap: wrap; gap: 15px; margin-top: 10px; }
+        .image-container { width: 45%; border: 1px solid #e5e7eb; padding: 5px; border-radius: 4px; text-align: center; box-sizing: border-box; }
         
         .evidence-img { 
             max-width: 100%; 
-            max-height: 220px; 
+            max-height: 200px; 
             object-fit: contain; 
             display: block; 
             margin: 0 auto; 
@@ -168,7 +144,6 @@
             <tr>
                 <td>{{ detalle.idPreguntaFK.descripcionPregunta }}</td>
                 <td style="text-align: center;">
-                    {# 💡 USO DE ETIQUETAS DE TEXTO (BADGES) EN LUGAR DE EMOJIS #}
                     {% if detalle.verificacion == 1 %}
                         <span class="badge-cumple">CUMPLE</span>
                     {% elif detalle.verificacion == 2 %}
@@ -195,9 +170,10 @@
     {% if detalles_auditoria %}
     {% for detalle in detalles_auditoria %}
 
-    {% if detalle.detalle or detalle.archivos_adjuntos.all %}
+    {# 🛑 LÓGICA CORREGIDA: Mostrar si es "No Cumple" (2), "N/A" (3), tiene comentario o tiene foto #}
+    {% if detalle.verificacion == 2 or detalle.verificacion == 3 or detalle.detalle or detalle.archivos_adjuntos.all %}
 
-    <div class="anexo-item">
+    <div class="anexo-item {% if detalle.verificacion == 1 %}item-cumple{% elif detalle.verificacion == 2 %}item-fallo{% else %}item-na{% endif %}">
         <div class="anexo-header">
             {% if detalle.verificacion == 1 %}
                 <span class="anexo-status-pass">CUMPLE</span>
@@ -217,7 +193,9 @@
         </div>
 
         {% if detalle.detalle %}
-        <div class="obs-box"><strong>Observación:</strong> {{ detalle.detalle }}</div>
+        <div class="obs-box">
+            <strong>Observación:</strong> {{ detalle.detalle }}
+        </div>
         {% endif %}
 
         {% if detalle.archivos_adjuntos.all %}
