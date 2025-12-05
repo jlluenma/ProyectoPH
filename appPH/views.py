@@ -225,7 +225,7 @@ def lobby(request):
     return render(request, 'html/lobby.html')
 
 @login_required(login_url='signin')
-def panelauditorias(request):
+def panelAuditorias(request):
     """
     Panel principal. Muestra el historial y permite iniciar nueva auditoría.
     Para Gerentes de Área, carga la lista de tiendas disponibles.
