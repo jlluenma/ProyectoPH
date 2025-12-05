@@ -313,11 +313,6 @@ class AuditoriaAPIView(APIView):
     permission_classes = [permissions.IsAuthenticated] 
 
     def get_usuario_y_tienda(self, request, tienda_id_param=None):
-        """ 
-        Helper inteligente:
-        - Si es Gerente de Área: Permite elegir tienda_id_param.
-        - Si es Gerente de Tienda/Asistente: IGNORA tienda_id_param y usa la asignada.
-        """
         try:
             usuario = Usuario.objects.select_related('idEmpleadoFK__idTiendaFK', 'idRolFK').get(user=request.user)
         except Usuario.DoesNotExist:
@@ -328,25 +323,18 @@ class AuditoriaAPIView(APIView):
         
         tienda_final = None
 
-        # CASO A: Usuario Multitienda (Área/Regional/Admin)
         if rol_lower in roles_multi_tienda:
             if tienda_id_param:
-                # Validamos que la tienda exista
                 try:
                     tienda_final = Tienda.objects.get(pk=tienda_id_param)
-                    # AQUÍ: Podrías añadir validación extra para ver si es subordinada real
                 except Tienda.DoesNotExist:
                     return None, None, "Tienda seleccionada no válida."
             else:
-                # Si no seleccionó nada, pero tiene tienda propia asignada, usamos esa (fallback)
                 if usuario.idEmpleadoFK and usuario.idEmpleadoFK.idTiendaFK:
                     tienda_final = usuario.idEmpleadoFK.idTiendaFK
                 else:
                     return None, None, "Como Gerente de Área, debes seleccionar una tienda obligatoriamente."
-
-        # CASO B: Usuario Tienda Única (Gerente Tienda/Asistente)
         else:
-            # BLINDAJE: Ignoramos cualquier ID que mande el frontend y usamos la asignada
             if usuario.idEmpleadoFK and usuario.idEmpleadoFK.idTiendaFK:
                 tienda_final = usuario.idEmpleadoFK.idTiendaFK
             else:
@@ -360,7 +348,6 @@ class AuditoriaAPIView(APIView):
         usuario, tienda, error = self.get_usuario_y_tienda(request, tienda_id)
         
         if error:
-            # Si solo estamos consultando estado, devolvemos 404 limpio
             return Response({"mensaje": error}, status=status.HTTP_404_NOT_FOUND)
 
         auditoria_activa = Auditoria.objects.filter(idTiendaFK=tienda, estado=True).first()
@@ -372,7 +359,7 @@ class AuditoriaAPIView(APIView):
 
 
     def post(self, request, *args, **kwargs):
-        # 1. Resolver Tienda (Con lógica de permisos aplicada)
+        # 1. Resolver Tienda
         tienda_id = request.data.get('idTiendaFK')
         usuario, tienda_asignada, error = self.get_usuario_y_tienda(request, tienda_id)
         
@@ -391,32 +378,20 @@ class AuditoriaAPIView(APIView):
         # 3. Preparar Datos
         data = request.data.copy()
         data['idTipoFK'] = tipo_auditoria.idTipoPK 
-        # Forzamos la tienda correcta (esto evita que un asistente audite otra tienda)
         data['idTiendaFK'] = tienda_asignada.idTiendaPK 
 
         serializer = AuditoriaCreacionSerializer(data=data)
         if serializer.is_valid():
             try:
+                # 4. Crear Auditoría
+                # 🛑 FIX: SOLO LLAMAMOS A SAVE. EL SERIALIZER YA CREA LOS DETALLES INTERNAMENTE.
                 auditoria = serializer.save(
                     idGerenteFK=usuario, 
                     idTiendaFK=tienda_asignada,
                     idTipoFK=tipo_auditoria
                 )
                 
-                # Crear Detalles
-                preguntas = settings.PREGUNTAS_CACHE if hasattr(settings, 'PREGUNTAS_CACHE') else None
-                if not preguntas:
-                    from .models import Pregunta
-                    preguntas = Pregunta.objects.filter(estado=True)
-                
-                detalles_a_crear = [
-                    DetalleAuditoria(
-                        idAuditoriaFK=auditoria,
-                        idPreguntaFK=p,
-                        verificacion=2 # Default: No Cumple
-                    ) for p in preguntas
-                ]
-                DetalleAuditoria.objects.bulk_create(detalles_a_crear)
+                # SE ELIMINÓ EL BLOQUE "DetalleAuditoria.objects.bulk_create" PARA EVITAR DUPLICIDAD
 
                 return Response({
                     "id": auditoria.idAuditoriaPK, 
@@ -424,6 +399,7 @@ class AuditoriaAPIView(APIView):
                 }, status=status.HTTP_201_CREATED)
 
             except Exception as e:
+                print(f"ERROR POST AUDITORIA: {e}")
                 return Response({"error": str(e)}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
         
         return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
