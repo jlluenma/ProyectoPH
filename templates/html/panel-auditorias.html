@@ -38,22 +38,55 @@
 
                 <div class="p-6 space-y-6">
                     
-                    <!-- SELECTOR DE TIENDA (CRÍTICO PARA GERENTE DE ÁREA) -->
+                    <!-- SELECTOR DE TIENDA (INTELIGENTE) -->
                     <div>
-                        <label for="selectTienda" class="block mb-2 text-sm font-semibold text-gray-700">Tienda a Auditar</label>
+                        <label for="selectTienda" class="block mb-2 text-sm font-semibold text-gray-700">
+                            {% if permitir_seleccion %}
+                                Seleccionar Tienda a Auditar
+                            {% else %}
+                                Tienda Asignada
+                            {% endif %}
+                        </label>
                         <div class="relative">
-                            <select id="selectTienda" class="block w-full p-3 bg-gray-50 border border-gray-300 text-gray-900 text-sm rounded-lg focus:ring-pizza-red focus:border-pizza-red cursor-pointer appearance-none">
+                            <!-- 
+                                🛑 LÓGICA DE BLOQUEO UI:
+                                Si 'permitir_seleccion' es False (Gerente Tienda), añadimos 'disabled' 
+                                y clases de estilo grisáceo/cursor-not-allowed.
+                            -->
+                            <select id="selectTienda" 
+                                    class="block w-full p-3 border text-gray-900 text-sm rounded-lg focus:ring-pizza-red focus:border-pizza-red appearance-none
+                                    {% if permitir_seleccion %}
+                                        bg-gray-50 border-gray-300 cursor-pointer
+                                    {% else %}
+                                        bg-gray-200 border-gray-300 cursor-not-allowed text-gray-500 font-medium
+                                    {% endif %}"
+                                    {% if not permitir_seleccion %}disabled{% endif %}>
+                                
                                 {% for tienda in tiendas %}
-                                    <option value="{{ tienda.idTiendaPK }}">{{ tienda.codigoTienda }} - {{ tienda.distrito }}</option>
+                                    <option value="{{ tienda.idTiendaPK }}" selected>{{ tienda.codigoTienda }} - {{ tienda.distrito }}</option>
                                 {% empty %}
                                     <option value="" disabled selected>No tienes tiendas asignadas</option>
                                 {% endfor %}
                             </select>
+                            
+                            <!-- Flecha solo si es seleccionable -->
+                            {% if permitir_seleccion %}
                             <div class="pointer-events-none absolute inset-y-0 right-0 flex items-center px-3 text-gray-700">
                                 <svg class="fill-current h-4 w-4" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20"><path d="M9.293 12.95l.707.707L15.657 8l-1.414-1.414L10 10.828 5.757 6.586 4.343 8z"/></svg>
                             </div>
+                            {% else %}
+                            <!-- Candado si está bloqueado -->
+                            <div class="pointer-events-none absolute inset-y-0 right-0 flex items-center px-3 text-gray-500">
+                                <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
+                                </svg>
+                            </div>
+                            {% endif %}
                         </div>
-                        <p class="text-xs text-gray-500 mt-1 ml-1">Selecciona la tienda donde realizarás la evaluación.</p>
+                        
+                        {% if permitir_seleccion %}
+                            <p class="text-xs text-gray-500 mt-1 ml-1">Selecciona la tienda bajo tu jurisdicción.</p>
+                        {% endif %}
                     </div>
 
                     <!-- TIPO DE AUDITORÍA -->
@@ -62,7 +95,6 @@
                         <div class="relative">
                             <select id="tipoAuditoria" class="block w-full p-3 bg-gray-50 border border-gray-300 text-gray-900 text-sm rounded-lg focus:ring-pizza-red focus:border-pizza-red cursor-pointer appearance-none">
                                 <option value="1" selected>Tolerancia Cero</option>
-                                <!-- Aquí se pueden iterar más tipos si el backend los envía -->
                             </select>
                             <div class="pointer-events-none absolute inset-y-0 right-0 flex items-center px-3 text-gray-700">
                                 <svg class="fill-current h-4 w-4" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20"><path d="M9.293 12.95l.707.707L15.657 8l-1.414-1.414L10 10.828 5.757 6.586 4.343 8z"/></svg>
@@ -91,14 +123,9 @@
 
         <!-- COLUMNA LATERAL: ACCESOS RÁPIDOS -->
         <div class="lg:col-span-1">
-            
             <div class="bg-white rounded-xl shadow-sm border border-gray-200 p-6 mb-6">
                 <h3 class="text-gray-500 text-xs font-bold uppercase tracking-wider mb-4">Reportes</h3>
-                
-                <p class="text-sm text-gray-600 mb-6">
-                    Consulta las auditorías pasadas, revisa resultados y descarga los reportes en PDF.
-                </p>
-
+                <p class="text-sm text-gray-600 mb-6">Consulta las auditorías pasadas, revisa resultados y descarga los reportes en PDF.</p>
                 <a href="{% url 'historial_auditorias' %}" class="block w-full">
                     <button class="w-full bg-white border-2 border-gray-200 hover:border-gray-300 text-gray-700 hover:text-gray-900 font-bold py-2.5 px-4 rounded-lg transition flex items-center justify-center gap-2">
                         <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -109,7 +136,6 @@
                 </a>
             </div>
 
-            <!-- Mini Historial (Opcional, si se envía 'auditorias' en el contexto) -->
             {% if auditorias %}
             <div class="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden">
                 <div class="bg-gray-50 px-4 py-3 border-b border-gray-200">
@@ -133,7 +159,6 @@
                 </ul>
             </div>
             {% endif %}
-
         </div>
     </div>
 
@@ -143,7 +168,6 @@
             
             const statusMessage = $('#status-mensaje');
 
-            // Función Toast UI
             function showToast(msg, type) {
                 statusMessage.removeClass('bg-gray-800 bg-red-600 bg-green-600 hidden');
                 if (type === 'error') statusMessage.addClass('bg-red-600');
@@ -174,9 +198,8 @@
                 const btn = $(this);
                 const tipoId = $('#tipoAuditoria').val();
                 const observaciones = $('#observaciones').val();
-                const tiendaId = $('#selectTienda').val(); // Captura de la tienda seleccionada
+                const tiendaId = $('#selectTienda').val(); 
                 
-                // Validación básica
                 if(!tiendaId) {
                     showToast('Por favor selecciona una tienda para auditar.', 'error');
                     $('#selectTienda').focus();
@@ -188,7 +211,6 @@
                     return;
                 }
 
-                // Payload limpio
                 const data = {
                     idTiendaFK: tiendaId,
                     idTipoFK: tipoId,
@@ -197,7 +219,6 @@
 
                 showToast('Iniciando auditoría...', 'info');
                 
-                // Bloquear botón
                 btn.prop('disabled', true).addClass('opacity-50 cursor-not-allowed').html(`
                     <svg class="animate-spin -ml-1 mr-3 h-5 w-5 text-white inline" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
                         <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
@@ -214,8 +235,6 @@
                     success: function(response) {
                         showToast('Auditoría creada. Redirigiendo...', 'success');
                         const auditoriaId = response.id;
-                        
-                        // Pequeño delay para UX
                         setTimeout(() => {
                             window.location.href = "{% url 'auditoria_responder' pk=0 %}".replace('/0/', '/' + auditoriaId + '/');
                         }, 800);
