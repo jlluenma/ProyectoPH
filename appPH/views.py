@@ -308,7 +308,6 @@ def auditoriaResponder(request, pk):
 class AuditoriaAPIView(APIView):
     """
     Gestiona la creación y verificación. 
-    Soporta selección explícita de tienda SOLO para Gerentes de Área.
     """
     permission_classes = [permissions.IsAuthenticated] 
 
@@ -375,7 +374,7 @@ class AuditoriaAPIView(APIView):
         except Exception:
             return Response({"error": "Error interno."}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
         
-        # 3. Preparar Datos
+        # 3. Preparar Datos (Validar con Serializer pero crear Manualmente)
         data = request.data.copy()
         data['idTipoFK'] = tipo_auditoria.idTipoPK 
         data['idTiendaFK'] = tienda_asignada.idTiendaPK 
@@ -383,15 +382,36 @@ class AuditoriaAPIView(APIView):
         serializer = AuditoriaCreacionSerializer(data=data)
         if serializer.is_valid():
             try:
-                # 4. Crear Auditoría
-                # 🛑 FIX: SOLO LLAMAMOS A SAVE. EL SERIALIZER YA CREA LOS DETALLES INTERNAMENTE.
-                auditoria = serializer.save(
-                    idGerenteFK=usuario, 
+                # 🛑 FIX MAESTRO: CREACIÓN MANUAL PARA EVITAR DUPLICADOS
+                # En lugar de serializer.save(), creamos el objeto directamente.
+                # Esto nos da control total y evita que métodos ocultos del serializer dupliquen datos.
+                
+                auditoria = Auditoria.objects.create(
+                    idGerenteFK=usuario,
                     idTiendaFK=tienda_asignada,
-                    idTipoFK=tipo_auditoria
+                    idTipoFK=tipo_auditoria,
+                    observaciones=data.get('observaciones', '')
                 )
                 
-                # SE ELIMINÓ EL BLOQUE "DetalleAuditoria.objects.bulk_create" PARA EVITAR DUPLICIDAD
+                # 4. Crear Detalles (Solo si no existen)
+                # Verificamos si la creación de auditoria disparó una señal que ya creó las preguntas
+                if not DetalleAuditoria.objects.filter(idAuditoriaFK=auditoria).exists():
+                    print("🛠️ Creando preguntas manualmente...")
+                    preguntas = settings.PREGUNTAS_CACHE if hasattr(settings, 'PREGUNTAS_CACHE') else None
+                    if not preguntas:
+                        from .models import Pregunta
+                        preguntas = Pregunta.objects.filter(estado=True)
+                    
+                    detalles_a_crear = [
+                        DetalleAuditoria(
+                            idAuditoriaFK=auditoria,
+                            idPreguntaFK=p,
+                            verificacion=2 # Default: No Cumple
+                        ) for p in preguntas
+                    ]
+                    DetalleAuditoria.objects.bulk_create(detalles_a_crear)
+                else:
+                    print("⚠️ Las preguntas ya fueron creadas automáticamente (Señal o Modelo).")
 
                 return Response({
                     "id": auditoria.idAuditoriaPK, 
