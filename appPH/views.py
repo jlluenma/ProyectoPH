@@ -382,69 +382,65 @@ class AuditoriaAPIView(APIView):
         return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
 
 @method_decorator(login_required, name='dispatch')
-class AuditoriaFinalizarAPIView(APIView):
-    """
-    Finaliza la auditoría, valida integridad y calcula el puntaje (excluyendo No Aplica).
-    """
+class AuditoriaFinalizarAPIView(APIView):    
     def post(self, request, pk):
         try:
+            # Recuperamos la auditoría asegurando que sea la correcta
             auditoria = get_object_or_404(Auditoria, pk=pk, estado=True)
         except Exception:
             return Response({"error": "Auditoría no encontrada o ya finalizada."}, status=status.HTTP_404_NOT_FOUND)
 
         try:
             with transaction.atomic():
-                # 2. Validar Detalles (Integridad de datos)
-                detalles = auditoria.items_auditoria.select_related('idPreguntaFK').all()
+                # Forzamos una consulta fresca a la BD para tener los datos más recientes
+                detalles = DetalleAuditoria.objects.filter(idAuditoriaFK=auditoria).select_related('idPreguntaFK')
                 
-                # 🛑 CORRECCIÓN: Validación iterativa para detectar CUÁL falla
+                # 1. Validación de Integridad
                 for detalle in detalles:
                     try:
                         detalle.full_clean()
                     except ValidationError as e:
-                        # Extraemos el mensaje de error del diccionario o string
                         error_msg = list(e.message_dict.values())[0][0] if hasattr(e, 'message_dict') else str(e)
                         nombre_pregunta = detalle.idPreguntaFK.descripcionPregunta if detalle.idPreguntaFK else f"Item {detalle.pk}"
-                        
-                        # Retornamos el error específico al frontend
                         raise ValidationError({"error": f"Error en '{nombre_pregunta}': {error_msg}"})
                 
-                # 3. CÁLCULO DE PUNTAJE (Lógica 3 Opciones)
+                # 2. CÁLCULO DE PUNTAJE
+                # Recalculamos los totales basándonos en los datos frescos
                 total_cumple = detalles.filter(verificacion=1).count()
                 total_no_cumple = detalles.filter(verificacion=2).count()
                 total_na = detalles.filter(verificacion=3).count()
                 
                 total_evaluables = total_cumple + total_no_cumple
-                print(f"📝 Total Evaluable: {total_evaluables} (N/A: {total_na})")
+                
+                print(f"📊 DEBUG CÁLCULO: Cumple={total_cumple}, Falla={total_no_cumple}, N/A={total_na}")
                 
                 if total_evaluables > 0:
                     puntaje = (total_cumple / total_evaluables) * 100
                     puntaje = round(puntaje, 2)
                 else:
-                    print("⚠️ Todo es N/A. Asignando 100% por defecto.")
+                    # Si todo es N/A, asignamos 100%
                     puntaje = 100.00 
 
-                print(f"🏆 Resultado Final: {puntaje}%")
-
+                # 3. Guardar Resultado y Cerrar
                 auditoria.resultado = puntaje
                 auditoria.estado = False 
                 auditoria.save()
             
+            # Devolvemos el detalle del conteo en la respuesta para depuración visual en frontend
+            mensaje_detalle = f"Finalizada. Score: {puntaje}% (✅{total_cumple}, ❌{total_no_cumple}, ⚪{total_na})"
+            
             return Response({
                 "id": auditoria.idAuditoriaPK, 
                 "resultado_final": auditoria.resultado,
-                "mensaje": "Auditoría finalizada correctamente."
+                "mensaje": mensaje_detalle
             }, status=status.HTTP_200_OK)
 
         except ValidationError as e:
-            # Ahora atrapamos el mensaje personalizado que lanzamos arriba
             error_data = e.message_dict if hasattr(e, 'message_dict') else {"error": str(e)}
-            # Si lanzamos un ValidationError con string, Django lo envuelven en lista ['mensaje']
             if isinstance(e, ValidationError) and hasattr(e, 'error_list'):
                  for error in e.error_list:
                      if hasattr(error, 'message'):
                          return Response({"error": error.message}, status=status.HTTP_400_BAD_REQUEST)
-
             return Response(error_data, status=status.HTTP_400_BAD_REQUEST)
         
         except Exception as e:
@@ -553,7 +549,7 @@ def historialAuditorias(request):
 @login_required
 def generar_reporte_pdf(request, pk):
     try:
-        # Cargamos la auditoría y jerarquía completa
+        # Cargamos la auditoría y jerarquía
         auditoria = get_object_or_404(
             Auditoria.objects.select_related(
                 'idTiendaFK', 
@@ -567,7 +563,7 @@ def generar_reporte_pdf(request, pk):
             resultado__isnull=False
         )
 
-        # 1.1. LÓGICA DE ROLES (Auditor, Gerente Tienda, Gerente Área)
+        # 1.1. LÓGICA DE ROLES
         creador_auditoria_usuario = auditoria.idGerenteFK
         empleado_creador = creador_auditoria_usuario.idEmpleadoFK
         
@@ -590,7 +586,7 @@ def generar_reporte_pdf(request, pk):
         else:
             gerente_area_nombre = "SIN GERENTE"
 
-        # 1.2. OBTENER Y CALCULAR DETALLES
+        # 1.2. OBTENER Y CALCULAR DETALLES PARA EL PDF
         detalles_de_esta_auditoria = DetalleAuditoria.objects.filter(
             idAuditoriaFK=auditoria
         ).select_related(
@@ -613,7 +609,7 @@ def generar_reporte_pdf(request, pk):
             categoria_obj = detalle.idPreguntaFK.idCategoriaFK
             categoria_key = categoria_obj.idCategoriaPK
             
-            # Conteo Global (1=Cumple, 2=Fallo, 3=N/A)
+            # --- CONTEO GLOBAL ---
             if detalle.verificacion == 1:
                 total_cumple += 1
             elif detalle.verificacion == 2:
@@ -631,7 +627,7 @@ def generar_reporte_pdf(request, pk):
                     'detalles': []
                 }
             
-            # Conteo por Categoría
+            # --- CONTEO POR CATEGORÍA ---
             if detalle.verificacion == 1:
                 categorias_agrupadas_dict[categoria_key]['cumple_count'] += 1
             elif detalle.verificacion == 2:
@@ -643,14 +639,14 @@ def generar_reporte_pdf(request, pk):
 
         categorias_lista = sorted(list(categorias_agrupadas_dict.values()), key=lambda x: x['orden'])
 
-        # Calcular porcentajes por categoría (excluyendo N/A)
+        # CÁLCULO DE PORCENTAJES POR CATEGORÍA
         for cat in categorias_lista:
             total_evaluables_cat = cat['cumple_count'] + cat['no_cumple_count']
             
             if total_evaluables_cat > 0:
                 cat['porcentaje'] = round((cat['cumple_count'] / total_evaluables_cat) * 100)
             else:
-                cat['porcentaje'] = 100 # Si todo es N/A, asumimos cumplimiento total
+                cat['porcentaje'] = 100 
 
         # --- 2. CONTEXTO ---
         context = {
@@ -669,7 +665,6 @@ def generar_reporte_pdf(request, pk):
 
         # --- 3. GENERAR PDF ---
         html_content = render_to_string('html/reporte_auditoria.html', context)
-        # build_absolute_uri es clave para que WeasyPrint encuentre las imágenes en Cloudinary
         pdf_bytes = HTML(string=html_content, base_url=request.build_absolute_uri()).write_pdf()
 
         # --- 4. GUARDAR EN CLOUDINARY ---
@@ -682,11 +677,9 @@ def generar_reporte_pdf(request, pk):
         
         ruta_nube = f"{sub_path_guardado}/{nombre_archivo_base}"
         
-        # Sobrescribir si existe (opcional)
         if default_storage.exists(ruta_nube):
              default_storage.delete(ruta_nube)
         
-        # Guardado en nube
         default_storage.save(ruta_nube, ContentFile(pdf_bytes))
         print(f"✅ Reporte PDF guardado exitosamente en Cloudinary: {ruta_nube}")
 
@@ -703,7 +696,7 @@ def generar_reporte_pdf(request, pk):
         print(f"ERROR GENERANDO PDF: {e}")
         messages.error(request, f"Error generando reporte: {e}")
         return redirect('panelauditorias')
-
+    
 @method_decorator(login_required, name='dispatch')
 class AuditoriaCancelarAPIView(APIView):
     """
