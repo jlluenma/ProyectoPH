@@ -691,47 +691,55 @@ class AuditoriaCancelarAPIView(APIView):
     def delete(self, request, pk):
         try:
             # 1. Buscar la auditoría por ID (sin filtrar por estado aún)
+    def delete(self, request, pk, format=None):
+        print(f"--- INTENTO DE CANCELACIÓN AUDITORÍA {pk} ---")
+        print(f"Usuario solicitante: {request.user.username}")
+        
+        try:
             auditoria = Auditoria.objects.get(pk=pk)
+            print(f"Auditoría encontrada. Estado: {auditoria.estado}, Propietario: {auditoria.idGerenteFK.username}")
 
-            # 2. Validar Estado
+            # 1. Validar si ya está finalizada (estado=False usualmente significa cerrada/finalizada)
             if not auditoria.estado:
-                 return Response(
+                print("RECHAZADO: Auditoría ya finalizada/cerrada.")
+                return Response(
                     {"error": "Esta auditoría ya fue finalizada o cerrada anteriormente."}, 
                     status=status.HTTP_400_BAD_REQUEST
                 )
 
-            # 3. Validar Permisos
-            usuario_request = request.user.cuenta_usuario
-            es_propietario = auditoria.idGerenteFK == usuario_request
+            # 2. Validar Permisos
+            user = request.user
+            es_propietario = auditoria.idGerenteFK.username == user.username
             
-            # Roles con "Superpoderes" para cancelar
-            rol_actual = usuario_request.idRolFK.nombreRol.lower() if usuario_request.idRolFK else ""
-            es_admin = rol_actual in ["administrador", "gerente regional", "gerente de área"]
+            tiene_permiso_jerarquico = False
+            if hasattr(user, 'usuario'):
+                rol_nombre = user.usuario.idRolFK.nombreRol.lower()
+                print(f"Rol del usuario: {rol_nombre}")
+                if rol_nombre in ['administrador', 'gerente regional', 'gerente de área']:
+                    tiene_permiso_jerarquico = True
+            else:
+                print("Usuario no tiene perfil 'usuario' asociado.")
 
-            if not (es_propietario or es_admin):
-                return Response(
-                    {"error": "No tienes permiso para cancelar esta auditoría."}, 
-                    status=status.HTTP_403_FORBIDDEN
-                )
-            
-            # 3. Eliminar
+            print(f"Es propietario: {es_propietario}, Tiene permiso jerárquico: {tiene_permiso_jerarquico}")
+
+            if not es_propietario and not tiene_permiso_jerarquico:
+                print("RECHAZADO: Sin permisos.")
+                return Response({"error": "No tienes permiso para cancelar esta auditoría."}, status=status.HTTP_403_FORBIDDEN)
+
+            # 3. Proceder a eliminar
+            print("PERMISO ACEPTADO. Eliminando...")
             auditoria.delete()
-            
-            return Response(
-                {"mensaje": "Auditoría cancelada y eliminada correctamente."}, 
-                status=status.HTTP_204_NO_CONTENT
-            )
+            print("--- AUDITORÍA ELIMINADA CORRECTAMENTE ---")
+            return Response(status=status.HTTP_204_NO_CONTENT)
 
         except Auditoria.DoesNotExist:
-            return Response(
-                {"error": "La auditoría no existe o ya fue finalizada."}, 
-                status=status.HTTP_404_NOT_FOUND
-            )
+            print("ERROR: Auditoría no encontrada.")
+            return Response({"error": "La auditoría no existe."}, status=status.HTTP_404_NOT_FOUND)
         except Exception as e:
-            return Response(
-                {"error": f"Error interno al cancelar: {str(e)}"}, 
-                status=status.HTTP_500_INTERNAL_SERVER_ERROR
-            )
+            print(f"ERROR CRÍTICO EN CANCELACIÓN: {str(e)}")
+            import traceback
+            traceback.print_exc()
+            return Response({"error": f"Error interno del servidor: {str(e)}"}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
 
 @login_required(login_url='signin')
 def panelAprobacion(request):
