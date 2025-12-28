@@ -688,16 +688,17 @@ class AuditoriaCancelarAPIView(APIView):
     """
     permission_classes = [permissions.IsAuthenticated]
 
-    # v2 Fix: Adding logs for cancellation
     def delete(self, request, pk, format=None):
         print(f"--- INTENTO DE CANCELACIÓN AUDITORÍA {pk} ---")
         print(f"Usuario solicitante: {request.user.username}")
         
         try:
             auditoria = Auditoria.objects.get(pk=pk)
-            print(f"Auditoría encontrada. Estado: {auditoria.estado}, Propietario: {auditoria.idGerenteFK.username}")
+            # FIX: idGerenteFK es un modelo Usuario, accedemos a su nombreUsuario o su user asociado
+            propietario_nombre = auditoria.idGerenteFK.nombreUsuario
+            print(f"Auditoría encontrada. Estado: {auditoria.estado}, Propietario: {propietario_nombre}")
 
-            # 1. Validar si ya está finalizada (estado=False usualmente significa cerrada/finalizada)
+            # 1. Validar si ya está finalizada
             if not auditoria.estado:
                 print("RECHAZADO: Auditoría ya finalizada/cerrada.")
                 return Response(
@@ -706,12 +707,17 @@ class AuditoriaCancelarAPIView(APIView):
                 )
 
             # 2. Validar Permisos
-            user = request.user
-            es_propietario = auditoria.idGerenteFK.username == user.username
+            # El request.user es un auth.User de Django
+            # El auditoria.idGerenteFK es un appPH.Usuario
             
+            # Opción A: Comparar el User de Django asociado
+            es_propietario = False
+            if auditoria.idGerenteFK.user == request.user:
+                es_propietario = True
+                
             tiene_permiso_jerarquico = False
-            if hasattr(user, 'usuario'):
-                rol_nombre = user.usuario.idRolFK.nombreRol.lower()
+            if hasattr(request.user, 'usuario'):
+                rol_nombre = request.user.usuario.idRolFK.nombreRol.lower()
                 print(f"Rol del usuario: {rol_nombre}")
                 if rol_nombre in ['administrador', 'gerente regional', 'gerente de área']:
                     tiene_permiso_jerarquico = True
