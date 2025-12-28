@@ -688,9 +688,6 @@ class AuditoriaCancelarAPIView(APIView):
     """
     permission_classes = [permissions.IsAuthenticated]
 
-    def delete(self, request, pk):
-        try:
-            # 1. Buscar la auditoría por ID (sin filtrar por estado aún)
     def delete(self, request, pk, format=None):
         print(f"--- INTENTO DE CANCELACIÓN AUDITORÍA {pk} ---")
         print(f"Usuario solicitante: {request.user.username}")
