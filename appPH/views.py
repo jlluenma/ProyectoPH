@@ -682,11 +682,18 @@ class AuditoriaCancelarAPIView(APIView):
     permission_classes = [permissions.IsAuthenticated]
 
     def delete(self, request, pk):
-        print(f"🛑 [DEBUG] Intentando cancelar auditoría ID: {pk}")
-        print(f"🛑 [DEBUG] Usuario solicitante: {request.user}")
+        print(f"🛑 [DEBUG] AuditoriaCancelarAPIView.delete called.")
+        print(f"🛑 [DEBUG] PK received: {pk} (Type: {type(pk)})")
+        print(f"🛑 [DEBUG] User: {request.user}")
+        
         try:
-            # 1. Buscar la auditoría por ID (sin filtrar por estado aún)
+            # DEBUG: List existing IDs to check visibility
+            exists_check = Auditoria.objects.filter(pk=pk).exists()
+            print(f"🛑 [DEBUG] Auditoria {pk} exists via filter().exists()?: {exists_check}")
+            
+            # 1. Buscar
             auditoria = Auditoria.objects.get(pk=pk)
+            print(f"🛑 [DEBUG] Auditoria encontrada: {auditoria}")
 
             # 2. Validar Estado
             if not auditoria.estado:
