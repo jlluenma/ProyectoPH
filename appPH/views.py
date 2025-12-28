@@ -385,7 +385,11 @@ class AuditoriaAPIView(APIView):
                     preguntas = settings.PREGUNTAS_CACHE if hasattr(settings, 'PREGUNTAS_CACHE') else None
                     if not preguntas:
                         from .models import Pregunta
-                        preguntas = Pregunta.objects.filter(estado=True)
+                        # FIX: Filtrar preguntas según el Tipo de Auditoría seleccionado
+                        preguntas = Pregunta.objects.filter(
+                            estado=True, 
+                            idCategoriaFK__idTipoAuditoriaFK=tipo_auditoria
+                        )
                     
                     detalles_a_crear = [
                         DetalleAuditoria(
