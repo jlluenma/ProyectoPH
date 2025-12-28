@@ -682,12 +682,20 @@ class AuditoriaCancelarAPIView(APIView):
     permission_classes = [permissions.IsAuthenticated]
 
     def delete(self, request, pk):
+        print(f"🛑 [DEBUG] Intentando cancelar auditoría ID: {pk}")
+        print(f"🛑 [DEBUG] Usuario solicitante: {request.user}")
         try:
-            # 1. Buscar la auditoría solo por ID y Estado.
-            # Quitamos el filtro de idGerenteFK para poder validar permisos después y evitar el 404 confuso.
-            auditoria = Auditoria.objects.get(pk=pk, estado=True)
+            # 1. Buscar la auditoría por ID (sin filtrar por estado aún)
+            auditoria = Auditoria.objects.get(pk=pk)
 
-            # 2. Validar Permisos
+            # 2. Validar Estado
+            if not auditoria.estado:
+                 return Response(
+                    {"error": "Esta auditoría ya fue finalizada o cerrada anteriormente."}, 
+                    status=status.HTTP_400_BAD_REQUEST
+                )
+
+            # 3. Validar Permisos
             usuario_request = request.user.cuenta_usuario
             es_propietario = auditoria.idGerenteFK == usuario_request
             
