@@ -60,8 +60,7 @@
                                     {% endif %}" {% if not permitir_seleccion %}disabled{% endif %}>
 
                             {% for tienda in tiendas %}
-                            <option value="{{ tienda.idTiendaPK }}" selected>{{ tienda.codigoTienda }} - {{
-                                tienda.distrito }}</option>
+                            <option value="{{ tienda.idTiendaPK }}" selected>{{ tienda.codigoTienda }} - {{ tienda.distrito }}</option>
                             {% empty %}
                             <option value="" disabled selected>No tienes tiendas asignadas</option>
                             {% endfor %}
