@@ -688,6 +688,7 @@ class AuditoriaCancelarAPIView(APIView):
     """
     permission_classes = [permissions.IsAuthenticated]
 
+    # v2 Fix: Adding logs for cancellation
     def delete(self, request, pk, format=None):
         print(f"--- INTENTO DE CANCELACIÓN AUDITORÍA {pk} ---")
         print(f"Usuario solicitante: {request.user.username}")
