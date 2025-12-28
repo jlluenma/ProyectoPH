@@ -59,8 +59,8 @@
                             <!-- Opción 1: CUMPLE (Check) -->
                             <label class="cursor-pointer">
                                 <input type="radio" name="verificacion_{{ detalle.idDetallePK }}" value="1"
-                                    class="respuesta-radio peer sr-only" data-detalle-pk="{{ detalle.idDetallePK }}" {%
-                                    if detalle.verificacion==1 %}checked{% endif %}>
+                                    class="respuesta-radio peer sr-only" data-detalle-pk="{{ detalle.idDetallePK }}"
+                                    {% if detalle.verificacion == 1 %}checked{% endif %}>
                                 <div
                                     class="px-4 py-2 rounded-lg border border-gray-200 bg-white text-gray-700 text-sm font-medium transition-all flex items-center gap-2
                                             peer-checked:bg-green-50 peer-checked:text-green-800 peer-checked:border-green-500 hover:bg-gray-50">
@@ -76,8 +76,8 @@
                             <!-- Opción 2: NO CUMPLE (Equis) -->
                             <label class="cursor-pointer">
                                 <input type="radio" name="verificacion_{{ detalle.idDetallePK }}" value="2"
-                                    class="respuesta-radio peer sr-only" data-detalle-pk="{{ detalle.idDetallePK }}" {%
-                                    if detalle.verificacion==2 %}checked{% endif %}>
+                                    class="respuesta-radio peer sr-only" data-detalle-pk="{{ detalle.idDetallePK }}"
+                                    {% if detalle.verificacion == 2 %}checked{% endif %}>
                                 <div
                                     class="px-4 py-2 rounded-lg border border-gray-200 bg-white text-gray-700 text-sm font-medium transition-all flex items-center gap-2
                                             peer-checked:bg-red-50 peer-checked:text-red-800 peer-checked:border-red-500 hover:bg-gray-50">
@@ -93,8 +93,8 @@
                             <!-- Opción 3: NO APLICA (Guión) -->
                             <label class="cursor-pointer">
                                 <input type="radio" name="verificacion_{{ detalle.idDetallePK }}" value="3"
-                                    class="respuesta-radio peer sr-only" data-detalle-pk="{{ detalle.idDetallePK }}" {%
-                                    if detalle.verificacion==3 %}checked{% endif %}>
+                                    class="respuesta-radio peer sr-only" data-detalle-pk="{{ detalle.idDetallePK }}"
+                                    {% if detalle.verificacion == 3 %}checked{% endif %}>
                                 <div
                                     class="px-4 py-2 rounded-lg border border-gray-200 bg-white text-gray-700 text-sm font-medium transition-all flex items-center gap-2
                                             peer-checked:bg-gray-100 peer-checked:text-gray-900 peer-checked:border-gray-500 hover:bg-gray-50">
