@@ -420,6 +420,13 @@ class AuditoriaFinalizarAPIView(APIView):
                     {"error": "Esta auditoría ya fue finalizada anteriormente."}, 
                     status=status.HTTP_400_BAD_REQUEST
                 )
+
+            # Validar que todas las preguntas hayan sido respondidas (verificacion != 0)
+            if DetalleAuditoria.objects.filter(idAuditoriaFK=auditoria, verificacion=0).exists():
+                 return Response(
+                    {"error": "Faltan responder preguntas. Complete el cuestionario antes de finalizar."}, 
+                    status=status.HTTP_400_BAD_REQUEST
+                )
                 
         except Auditoria.DoesNotExist:
             return Response({"error": "La auditoría no existe."}, status=status.HTTP_404_NOT_FOUND)
@@ -427,9 +434,16 @@ class AuditoriaFinalizarAPIView(APIView):
         try:
             with transaction.atomic():
                 detalles = DetalleAuditoria.objects.filter(idAuditoriaFK=auditoria).select_related('idPreguntaFK').prefetch_related('archivos_adjuntos')
+                
+                # Validación estricta de modelo
                 for detalle in detalles:
-                    try: detalle.full_clean()
-                    except ValidationError as e: raise ValidationError({"error": str(e)})
+                    try: 
+                        detalle.full_clean()
+                    except ValidationError as e: 
+                        # Si algo se escapó (aunque el 0 ya lo filtramos arriba), lo capturamos aquí
+                        print(f"Error validación detalle {detalle.idDetallePK}: {e}")
+                        raise ValidationError(f"Error en pregunta '{detalle.idPreguntaFK.descripcionPregunta}': {e.message_dict if hasattr(e, 'message_dict') else e}")
+
                     requiere_foto = detalle.idPreguntaFK.requiereEvidencia
                     try: estado = int(detalle.verificacion) if detalle.verificacion else 0
                     except: estado = 0
