@@ -127,8 +127,6 @@ def home(request):
         'notificaciones': notificaciones,
     })
     
-# appPH/views.py
-
 def SignIn(request):
     # Evita recargar login si ya hay sesión
     if request.user.is_authenticated:
@@ -264,11 +262,14 @@ def panelAuditorias(request):
         messages.error(request, "Usuario no configurado.")
         return redirect('signin')
 
+    tipos_auditoria = TipoAuditoria.objects.all().order_by('nombreTipo')
+    
     return render(request, 'html/panel-auditorias.html', {
         'tiendas': tiendas_disponibles,
         'permitir_seleccion': permitir_seleccion,
         'auditorias': historial,
-        'usuario_rol': rol_lower
+        'usuario_rol': rol_lower,
+        'tipos_auditoria': tipos_auditoria,
     })
 
 @login_required(login_url='signin')
@@ -292,9 +293,6 @@ def auditoriaResponder(request, pk):
 
 @method_decorator(login_required, name='dispatch')
 class AuditoriaAPIView(APIView):
-    """
-    Gestiona la creación y verificación. 
-    """
     permission_classes = [permissions.IsAuthenticated] 
 
     def get_usuario_y_tienda(self, request, tienda_id_param=None):
@@ -351,125 +349,17 @@ class AuditoriaAPIView(APIView):
             return Response({"error": error}, status=status.HTTP_400_BAD_REQUEST)
 
         try:
-            tipo_auditoria, _ = TipoAuditoria.objects.get_or_create(
-                nombreTipo="Tolerancia Cero",
-                defaults={'descripcion': 'Auditoría estándar estricta'}
-            )
-        except Exception:
-            return Response({"error": "Error interno."}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
-        
-        data = request.data.copy()
-        data['idTipoFK'] = tipo_auditoria.idTipoPK 
-        data['idTiendaFK'] = tienda_asignada.idTiendaPK 
-
-        serializer = AuditoriaCreacionSerializer(data=data)
-        if serializer.is_valid():
-            try:
-                # 4. Crear Auditoría
-                auditoria = Auditoria.objects.create(
-                    idGerenteFK=usuario,
-                    idTiendaFK=tienda_asignada,
-                    idTipoFK=tipo_auditoria,
-                    observaciones=data.get('observaciones', '')
-                )
+            tipo_id = request.data.get('idTipoFK')
+            if not tipo_id:
+                return Response({"error": "Debe seleccionar un tipo de auditoría."}, status=status.HTTP_400_BAD_REQUEST)
                 
-                # 🛑 FIX: Usamos ignore_conflicts=True para delegar la duplicidad a la BD
-                # Esto es la "Bala de Plata": Si ya existe, NO hace nada y sigue feliz.
-                print("🛠️ Asegurando existencia de preguntas (ignore_conflicts=True)...")
-                
-                # Obtenemos TODAS las preguntas activas
-                # (No importa si ya existen para esta auditoría, bulk_create las filtrará)
-                preguntas = settings.PREGUNTAS_CACHE if hasattr(settings, 'PREGUNTAS_CACHE') else None
-                if not preguntas:
-                    preguntas = Pregunta.objects.filter(estado=True)
-                
-                detalles_a_crear = [
-                    DetalleAuditoria(
-                        idAuditoriaFK=auditoria,
-                        idPreguntaFK=p,
-                        verificacion=2 # Default: No Cumple
-                    ) for p in preguntas
-                ]
-                
-                # LA CLAVE DEL ÉXITO: ignore_conflicts=True
-                DetalleAuditoria.objects.bulk_create(detalles_a_crear, ignore_conflicts=True)
-
-                return Response({
-                    "id": auditoria.idAuditoriaPK, 
-                    "mensaje": f"Auditoría iniciada en {tienda_asignada.codigoTienda}."
-                }, status=status.HTTP_201_CREATED)
-
-            except Exception as e:
-                print(f"ERROR POST AUDITORIA: {e}")
-                return Response({"error": str(e)}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
-        
-        return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
-
-
-@method_decorator(login_required, name='dispatch')
-class AuditoriaAPIView(APIView):
-    permission_classes = [permissions.IsAuthenticated] 
-
-    def get_usuario_y_tienda(self, request, tienda_id_param=None):
-        try:
-            usuario = Usuario.objects.select_related('idEmpleadoFK__idTiendaFK', 'idRolFK').get(user=request.user)
-        except Usuario.DoesNotExist:
-            return None, None, "Perfil de usuario no encontrado."
-
-        rol_lower = usuario.idRolFK.nombreRol.lower() if usuario.idRolFK else "sin_rol"
-        roles_multi_tienda = ["gerente de área", "gerente regional", "administrador"]
-        
-        tienda_final = None
-
-        if rol_lower in roles_multi_tienda:
-            if tienda_id_param:
-                try:
-                    tienda_final = Tienda.objects.get(pk=tienda_id_param)
-                except Tienda.DoesNotExist:
-                    return None, None, "Tienda seleccionada no válida."
-            else:
-                if usuario.idEmpleadoFK and usuario.idEmpleadoFK.idTiendaFK:
-                    tienda_final = usuario.idEmpleadoFK.idTiendaFK
-                else:
-                    return None, None, "Como Gerente de Área, debes seleccionar una tienda obligatoriamente."
-        else:
-            if usuario.idEmpleadoFK and usuario.idEmpleadoFK.idTiendaFK:
-                tienda_final = usuario.idEmpleadoFK.idTiendaFK
-            else:
-                return None, None, "No tienes una tienda asignada para auditar."
-
-        return usuario, tienda_final, None
-
-
-    def get(self, request, *args, **kwargs):
-        tienda_id = request.query_params.get('tienda_id')
-        usuario, tienda, error = self.get_usuario_y_tienda(request, tienda_id)
-        
-        if error:
-            return Response({"mensaje": error}, status=status.HTTP_404_NOT_FOUND)
-
-        auditoria_activa = Auditoria.objects.filter(idTiendaFK=tienda, estado=True).first()
-
-        if auditoria_activa:
-            return Response({'id': auditoria_activa.idAuditoriaPK, 'mensaje': 'Continuando auditoría activa.'}, status=status.HTTP_200_OK)
-        else:
-            return Response({"mensaje": "No hay auditoría activa."}, status=status.HTTP_404_NOT_FOUND)
-
-
-    def post(self, request, *args, **kwargs):
-        tienda_id = request.data.get('idTiendaFK')
-        usuario, tienda_asignada, error = self.get_usuario_y_tienda(request, tienda_id)
-        
-        if error:
-            return Response({"error": error}, status=status.HTTP_400_BAD_REQUEST)
-
-        try:
-            tipo_auditoria, _ = TipoAuditoria.objects.get_or_create(
-                nombreTipo="Tolerancia Cero",
-                defaults={'descripcion': 'Auditoría estándar estricta'}
-            )
-        except Exception:
-            return Response({"error": "Error interno."}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+            tipo_auditoria = TipoAuditoria.objects.get(pk=tipo_id)
+            
+        except TipoAuditoria.DoesNotExist:
+            return Response({"error": "El tipo de auditoría seleccionado no existe."}, status=status.HTTP_404_NOT_FOUND)
+            
+        except Exception as e:
+            return Response({"error": f"Error interno: {str(e)}"}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
         
         data = request.data.copy()
         

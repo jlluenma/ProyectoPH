@@ -117,9 +117,6 @@ class CarnetSerializer(serializers.ModelSerializer):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         
-        # 🛑 SOLUCIÓN MAESTRA:
-        # Si hay una instancia (es decir, estamos editando), hacemos el campo idEmpleadoFK
-        # de SOLO LECTURA. Así DRF no esperará recibirlo ni validará si falta.
         if self.instance is not None:
             self.fields['idEmpleadoFK'].read_only = True
             self.fields['idEmpleadoFK'].required = False
