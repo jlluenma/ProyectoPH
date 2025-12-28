@@ -413,9 +413,16 @@ class AuditoriaFinalizarAPIView(APIView):
     def post(self, request, pk):
         # (Lógica existente de finalización)
         try:
-            auditoria = get_object_or_404(Auditoria, pk=pk, estado=True)
-        except Exception:
-            return Response({"error": "No encontrada."}, status=status.HTTP_404_NOT_FOUND)
+            auditoria = Auditoria.objects.get(pk=pk)
+            
+            if not auditoria.estado:
+                return Response(
+                    {"error": "Esta auditoría ya fue finalizada anteriormente."}, 
+                    status=status.HTTP_400_BAD_REQUEST
+                )
+                
+        except Auditoria.DoesNotExist:
+            return Response({"error": "La auditoría no existe."}, status=status.HTTP_404_NOT_FOUND)
 
         try:
             with transaction.atomic():
