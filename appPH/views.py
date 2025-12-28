@@ -683,13 +683,25 @@ class AuditoriaCancelarAPIView(APIView):
 
     def delete(self, request, pk):
         try:
-            auditoria = Auditoria.objects.get(
-                pk=pk, 
-                idGerenteFK=request.user.cuenta_usuario, 
-                estado=True
-            )
+            # 1. Buscar la auditoría solo por ID y Estado.
+            # Quitamos el filtro de idGerenteFK para poder validar permisos después y evitar el 404 confuso.
+            auditoria = Auditoria.objects.get(pk=pk, estado=True)
+
+            # 2. Validar Permisos
+            usuario_request = request.user.cuenta_usuario
+            es_propietario = auditoria.idGerenteFK == usuario_request
             
-            # 2. Eliminar la auditoría (Esto borrará en cascada los DetalleAuditoria y Evidencias)
+            # Roles con "Superpoderes" para cancelar
+            rol_actual = usuario_request.idRolFK.nombreRol.lower() if usuario_request.idRolFK else ""
+            es_admin = rol_actual in ["administrador", "gerente regional", "gerente de área"]
+
+            if not (es_propietario or es_admin):
+                return Response(
+                    {"error": "No tienes permiso para cancelar esta auditoría."}, 
+                    status=status.HTTP_403_FORBIDDEN
+                )
+            
+            # 3. Eliminar
             auditoria.delete()
             
             return Response(
@@ -699,7 +711,7 @@ class AuditoriaCancelarAPIView(APIView):
 
         except Auditoria.DoesNotExist:
             return Response(
-                {"error": "No se puede cancelar. La auditoría no existe, no es tuya o ya fue finalizada."}, 
+                {"error": "La auditoría no existe o ya fue finalizada."}, 
                 status=status.HTTP_404_NOT_FOUND
             )
         except Exception as e:
