@@ -118,8 +118,8 @@
                                 {% for empleado in tienda.empleado_set.all %}
                                 <tr>
                                     <td class="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">
-                                        {{ empleado.nombres }} {{ empleado.apellidosPater }} {{ empleado.apellidosMater
-                                        }}
+                                        {{ empleado.nombres }} {{ empleado.apellidosPater }}
+                                        {{ empleado.apellidosMater }}
                                     </td>
                                     <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
                                         {{ empleado.cargo|default:"-" }}
