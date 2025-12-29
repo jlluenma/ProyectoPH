@@ -49,7 +49,7 @@ urlpatterns = [
     path('perfil/password/done/', 
          auth_views.PasswordChangeDoneView.as_view(template_name='registration/password_change_done.html'), 
          name='password_change_done'),
-    path('perfil/editar/', views.home, name='user_edit'),
+    path('perfil/editar/', views.UsuarioUpdateView.as_view(), name='user_edit'),
     path('panel-aprobacion/', views.panelAprobacion, name='panel_aprobacion'),
     path('api/usuarios/<int:pk>/', UsuarioEstadoUpdateAPIView.as_view(), name='usuario-estado-update'),
     path('panel-carnets/', views.panelCarnets, name='panel_carnets'),

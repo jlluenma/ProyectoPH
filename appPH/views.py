@@ -13,7 +13,7 @@ from django.utils import timezone
 from django.db.models import Q, Prefetch
 from django.conf import settings
 from .models import Usuario, Pregunta,Auditoria, DetalleAuditoria, Evidencia, TipoAuditoria, Tienda, Carnet, Empleado
-from .forms import RegistroUsuarioForm
+from .forms import RegistroUsuarioForm, UsuarioUpdateForm
 from datetime import datetime, date, timedelta
 from rest_framework.views import APIView
 from rest_framework.response import Response
@@ -21,6 +21,10 @@ from rest_framework import status, permissions, generics
 from rest_framework.parsers import MultiPartParser, FormParser
 from weasyprint import HTML, CSS
 from django.http import HttpResponse
+from django.views.generic.edit import UpdateView # Importamos UpdateView genérica
+from django.urls import reverse_lazy
+
+# ... (imports continues)
 from .serializers import ( EvidenciaSerializer, DetalleAuditoriaSerializer, 
                           AuditoriaCreacionSerializer, UsuarioEstadoSerializer, CarnetSerializer)
 from .utils import get_tienda_path_components

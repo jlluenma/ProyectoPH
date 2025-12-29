@@ -82,4 +82,40 @@ class RegistroUsuarioForm(UserCreationForm):
                     usuario.idRolFK = rol_pendiente
                     usuario.save()
 
+
+        return usuario
+
+class UsuarioUpdateForm(forms.ModelForm):
+    """
+    Formulario para que el propio usuario edite sus datos básicos.
+    Se actualiza tanto el modelo User (Django Auth) como el modelo Usuario (Perfil).
+    """
+    first_name = forms.CharField(label="Nombre", max_length=150, required=False)
+    last_name = forms.CharField(label="Apellidos", max_length=150, required=False)
+    email = forms.EmailField(label="Correo Electrónico", required=True)
+
+    class Meta:
+        model = Usuario
+        fields = ['nombreUsuario'] # Solo permitimos editar el 'nombreUsuario' custom si es que eso es lo que quieren, pero generalmente es User
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        if self.instance.user:
+            self.fields['first_name'].initial = self.instance.user.first_name
+            self.fields['last_name'].initial = self.instance.user.last_name
+            self.fields['email'].initial = self.instance.user.email
+
+    def save(self, commit=True):
+        usuario = super().save(commit=False)
+        
+        # Actualizamos también el User de Django
+        user_auth = usuario.user
+        user_auth.first_name = self.cleaned_data['first_name']
+        user_auth.last_name = self.cleaned_data['last_name']
+        user_auth.email = self.cleaned_data['email']
+        
+        if commit:
+            user_auth.save()
+            usuario.save()
+            
         return usuario
