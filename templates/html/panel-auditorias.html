@@ -60,7 +60,8 @@
                                     {% endif %}" {% if not permitir_seleccion %}disabled{% endif %}>
 
                             {% for tienda in tiendas %}
-                            <option value="{{ tienda.idTiendaPK }}" selected>{{ tienda.codigoTienda }} - {{ tienda.distrito }}</option>
+                            <option value="{{ tienda.idTiendaPK }}" selected>{{ tienda.codigoTienda }} - {{
+                                tienda.distrito }}</option>
                             {% empty %}
                             <option value="" disabled selected>No tienes tiendas asignadas</option>
                             {% endfor %}
@@ -154,61 +155,79 @@
         </div>
 
         {% if auditorias %}
-        <div class="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden">
-            <div class="bg-gray-50 px-4 py-3 border-b border-gray-200">
-                <h3 class="text-xs font-bold text-gray-500 uppercase">Últimas Actividades</h3>
-            </div>
-            <ul class="divide-y divide-gray-200">
-                {% for aud in auditorias|slice:":5" %}
-                <li class="p-4 hover:bg-gray-50 transition">
-                    <div class="flex justify-between items-center">
-                        <div>
-                            <p class="text-sm font-bold text-gray-800">{{ aud.idTiendaFK.codigoTienda }}</p>
-                            <p class="text-xs text-gray-500">{{ aud.fechaHora|date:"d/m/Y" }}</p>
-                        </div>
+        <div class="bg-gray-50 px-4 py-3 border-b border-gray-200">
+            <h3 class="text-xs font-bold text-gray-500 uppercase">Últimas Actividades</h3>
+        </div>
+        <ul class="divide-y divide-gray-200">
+            {% for aud in auditorias|slice:":10" %}
+            <li class="p-4 hover:bg-gray-50 transition group">
+                <div class="flex justify-between items-center">
+                    <div>
+                        <p class="text-sm font-bold text-gray-800">{{ aud.idTiendaFK.codigoTienda }}</p>
+                        <p class="text-xs text-gray-500 flex items-center gap-1">
+                            {{ aud.fechaHora|date:"d/m/Y" }}
+                            <span class="bg-gray-100 px-1 rounded">{{ aud.fechaHora|time:"H:i" }}</span>
+                        </p>
+                    </div>
+
+                    <div class="flex items-center gap-2">
                         <span
                             class="text-xs font-bold px-2 py-1 rounded-full 
-                                {% if aud.estado %}bg-blue-100 text-blue-800{% else %}bg-green-100 text-green-800{% endif %}">
+                                    {% if aud.estado %}bg-blue-100 text-blue-800{% else %}bg-green-100 text-green-800{% endif %}">
                             {% if aud.estado %}En curso{% else %}{{ aud.resultado }}%{% endif %}
                         </span>
+
+                        {% if aud.estado %}
+                        <button onclick="cancelarAuditoriaDesdePanel('{{ aud.idAuditoriaPK }}')"
+                            class="text-gray-400 hover:text-red-600 hover:bg-red-50 p-1.5 rounded-full transition-colors opacity-0 group-hover:opacity-100"
+                            title="Cancelar Auditoría">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24"
+                                stroke="currentColor">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                    d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                            </svg>
+                        </button>
+                        {% endif %}
                     </div>
-                </li>
-                {% endfor %}
-            </ul>
-        </div>
-        {% endif %}
+                </div>
+            </li>
+            {% endfor %}
+        </ul>
     </div>
+    {% endif %}
+</div>
 </div>
 
 <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
 <script>
-    $(document).ready(function () {
+    // Helper functions moved to global scope
+    const statusMessage = $('#status-mensaje');
 
-        const statusMessage = $('#status-mensaje');
+    function showToast(msg, type) {
+        statusMessage.removeClass('bg-gray-800 bg-red-600 bg-green-600 hidden');
+        if (type === 'error') statusMessage.addClass('bg-red-600');
+        else if (type === 'success') statusMessage.addClass('bg-green-600');
+        else statusMessage.addClass('bg-gray-800');
+        statusMessage.html(msg).fadeIn();
+        if (type !== 'error') setTimeout(() => statusMessage.fadeOut(), 3000);
+    }
 
-        function showToast(msg, type) {
-            statusMessage.removeClass('bg-gray-800 bg-red-600 bg-green-600 hidden');
-            if (type === 'error') statusMessage.addClass('bg-red-600');
-            else if (type === 'success') statusMessage.addClass('bg-green-600');
-            else statusMessage.addClass('bg-gray-800');
-            statusMessage.html(msg).fadeIn();
-            if (type !== 'error') setTimeout(() => statusMessage.fadeOut(), 3000);
-        }
-
-        function getCookie(name) {
-            let cookieValue = null;
-            if (document.cookie && document.cookie !== '') {
-                const cookies = document.cookie.split(';');
-                for (let i = 0; i < cookies.length; i++) {
-                    const cookie = cookies[i].trim();
-                    if (cookie.substring(0, name.length + 1) === (name + '=')) {
-                        cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
-                        break;
-                    }
+    function getCookie(name) {
+        let cookieValue = null;
+        if (document.cookie && document.cookie !== '') {
+            const cookies = document.cookie.split(';');
+            for (let i = 0; i < cookies.length; i++) {
+                const cookie = cookies[i].trim();
+                if (cookie.substring(0, name.length + 1) === (name + '=')) {
+                    cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+                    break;
                 }
             }
-            return cookieValue;
         }
+        return cookieValue;
+    }
+
+    $(document).ready(function () {
         const csrftoken = getCookie('csrftoken');
 
         // --- INICIAR AUDITORÍA (AJAX) ---
@@ -271,6 +290,49 @@
             });
         });
     });
+
+    // --- FUNCIÓN CANCELACIÓN RÁPIDA (DASHBOARD) ---
+    function cancelAuditoriaDesdePanel(idAuditoria) {
+        // Nota: Se llama 'cancelAuditoriaDesdePanel' en el onclick, unificando nombres
+        cancelarAuditoriaDesdePanel(idAuditoria);
+    }
+
+    function cancelarAuditoriaDesdePanel(idAuditoria) {
+        if (!confirm("⚠️ ¿Estás seguro de ELIMINAR esta auditoría en curso?\n\nEsta acción es irreversible.")) {
+            return;
+        }
+
+        const csrftoken = getCookie('csrftoken');
+
+        // Usamos la API de cancelar existente
+        fetch(`/api/auditorias/${idAuditoria}/cancelar/`, {
+            method: 'DELETE',
+            headers: {
+                'X-CSRFToken': csrftoken,
+                'Content-Type': 'application/json'
+            }
+        })
+            .then(response => {
+                if (response.ok) {
+                    showToast('Auditoría cancelada exitosamente.', 'success');
+                    // Esperar un momento y recargar
+                    setTimeout(() => window.location.reload(), 1000);
+                } else {
+                    response.json().then(data => {
+                        // Si es 404 (ya borrada), recargamos igual
+                        if (response.status === 404) {
+                            window.location.reload();
+                        } else {
+                            alert("Error: " + (data.error || "No se pudo cancelar"));
+                        }
+                    });
+                }
+            })
+            .catch(error => {
+                console.error('Error:', error);
+                alert("Error de conexión al cancelar.");
+            });
+    }
 </script>
 
 {% endblock content %}
