@@ -50,7 +50,12 @@
                     <p class="text-xs text-gray-500 uppercase font-bold">Gerente de Tienda</p>
                     <p class="text-sm font-semibold text-gray-900">
                         {% if tienda.idGerenteFK %}
+                        {% if tienda.idGerenteFK.idEmpleadoFK %}
+                        {{ tienda.idGerenteFK.idEmpleadoFK.nombres }} {{ tienda.idGerenteFK.idEmpleadoFK.apellidosPater
+                        }}
+                        {% else %}
                         {{ tienda.idGerenteFK.user.get_full_name|default:tienda.idGerenteFK.nombreUsuario }}
+                        {% endif %}
                         {% else %}
                         <span class="text-red-500 italic">Sin Asignar</span>
                         {% endif %}
@@ -58,8 +63,16 @@
                 </div>
                 {% if tienda.idGerenteFK %}
                 <div
-                    class="h-10 w-10 rounded-full bg-gray-200 flex items-center justify-center text-gray-600 font-bold border-2 border-white shadow-sm">
+                    class="h-10 w-10 rounded-full bg-gray-200 flex items-center justify-center text-gray-600 font-bold border-2 border-white shadow-sm overflow-hidden">
+                    {% if tienda.idGerenteFK.idEmpleadoFK %}
+                    <span
+                        title="{{ tienda.idGerenteFK.idEmpleadoFK.nombres }} {{ tienda.idGerenteFK.idEmpleadoFK.apellidosPater }}">
+                        {{ tienda.idGerenteFK.idEmpleadoFK.nombres|slice:":1" }}{{
+                        tienda.idGerenteFK.idEmpleadoFK.apellidosPater|slice:":1" }}
+                    </span>
+                    {% else %}
                     {{ tienda.idGerenteFK.nombreUsuario|slice:":2"|upper }}
+                    {% endif %}
                 </div>
                 {% endif %}
             </div>
@@ -105,7 +118,8 @@
                                 {% for empleado in tienda.empleado_set.all %}
                                 <tr>
                                     <td class="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">
-                                        {{ empleado.nombres }} {{ empleado.apellidos }}
+                                        {{ empleado.nombres }} {{ empleado.apellidosPater }} {{ empleado.apellidosMater
+                                        }}
                                     </td>
                                     <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
                                         {{ empleado.cargo|default:"-" }}
