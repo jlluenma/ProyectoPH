@@ -1,4 +1,5 @@
 import os
+from django.core.management import call_command
 from django.forms import ValidationError
 from django.shortcuts import redirect, render, get_object_or_404
 from django.template.loader import render_to_string
@@ -934,5 +935,16 @@ class CarnetRetrieveUpdateAPIView(generics.RetrieveUpdateAPIView):
     def update(self, request, *args, **kwargs):
         try: return super().update(request, *args, **kwargs)
         except Exception as e: return Response({"error": f"Error al actualizar: {str(e)}"}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+
+
+@login_required
+def run_migrations(request):
+    if not request.user.is_superuser:
+        return HttpResponse("Acceso denegado. Solo superusuarios.", status=403)
+    try:
+        call_command('migrate')
+        return HttpResponse("Migraciones ejecutadas correctamente.")
+    except Exception as e:
+        return HttpResponse(f"Error al migrar: {str(e)}", status=500)
 
 
