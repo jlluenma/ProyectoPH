@@ -51,8 +51,8 @@
                     <p class="text-sm font-semibold text-gray-900">
                         {% if tienda.idGerenteFK %}
                         {% if tienda.idGerenteFK.idEmpleadoFK %}
-                        {{ tienda.idGerenteFK.idEmpleadoFK.nombres }} {{ tienda.idGerenteFK.idEmpleadoFK.apellidosPater
-                        }}
+                        {{ tienda.idGerenteFK.idEmpleadoFK.nombres }}
+                        {{ tienda.idGerenteFK.idEmpleadoFK.apellidosPater}}
                         {% else %}
                         {{ tienda.idGerenteFK.user.get_full_name|default:tienda.idGerenteFK.nombreUsuario }}
                         {% endif %}
