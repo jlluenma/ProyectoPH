@@ -29,6 +29,29 @@ from django.core.files.base import ContentFile
 from .models import Auditoria, DetalleAuditoria
 from .utils import get_tienda_path_components
 
+# CONSTANTE DE REGLA DE NEGOCIO
+MAX_AUDIT_DURATION_HOURS = 24
+
+def check_and_expire_audit(auditoria):
+    """
+    Verifica si una auditoría activa ha excedido el tiempo máximo.
+    Si es así, la cierra automáticamente (estado=False) y retorna True.
+    Si sigue vigente, retorna False.
+    """
+    if not auditoria or not auditoria.estado:
+        return False
+        
+    tiempo_transcurrido = timezone.now() - auditoria.fechaHora
+    
+    if tiempo_transcurrido > timedelta(hours=MAX_AUDIT_DURATION_HOURS):
+        print(f"⏳ AUDITORÍA EXPIRADA: ID {auditoria.idAuditoriaPK} (Abierta hace {tiempo_transcurrido}). Cerrando...")
+        auditoria.estado = False
+        auditoria.observaciones = (auditoria.observaciones or "") + " [CERRADA AUTOMÁTICAMENTE POR TIEMPO EXCEDIDO]"
+        auditoria.save()
+        return True
+        
+    return False
+
 @login_required(login_url='signin')
 def home(request):
     try:
