@@ -1000,3 +1000,17 @@ def run_migrations(request):
         return HttpResponse(f"Error al migrar: {str(e)}", status=500)
 
 
+@method_decorator(login_required(login_url='signin'), name='dispatch')
+class UsuarioUpdateView(UpdateView):
+    model = Usuario
+    form_class = UsuarioUpdateForm
+    template_name = 'html/usuario_editar.html'
+    success_url = reverse_lazy('home')
+
+    def get_object(self):
+        # Aseguramos que el usuario solo pueda editar SU propio perfil
+        return get_object_or_404(Usuario, user=self.request.user)
+
+    def form_valid(self, form):
+        messages.success(self.request, "Tus datos han sido actualizados exitosamente.")
+        return super().form_valid(form)
