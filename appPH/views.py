@@ -942,8 +942,11 @@ def run_migrations(request):
     if not request.user.is_superuser:
         return HttpResponse("Acceso denegado. Solo superusuarios.", status=403)
     try:
-        call_command('migrate')
-        return HttpResponse("Migraciones ejecutadas correctamente.")
+        from io import StringIO
+        import sys
+        out = StringIO()
+        call_command('migrate', stdout=out)
+        return HttpResponse(f"<pre>Migraciones ejecutadas:\n{out.getvalue()}</pre>")
     except Exception as e:
         return HttpResponse(f"Error al migrar: {str(e)}", status=500)
 
