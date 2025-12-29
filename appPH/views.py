@@ -45,9 +45,12 @@ def check_and_expire_audit(auditoria):
     
     if tiempo_transcurrido > timedelta(hours=MAX_AUDIT_DURATION_HOURS):
         print(f"⏳ AUDITORÍA EXPIRADA: ID {auditoria.idAuditoriaPK} (Abierta hace {tiempo_transcurrido}). Cerrando...")
-        auditoria.estado = False
-        auditoria.observaciones = (auditoria.observaciones or "") + " [CERRADA AUTOMÁTICAMENTE POR TIEMPO EXCEDIDO]"
-        auditoria.save()
+        
+        # 🛑 FORCE CLOSE: Usamos update() para evitar que se dispare clean() y validaciones de evidencias incompletas.
+        Auditoria.objects.filter(pk=auditoria.pk).update(
+            estado=False,
+            observaciones=(auditoria.observaciones or "") + " [CERRADA AUTOMÁTICAMENTE POR TIEMPO EXCEDIDO]"
+        )
         return True
         
     return False
