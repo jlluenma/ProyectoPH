@@ -67,8 +67,8 @@
                     {% if tienda.idGerenteFK.idEmpleadoFK %}
                     <span
                         title="{{ tienda.idGerenteFK.idEmpleadoFK.nombres }} {{ tienda.idGerenteFK.idEmpleadoFK.apellidosPater }}">
-                        {{ tienda.idGerenteFK.idEmpleadoFK.nombres|slice:":1" }}{{
-                        tienda.idGerenteFK.idEmpleadoFK.apellidosPater|slice:":1" }}
+                        {{ tienda.idGerenteFK.idEmpleadoFK.nombres|slice:":1" }}
+                        {{ tienda.idGerenteFK.idEmpleadoFK.apellidosPater|slice:":1" }}
                     </span>
                     {% else %}
                     {{ tienda.idGerenteFK.nombreUsuario|slice:":2"|upper }}
