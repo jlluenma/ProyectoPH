@@ -40,9 +40,12 @@ def evidencia_auto_delete_file_on_delete(sender, instance, **kwargs):
     """
     Borra el archivo físico del disco cuando se elimina el registro de Evidencia.
     """
-    if instance.archivo:
-        if os.path.isfile(instance.archivo.path):
+    try:
+        if instance.archivo:
+            # FIX: Cloudinary no tiene .path, usar delete() directamente o verificar storage
             instance.archivo.delete(save=False)
+    except Exception as e:
+        print(f"Error al borrar archivo de evidencia: {e}")
 
 # --- Limpieza para Carnet ---
 @receiver(post_delete, sender=Carnet)
@@ -50,9 +53,11 @@ def carnet_auto_delete_file_on_delete(sender, instance, **kwargs):
     """
     Borra el archivo físico del disco cuando se elimina el registro de Carnet.
     """
-    if instance.archivo:
-        if os.path.isfile(instance.archivo.path):
+    try:
+        if instance.archivo:
             instance.archivo.delete(save=False)
+    except Exception as e:
+        print(f"Error al borrar archivo de carnet: {e}")
 
 # NOTA: Si usas un archivo signals.py, debes asegurarte de registrarlo 
 # en tu archivo apps.py (método ready). TODO: Cómo lo registro?
