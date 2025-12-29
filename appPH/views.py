@@ -22,6 +22,7 @@ from rest_framework.parsers import MultiPartParser, FormParser
 from weasyprint import HTML, CSS
 from django.http import HttpResponse
 from django.views.generic.edit import UpdateView # Importamos UpdateView genérica
+from django.views.generic import ListView
 from django.urls import reverse_lazy
 
 # ... (imports continues)
@@ -1018,7 +1019,7 @@ class UsuarioUpdateView(UpdateView):
 
 
 @method_decorator(login_required(login_url='signin'), name='dispatch')
-class GestionTiendasView(generics.ListView):
+class GestionTiendasView(ListView):
     template_name = 'html/gestion_tiendas.html'
     context_object_name = 'tiendas'
 
