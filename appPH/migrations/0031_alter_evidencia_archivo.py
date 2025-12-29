@@ -14,6 +14,6 @@ class Migration(migrations.Migration):
         migrations.AlterField(
             model_name='evidencia',
             name='archivo',
-            field=models.FileField(upload_to=appPH.utils.evidencia_upload_path),
+            field=models.FileField('upload_to=appPH.utils.evidencia_upload_path'),
         ),
     ]
