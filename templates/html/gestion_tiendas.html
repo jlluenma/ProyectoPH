@@ -71,7 +71,7 @@
                 <summary
                     class="flex items-center justify-between p-4 cursor-pointer bg-white hover:bg-gray-50 transition border-b border-gray-100 last:border-0 list-none">
                     <span class="font-semibold text-gray-700 text-sm">
-                        Ver Personal ({{ tienda.empleados_tienda.count }} empleados)
+                        Ver Personal ({{ tienda.empleado_set.count }} empleados)
                     </span>
                     <span class="transition group-open:rotate-180">
                         <svg fill="none" height="24" shape-rendering="geometricPrecision" stroke="currentColor"
@@ -102,7 +102,7 @@
                                 </tr>
                             </thead>
                             <tbody class="bg-white divide-y divide-gray-200">
-                                {% for empleado in tienda.empleados_tienda.all %}
+                                {% for empleado in tienda.empleado_set.all %}
                                 <tr>
                                     <td class="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">
                                         {{ empleado.nombres }} {{ empleado.apellidos }}

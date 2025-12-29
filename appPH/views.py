@@ -1028,15 +1028,14 @@ class GestionTiendasView(ListView):
         rol_lower = usuario.idRolFK.nombreRol.lower() if usuario.idRolFK else ""
 
         if "administrador" in rol_lower:
-            return Tienda.objects.select_related('idGerenteFK', 'idGerenteFK__idEmpleadoFK').prefetch_related('empleados_tienda').all()
+            return Tienda.objects.select_related('idGerenteFK', 'idGerenteFK__idEmpleadoFK').prefetch_related('empleado_set').all()
         
         # Filtro jerárquico: Tiendas cuyo Gerente tiene como Jefe al usuario actual
         return Tienda.objects.filter(
             idGerenteFK__idJefeFK=usuario
-        ).select_related('idGerenteFK', 'idGerenteFK__idEmpleadoFK').prefetch_related('empleados_tienda')
+        ).select_related('idGerenteFK', 'idGerenteFK__idEmpleadoFK').prefetch_related('empleado_set')
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
-        # Agregamos info adicional si es necesaria
         return context
 
