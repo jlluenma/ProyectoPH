@@ -193,19 +193,25 @@
 
             {% if es_rol_gestion_visible %}
 
-            <a href="#" class="group block opacity-60 cursor-not-allowed">
-                <div class="bg-white rounded-xl shadow-sm border border-gray-200 p-6 h-full">
+            <a href="{% url 'gestion_tiendas' %}" class="group block">
+                <div
+                    class="bg-white rounded-xl shadow-sm border border-gray-200 p-6 h-full transition transform hover:-translate-y-1 hover:shadow-md hover:border-blue-400">
 
                     <div class="flex items-start justify-between mb-4">
-                        <div class="p-3 bg-gray-100 rounded-lg">
-                            <svg xmlns="http://www.w3.org/2000/svg" class="h-8 w-8 text-gray-500" fill="none"
+                        <div class="p-3 bg-blue-50 rounded-lg group-hover:bg-blue-600 transition-colors">
+                            <svg xmlns="http://www.w3.org/2000/svg"
+                                class="h-8 w-8 text-blue-600 group-hover:text-white transition-colors" fill="none"
                                 viewBox="0 0 24 24" stroke="currentColor">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                                     d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4" />
                             </svg>
                         </div>
 
-                        <span class="text-xs font-bold bg-gray-100 text-gray-500 px-2 py-1 rounded">Próximamente</span>
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 text-gray-300 group-hover:text-blue-600"
+                            fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                d="M14 5l7 7m0 0l-7 7m7-7H3" />
+                        </svg>
                     </div>
 
                     <h3 class="text-lg font-bold text-gray-900 mb-2">Gestión de Tiendas</h3>
