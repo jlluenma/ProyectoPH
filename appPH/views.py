@@ -336,6 +336,12 @@ class AuditoriaAPIView(APIView):
 
         auditoria_activa = Auditoria.objects.filter(idTiendaFK=tienda, estado=True).first()
 
+        # REGLA DE NEGOCIO: Verificar expiración
+        if auditoria_activa:
+            expirada = check_and_expire_audit(auditoria_activa)
+            if expirada:
+                auditoria_activa = None # Ya no la consideramos activa
+
         if auditoria_activa:
             return Response({'id': auditoria_activa.idAuditoriaPK, 'mensaje': 'Continuando auditoría activa.'}, status=status.HTTP_200_OK)
         else:
@@ -362,6 +368,19 @@ class AuditoriaAPIView(APIView):
         except Exception as e:
             return Response({"error": f"Error interno: {str(e)}"}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
         
+        # 🛑 REGLA DE NEGOCIO: UNA SOLA AUDITORÍA ACTIVA
+        auditoria_existente = Auditoria.objects.filter(idTiendaFK=tienda_asignada, estado=True).first()
+        if auditoria_existente:
+            # Si existe, verificamos si ya expiró
+            expirada = check_and_expire_audit(auditoria_existente)
+            
+            if not expirada:
+                # Si sigue vigente, BLOQUEAMOS la creación
+                return Response({
+                    "error": "Ya existe una auditoría en curso para esta tienda. Debe finalizarla o cancelarla antes de iniciar otra."
+                }, status=status.HTTP_400_BAD_REQUEST)
+            # Si expiró, la función la cerró, así que podemos proceder a crear la nueva.
+
         data = request.data.copy()
         
         # 🛑 INICIO DE TRANSACCIÓN ATÓMICA
