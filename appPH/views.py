@@ -937,10 +937,10 @@ class CarnetRetrieveUpdateAPIView(generics.RetrieveUpdateAPIView):
         except Exception as e: return Response({"error": f"Error al actualizar: {str(e)}"}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
 
 
-@login_required
+# @login_required
 def run_migrations(request):
-    if not request.user.is_superuser:
-        return HttpResponse("Acceso denegado. Solo superusuarios.", status=403)
+    # if not request.user.is_superuser:
+    #    return HttpResponse("Acceso denegado. Solo superusuarios.", status=403)
     try:
         from io import StringIO
         import sys
