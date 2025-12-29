@@ -56,6 +56,7 @@ urlpatterns = [
     path('api/carnets/', CarnetListCreateAPIView.as_view(), name='carnet-list-create'),
     path('api/carnets/<int:pk>/', CarnetRetrieveUpdateAPIView.as_view(), name='carnet-retrieve-update'),
     path('api/admin/run-migrations/', views.run_migrations, name='run_migrations'),
+    path('gestion-tiendas/', views.GestionTiendasView.as_view(), name='gestion_tiendas'),
 ]
 
 if settings.DEBUG:

@@ -1011,6 +1011,31 @@ class UsuarioUpdateView(UpdateView):
         # Aseguramos que el usuario solo pueda editar SU propio perfil
         return get_object_or_404(Usuario, user=self.request.user)
 
+
     def form_valid(self, form):
         messages.success(self.request, "Tus datos han sido actualizados exitosamente.")
         return super().form_valid(form)
+
+
+@method_decorator(login_required(login_url='signin'), name='dispatch')
+class GestionTiendasView(generics.ListView):
+    template_name = 'html/gestion_tiendas.html'
+    context_object_name = 'tiendas'
+
+    def get_queryset(self):
+        usuario = get_object_or_404(Usuario, user=self.request.user)
+        rol_lower = usuario.idRolFK.nombreRol.lower() if usuario.idRolFK else ""
+
+        if "administrador" in rol_lower:
+            return Tienda.objects.select_related('idGerenteFK', 'idGerenteFK__idEmpleadoFK').prefetch_related('empleados_tienda').all()
+        
+        # Filtro jerárquico: Tiendas cuyo Gerente tiene como Jefe al usuario actual
+        return Tienda.objects.filter(
+            idGerenteFK__idJefeFK=usuario
+        ).select_related('idGerenteFK', 'idGerenteFK__idEmpleadoFK').prefetch_related('empleados_tienda')
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        # Agregamos info adicional si es necesaria
+        return context
+
