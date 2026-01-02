@@ -111,7 +111,7 @@ class CarnetSerializer(serializers.ModelSerializer):
     class Meta:
         model = Carnet
         fields = ('idCarnetPK', 'idEmpleadoFK', 'fechaEmision', 
-                  'fechaVencimiento', 'archivo', 'empleado_nombre')
+                  'fechaVencimiento', 'archivo', 'empleado_nombre', 'codigo')
         read_only_fields = ('idCarnetPK',)
         extra_kwargs = {
             'archivo': {'required': False}

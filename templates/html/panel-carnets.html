@@ -145,6 +145,12 @@
 
                 <div class="space-y-4">
                     <div>
+                        <label for="codigo" class="block text-sm font-medium text-gray-700">Código del Carnet
+                            (Opcional)</label>
+                        <input type="text" id="codigo" name="codigo" placeholder="Ej: -2509046-2025"
+                            class="mt-1 block w-full p-2 border border-gray-300 rounded-md">
+                    </div>
+                    <div>
                         <label for="fechaEmision" class="block text-sm font-medium text-gray-700">Fecha de
                             Emisión</label>
                         <input type="date" id="fechaEmision" name="fechaEmision" required
@@ -221,6 +227,7 @@
                 // Rellenar campos
                 $('#fechaEmision').val(data.fechaEmision).prop('disabled', false);
                 $('#fechaVencimiento').val(data.fechaVencimiento).prop('disabled', false);
+                $('#codigo').val(data.codigo || ''); // Codigo opcional
 
                 // Mostrar link al archivo actual
                 if (data.archivo) {

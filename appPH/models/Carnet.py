@@ -10,6 +10,7 @@ class Carnet(models.Model):
     fechaEmision = models.DateField()
     fechaVencimiento = models.DateField()
     archivo = models.FileField(upload_to=carnet_upload_path, null=True, blank=True)
+    codigo = models.CharField(max_length=50, null=True, blank=True, verbose_name="Código del Carnet")
     
     def __str__(self):
         empleado = self.idEmpleadoFK
