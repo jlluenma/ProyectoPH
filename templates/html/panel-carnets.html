@@ -150,12 +150,7 @@
                         <input type="text" id="codigo" name="codigo" placeholder="Ej: -2509046-2025"
                             class="mt-1 block w-full p-2 border border-gray-300 rounded-md">
                     </div>
-                    <div>
-                        <label for="fechaEmision" class="block text-sm font-medium text-gray-700">Fecha de
-                            Emisión</label>
-                        <input type="date" id="fechaEmision" name="fechaEmision" required
-                            class="mt-1 block w-full p-2 border border-gray-300 rounded-md">
-                    </div>
+
                     <div>
                         <label for="fechaVencimiento" class="block text-sm font-medium text-gray-700">Fecha de
                             Vencimiento</label>
@@ -218,14 +213,13 @@
         const url = UPDATE_URL_BASE.replace('/0/', '/' + carnetPk + '/');
 
         // Feedback visual
-        $('#fechaEmision, #fechaVencimiento').prop('disabled', true);
+        $('#fechaVencimiento').prop('disabled', true);
 
         $.ajax({
             url: url,
             type: 'GET',
             success: function (data) {
                 // Rellenar campos
-                $('#fechaEmision').val(data.fechaEmision).prop('disabled', false);
                 $('#fechaVencimiento').val(data.fechaVencimiento).prop('disabled', false);
                 $('#codigo').val(data.codigo || ''); // Codigo opcional
 
@@ -274,7 +268,7 @@
             $('#saveCarnetBtn').text('Guardar Carnet');
             $('#archivo').prop('required', true); // Archivo obligatorio
             $('#fileWarning').hide();
-            $('#fechaEmision, #fechaVencimiento').prop('disabled', false);
+            $('#fechaVencimiento').prop('disabled', false);
         }
 
         modal.removeClass('hidden');

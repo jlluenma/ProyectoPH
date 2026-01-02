@@ -114,7 +114,8 @@ class CarnetSerializer(serializers.ModelSerializer):
                   'fechaVencimiento', 'archivo', 'empleado_nombre', 'codigo')
         read_only_fields = ('idCarnetPK',)
         extra_kwargs = {
-            'archivo': {'required': False}
+            'archivo': {'required': False},
+            'fechaEmision': {'required': False}
         }
 
     def __init__(self, *args, **kwargs):

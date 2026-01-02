@@ -7,7 +7,7 @@ from appPH.utils import carnet_upload_path, comprimir_imagen_webp, get_tienda_pa
 class Carnet(models.Model):
     idCarnetPK = models.AutoField(primary_key=True)
     idEmpleadoFK = models.OneToOneField('Empleado', on_delete=models.CASCADE, related_name='documento_carnet')  
-    fechaEmision = models.DateField()
+    fechaEmision = models.DateField(null=True, blank=True)
     fechaVencimiento = models.DateField()
     archivo = models.FileField(upload_to=carnet_upload_path, null=True, blank=True)
     codigo = models.CharField(max_length=50, null=True, blank=True, verbose_name="Código del Carnet")
