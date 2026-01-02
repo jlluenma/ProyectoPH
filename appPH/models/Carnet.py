@@ -50,14 +50,17 @@ class Carnet(models.Model):
         # 1. Guardamos el objeto
         super().save(*args, **kwargs)
         
-        # 2. 🕵️‍♂️ DEBUG: Imprimimos la URL asignada
-        print(f"\n📢 [CARNET GUARDADO] URL Final: {self.archivo.url}")
-        
-        # Verificación automática en log
-        if "cloudinary" in self.archivo.url:
-            print("✅ ÉXITO: La imagen se alojó en Cloudinary.")
+        if self.archivo:
+            # 2. 🕵️‍♂️ DEBUG: Imprimimos la URL asignada
+            print(f"\n📢 [CARNET GUARDADO] URL Final: {self.archivo.url}")
+            
+            # Verificación automática en log
+            if "cloudinary" in self.archivo.url:
+                print("✅ ÉXITO: La imagen se alojó en Cloudinary.")
+            else:
+                print("❌ ERROR: La imagen se guardó localmente (/media/). Revisa tus variables de entorno.")
         else:
-            print("❌ ERROR: La imagen se guardó localmente (/media/). Revisa tus variables de entorno.")
+             print("\n📢 [CARNET GUARDADO] Sin archivo adjunto.")
 
 
 
