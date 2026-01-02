@@ -9,7 +9,7 @@ class Carnet(models.Model):
     idEmpleadoFK = models.OneToOneField('Empleado', on_delete=models.CASCADE, related_name='documento_carnet')  
     fechaEmision = models.DateField()
     fechaVencimiento = models.DateField()
-    archivo = models.FileField(upload_to=carnet_upload_path)
+    archivo = models.FileField(upload_to=carnet_upload_path, null=True, blank=True)
     
     def __str__(self):
         empleado = self.idEmpleadoFK
