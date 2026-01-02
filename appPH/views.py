@@ -1018,6 +1018,24 @@ class UsuarioUpdateView(UpdateView):
         return super().form_valid(form)
 
 
+# --- FUNCIONES DE MANTENIMIENTO (Emergencia) ---
+from django.core.management import call_command
+from django.http import HttpResponse
+
+def run_migrations(request):
+    """
+    Vista de emergencia para ejecutar migraciones en remoto (Railway).
+    IMPORTANTE: Proteger o eliminar en producción real.
+    """
+    #if not request.user.is_superuser:
+    #    return HttpResponse("Acceso denegado.", status=403)
+    
+    try:
+        call_command('migrate', interactive=False)
+        return HttpResponse("Migraciones ejecutadas correctamente.")
+    except Exception as e:
+        return HttpResponse(f"Error al migrar: {str(e)}", status=500)
+
 @method_decorator(login_required(login_url='signin'), name='dispatch')
 class GestionTiendasView(ListView):
     template_name = 'html/gestion_tiendas.html'
