@@ -33,17 +33,27 @@ class Carnet(models.Model):
                 })
         
     def save(self, *args, **kwargs):
-        if self.archivo:
-            es_webp = self.archivo.name.lower().endswith('.webp')
-            if not es_webp and hasattr(self.archivo, 'file'):
-                try:
-                    print("🔄 Iniciando compresión de Carnet en memoria...")
-                    nuevo_archivo = comprimir_imagen_webp(self.archivo)
-                    if nuevo_archivo:
-                        self.archivo = nuevo_archivo
-                        print(f"✅ Compresión exitosa: {self.archivo.name}")
-                except Exception as e:
-                    print(f"⚠️ Error al guardar Carnet (se usará original): {e}")
+        # Verificamos que realmente haya un archivo asociado (por nombre)
+        if self.archivo and self.archivo.name:
+            try:
+                es_webp = self.archivo.name.lower().endswith('.webp')
+                # Verificamos si tiene atributo de archivo abierto o accesible
+                if not es_webp:
+                     # Intentamos acceder al file de forma segura o pasamos
+                    try:
+                        print("🔄 Iniciando compresión de Carnet en memoria...")
+                        nuevo_archivo = comprimir_imagen_webp(self.archivo)
+                        if nuevo_archivo:
+                            self.archivo = nuevo_archivo
+                            print(f"✅ Compresión exitosa: {self.archivo.name}")
+                    except ValueError:
+                         # Capturamos el error específico de "The 'archivo' attribute has no file associated with it"
+                         print("⚠️ No hay archivo físico asociado para comprimir.")
+                    except Exception as e:
+                        print(f"⚠️ Error al comprimir Carnet: {e}")
+
+            except Exception as e:
+                 print(f"⚠️ Error general en procesamiento de imagen: {e}")
         
         self.full_clean()
         
