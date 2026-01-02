@@ -92,10 +92,14 @@
                             Renovar
                         </button>
 
+                        {% if carnet.archivo %}
                         <button onclick="showCarnetModal('{{ carnet.archivo.url }}')"
                             class="bg-blue-100 hover:bg-blue-200 text-blue-700 font-medium py-3 px-2 rounded-lg text-xs transition">
                             Ver Archivo
                         </button>
+                        {% else %}
+                        <span class="text-gray-400 text-xs italic py-3 px-2">Sin Foto</span>
+                        {% endif %}
                     </div>
                 </li>
                 {% empty %}
