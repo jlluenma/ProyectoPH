@@ -1022,19 +1022,21 @@ class UsuarioUpdateView(UpdateView):
 from django.core.management import call_command
 from django.http import HttpResponse
 
+from io import StringIO
+
 def run_migrations(request):
     """
-    Vista de emergencia para ejecutar migraciones en remoto (Railway).
-    IMPORTANTE: Proteger o eliminar en producción real.
+    Vista de emergencia mejorada para diagnóstico remoto.
+    Muestra el estado de las migraciones y el resultado del comando migrate.
     """
-    #if not request.user.is_superuser:
-    #    return HttpResponse("Acceso denegado.", status=403)
-    
+    out = StringIO()
     try:
-        call_command('migrate', interactive=False)
-        return HttpResponse("Migraciones ejecutadas correctamente.")
+        call_command('showmigrations', stdout=out)
+        out.write("\n--- INICIANDO MIGRATE ---\n")
+        call_command('migrate', interactive=False, stdout=out)
+        return HttpResponse(f"<pre>{out.getvalue()}</pre>")
     except Exception as e:
-        return HttpResponse(f"Error al migrar: {str(e)}", status=500)
+        return HttpResponse(f"<pre>Error:\n{str(e)}\n\nOutput parcial:\n{out.getvalue()}</pre>", status=500)
 
 @method_decorator(login_required(login_url='signin'), name='dispatch')
 class GestionTiendasView(ListView):
