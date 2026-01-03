@@ -7,6 +7,15 @@
         <div>
             <h1 class="text-3xl font-extrabold text-gray-900">Gestión de Tiendas</h1>
             <p class="text-gray-500 mt-2">Visión general de tus tiendas asignadas y su personal.</p>
+
+            <!-- DEBUG TEMPORAL -->
+            <div class="bg-yellow-50 border-l-4 border-yellow-400 p-4 mt-4 text-xs font-mono">
+                <p><strong>Usuario:</strong> {{ debug_info.usuario }}</p>
+                <p><strong>Rol Detectado:</strong> {{ debug_info.rol }}</p>
+                <p><strong>Es Admin:</strong> {{ debug_info.es_admin }}</p>
+                <p><strong>Tiendas en DB:</strong> {{ debug_info.total_db }}</p>
+                <p><strong>Tiendas Visibles:</strong> {{ debug_info.filtered }}</p>
+            </div>
         </div>
         <a href="{% url 'home' %}"
             class="bg-white border border-gray-300 text-gray-700 hover:bg-gray-50 font-bold py-2 px-4 rounded-lg shadow-sm transition flex items-center gap-2">
