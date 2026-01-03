@@ -137,8 +137,26 @@ def home(request):
                 'mensaje': f"El carnet de <strong>{carnet.idEmpleadoFK.nombres}</strong> ({carnet.idEmpleadoFK.idTiendaFK.codigoTienda}) vence en {dias_restantes} días.",
                 'fecha': carnet.fechaVencimiento,
                 'tipo': tipo_alerta,
+            })
+
+        # 2.4 Buscar Empleados SIN Carnet (Prioridad Alta)
+        empleados_sin_carnet = Empleado.objects.filter(
+            idTiendaFK__in=tiendas_ids_jurisdiccion,
+            estado=True,
+            documento_carnet__isnull=True
+        ).select_related('idTiendaFK')
+
+        for emp in empleados_sin_carnet:
+             notificaciones.append({
+                'titulo': 'Falta Carnet',
+                'mensaje': f"El empleado <strong>{emp.nombres} {emp.apellidosPater}</strong> ({emp.idTiendaFK.codigoTienda}) no tiene carnet registrado.",
+                'fecha': hoy, # Fecha de alerta es hoy
+                'tipo': 'urgente',
                 'url': 'panel_carnets'
             })
+            
+        # Ordenar notificaciones: Urgentes primero
+        notificaciones.sort(key=lambda x: (x['tipo'] != 'urgente', x['fecha']))
 
     # --- DEBUG ---
     print(f"--- DEBUG GESTIÓN TIENDAS ---")
