@@ -25,7 +25,6 @@ from django.views.generic.edit import UpdateView # Importamos UpdateView genéri
 from django.views.generic import ListView, View
 from django.urls import reverse_lazy
 
-# ... (imports continues)
 from .serializers import ( EvidenciaSerializer, DetalleAuditoriaSerializer, 
                           AuditoriaCreacionSerializer, UsuarioEstadoSerializer, CarnetSerializer)
 from .utils import get_tienda_path_components
