@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Reporte de Carnets de Sanidad</title>
+    <style>
+        @page {
+            size: A4;
+            margin: 2cm;
+
+            @bottom-right {
+                content: "Página " counter(page) " de " counter(pages);
+                font-size: 10px;
+                color: #666;
+            }
+        }
+
+        body {
+            font-family: 'Helvetica', 'Arial', sans-serif;
+            color: #333;
+            line-height: 1.5;
+            font-size: 12px;
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 30px;
+            border-bottom: 2px solid #e11d2b;
+            /* Pizza Hut Red */
+            padding-bottom: 10px;
+        }
+
+        .header h1 {
+            color: #e11d2b;
+            margin: 0;
+            font-size: 24px;
+        }
+
+        .header p {
+            margin: 5px 0 0;
+            color: #666;
+        }
+
+        .summary-section {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 30px;
+            page-break-inside: avoid;
+        }
+
+        .stats-table {
+            width: 45%;
+            border-collapse: collapse;
+        }
+
+        .stats-table th,
+        .stats-table td {
+            padding: 8px;
+            border-bottom: 1px solid #ddd;
+            text-align: left;
+        }
+
+        .stats-table th {
+            background-color: #f9f9f9;
+            font-weight: bold;
+        }
+
+        .chart-container {
+            width: 45%;
+            text-align: center;
+        }
+
+        .chart-img {
+            width: 100%;
+            max-width: 250px;
+            height: auto;
+        }
+
+        .store-section {
+            margin-top: 20px;
+            page-break-inside: avoid;
+        }
+
+        .store-header {
+            background-color: #f3f4f6;
+            padding: 10px;
+            border-radius: 5px;
+            margin-bottom: 10px;
+            font-weight: bold;
+            font-size: 14px;
+            border-left: 5px solid #e11d2b;
+        }
+
+        .employee-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-bottom: 20px;
+        }
+
+        .employee-table th,
+        .employee-table td {
+            border: 1px solid #e5e7eb;
+            padding: 6px 10px;
+            text-align: left;
+        }
+
+        .employee-table th {
+            background-color: #f9fafb;
+            font-weight: bold;
+            font-size: 11px;
+            text-transform: uppercase;
+        }
+
+        /* Status Badges (Text colors for PDF) */
+        .status-vigente {
+            color: #059669;
+            font-weight: bold;
+        }
+
+        /* Green */
+        .status-por-vencer {
+            color: #d97706;
+            font-weight: bold;
+        }
+
+        /* Orange */
+        .status-vencido {
+            color: #dc2626;
+            font-weight: bold;
+        }
+
+        /* Red */
+        .status-no-registrado {
+            color: #9ca3af;
+            font-style: italic;
+        }
+
+        /* Gray */
+    </style>
+</head>
+
+<body>
+    <div class="header">
+        <h1>Reporte de Estado - Carnets de Sanidad</h1>
+        <p>Generado el: {{ fecha_generacion }} | Usuario: {{ usuario_generador }}</p>
+    </div>
+
+    <!-- Resumen Ejecutivo -->
+    <div class="summary-section">
+        <table class="stats-table">
+            <thead>
+                <tr>
+                    <th colspan="2">Resumen General</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td>Total Empleados Evaluados</td>
+                    <td>{{ total_empleados }}</td>
+                </tr>
+                <tr>
+                    <td><span class="status-vigente">●</span> Vigentes</td>
+                    <td>{{ conteo.vigente }} ({{ porcentajes.vigente }}%)</td>
+                </tr>
+                <tr>
+                    <td><span class="status-por-vencer">●</span> Por Vencer (< 30 días)</td>
+                    <td>{{ conteo.por_vencer }} ({{ porcentajes.por_vencer }}%)</td>
+                </tr>
+                <tr>
+                    <td><span class="status-vencido">●</span> Vencidos</td>
+                    <td>{{ conteo.vencido }} ({{ porcentajes.vencido }}%)</td>
+                </tr>
+                <tr>
+                    <td><span class="status-no-registrado">●</span> Sin Carnet</td>
+                    <td>{{ conteo.no_registrado }} ({{ porcentajes.no_registrado }}%)</td>
+                </tr>
+            </tbody>
+        </table>
+
+        <div class="chart-container">
+            {% if chart_svg %}
+            <!-- Insertamos el SVG directamente -->
+            {{ chart_svg|safe }}
+            {% else %}
+            <p>Gráfico no disponible</p>
+            {% endif %}
+        </div>
+    </div>
+
+    <hr style="border: 0; border-top: 1px solid #eee; margin: 20px 0;">
+
+    <!-- Detalle por Tienda -->
+    <h2>Detalle por Tienda</h2>
+
+    {% for tienda in reporte_tiendas %}
+    <div class="store-section">
+        <div class="store-header">
+            Tienda {{ tienda.codigo }} - {{ tienda.distrito }}
+            <span style="float: right; font-weight: normal; font-size: 12px;">Total: {{ tienda.empleados|length
+                }}</span>
+        </div>
+
+        <table class="employee-table">
+            <thead>
+                <tr>
+                    <th>Empleado</th>
+                    <th>DNI</th>
+                    <th>Vencimiento</th>
+                    <th>Estado</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for emp in tienda.empleados %}
+                <tr>
+                    <td>{{ emp.nombre_completo }}</td>
+                    <td>{{ emp.dni }}</td>
+                    <td>{{ emp.fecha_vencimiento|default:"-" }}</td>
+                    <td>
+                        <span class="status-{{ emp.status_slug }}">
+                            {{ emp.status_label }}
+                        </span>
+                    </td>
+                </tr>
+                {% empty %}
+                <tr>
+                    <td colspan="4" style="text-align: center; color: #999;">Sin empleados asignados.</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% endfor %}
+
+</body>
+
+</html>

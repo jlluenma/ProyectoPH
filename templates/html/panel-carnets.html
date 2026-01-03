@@ -16,9 +16,21 @@
     </a>
 </div>
 
-<div class="mb-8">
-    <h1 class="text-3xl font-extrabold text-gray-900">Gestión de Carnets de Sanidad</h1>
-    <p class="text-gray-500 mt-2">Revisando {{ reporte_tiendas|length }} tienda(s) bajo tu jurisdicción.</p>
+<div class="mb-8 flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+    <div>
+        <h1 class="text-3xl font-extrabold text-gray-900">Gestión de Carnets de Sanidad</h1>
+        <p class="text-gray-500 mt-2">Revisando {{ reporte_tiendas|length }} tienda(s) bajo tu jurisdicción.</p>
+    </div>
+
+    <a href="{% url 'reporte_carnets_pdf' %}"
+        class="inline-flex items-center bg-pizza-red hover:bg-red-700 text-white font-bold py-2 px-4 rounded-lg shadow-md transition-colors">
+        <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 mr-2" fill="none" viewBox="0 0 24 24"
+            stroke="currentColor">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 011.414.586l4.293 4.293a1 1 0 01.586 1.414V19a2 2 0 01-2 2z" />
+        </svg>
+        Descargar Reporte PDF
+    </a>
 </div>
 
 {# Se puede sumar aquí el total de faltantes de todas las tiendas para una alerta global si es necesario #}

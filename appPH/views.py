@@ -1060,3 +1060,161 @@ class GestionTiendasView(ListView):
         context = super().get_context_data(**kwargs)
         return context
 
+# --- REPORTE PDF DE CARNETS ---
+from datetime import timedelta
+import math
+
+def generate_pie_chart_svg(data):
+    """
+    Genera un string SVG de un gráfico de torta simple.
+    data: dict {'label': value, ...}
+    """
+    total = sum(data.values())
+    if total == 0:
+        return ""
+
+    colors = {
+        'vigente': '#059669',      # Green
+        'por_vencer': '#f59e0b',   # Amber
+        'vencido': '#dc2626',      # Red
+        'no_registrado': '#9ca3af' # Gray
+    }
+
+    svg_parts = [
+        '<svg width="200" height="200" viewBox="-100 -100 200 200" xmlns="http://www.w3.org/2000/svg">',
+        # Background circle
+        '<circle cx="0" cy="0" r="100" fill="#f3f4f6" />'
+    ]
+    
+    start_angle = 0
+    for label, value in data.items():
+        if value == 0: continue
+        
+        fraction = value / total
+        angle = fraction * 360
+        end_angle = start_angle + angle
+        
+        # Calculate coordinates
+        x1 = 100 * math.cos(math.radians(start_angle - 90))
+        y1 = 100 * math.sin(math.radians(start_angle - 90))
+        x2 = 100 * math.cos(math.radians(end_angle - 90))
+        y2 = 100 * math.sin(math.radians(end_angle - 90))
+        
+        large_arc_flag = 1 if angle > 180 else 0
+        
+        # SVG Path for wedge
+        if fraction == 1:
+             path = f'<circle cx="0" cy="0" r="100" fill="{colors.get(label, "#000")}" />'
+        else:
+             path = f'<path d="M 0 0 L {x1} {y1} A 100 100 0 {large_arc_flag} 1 {x2} {y2} Z" fill="{colors.get(label, "#000")}" stroke="white" stroke-width="2"/>'
+        
+        svg_parts.append(path)
+        start_angle = end_angle
+
+    svg_parts.append('</svg>')
+    return "".join(svg_parts)
+
+
+@login_required(login_url='signin')
+def generar_reporte_carnets_pdf(request):
+    import weasyprint
+    from django.template.loader import render_to_string
+    from django.core.files.storage import default_storage
+
+    # 1. Recuperar tiendas bajo jurisdicción (Lógica reutilizada de panelCarnets)
+    tiendas_ids_jurisdiccion = set()
+    try:
+        usuario = Usuario.objects.select_related('idRolFK', 'idEmpleadoFK__idTiendaFK').get(user=request.user)
+        rol_lower = usuario.idRolFK.nombreRol.lower() if usuario.idRolFK else None
+        
+        if usuario.idEmpleadoFK and usuario.idEmpleadoFK.idTiendaFK:
+            tiendas_ids_jurisdiccion.add(usuario.idEmpleadoFK.idTiendaFK.idTiendaPK)
+
+        if rol_lower in ["gerente de área", "gerente regional"]:
+            subordinate_stores = Tienda.objects.filter(idGerenteFK__idJefeFK=usuario).values_list('idTiendaPK', flat=True)
+            tiendas_ids_jurisdiccion.update(subordinate_stores)
+        
+        elif rol_lower == "administrador":
+            tiendas_ids_jurisdiccion.update(Tienda.objects.values_list('idTiendaPK', flat=True))
+            
+    except Usuario.DoesNotExist:
+         return HttpResponse("Perfil usuario no encontrado", status=400)
+
+    # 2. Obtener datos
+    tiendas = Tienda.objects.filter(pk__in=tiendas_ids_jurisdiccion).prefetch_related(
+        'empleado_set', 'empleado_set__documento_carnet'
+    )
+
+    hoy = date.today()
+    limite_por_vencer = hoy + timedelta(days=30)
+    
+    conteo = {'vigente': 0, 'por_vencer': 0, 'vencido': 0, 'no_registrado': 0}
+    reporte_tiendas = []
+    total_empleados = 0
+
+    for tienda in tiendas:
+        empleados_data = []
+        for emp in tienda.empleado_set.all():
+            if not emp.estado: continue # Ignorar inactivos
+            
+            total_empleados += 1
+            status_slug = 'no_registrado'
+            status_label = 'No Registrado'
+            fecha_venc = None
+            
+            if hasattr(emp, 'documento_carnet'):
+                c = emp.documento_carnet
+                fecha_venc = c.fechaVencimiento
+                if c.fechaVencimiento < hoy:
+                    status_slug = 'vencido'
+                    status_label = 'Vencido'
+                elif c.fechaVencimiento <= limite_por_vencer:
+                    status_slug = 'por_vencer'
+                    status_label = 'Por Vencer'
+                else:
+                    status_slug = 'vigente'
+                    status_label = 'Vigente'
+            
+            conteo[status_slug] += 1
+            
+            empleados_data.append({
+                'nombre_completo': f"{emp.nombres} {emp.apellidosPater}",
+                'dni': emp.dni,
+                'fecha_vencimiento': fecha_venc,
+                'status_slug': status_slug,
+                'status_label': status_label
+            })
+            
+        reporte_tiendas.append({
+            'codigo': tienda.codigoTienda,
+            'distrito': tienda.distrito,
+            'empleados': empleados_data
+        })
+
+    # 3. Calcular porcentajes y gráfico
+    porcentajes = {}
+    if total_empleados > 0:
+        for k, v in conteo.items():
+            porcentajes[k] = round((v / total_empleados) * 100, 1)
+    
+    chart_svg = generate_pie_chart_svg(conteo)
+
+    # 4. Renderizar
+    html_string = render_to_string('html/reporte_carnets_pdf.html', {
+        'usuario_generador': usuario.nombreUsuario,
+        'fecha_generacion': datetime.now().strftime("%d/%m/%Y %H:%M"),
+        'total_empleados': total_empleados,
+        'conteo': conteo,
+        'porcentajes': porcentajes,
+        'reporte_tiendas': reporte_tiendas,
+        'chart_svg': chart_svg
+    })
+
+    try:
+        response = HttpResponse(content_type='application/pdf')
+        response['Content-Disposition'] = 'attachment; filename="Reporte_Carnets.pdf"'
+        weasyprint.HTML(string=html_string).write_pdf(response)
+        return response
+    except Exception as e:
+        return HttpResponse(f"Error generando PDF: {e}", status=500)
+
