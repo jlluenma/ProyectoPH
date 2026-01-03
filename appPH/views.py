@@ -1153,6 +1153,8 @@ def generar_reporte_carnets_pdf(request):
     total_empleados = 0
 
     for tienda in tiendas:
+        # Estadísticas Por Tienda para la tabla resumen
+        store_stats = {'vigente': 0, 'por_vencer': 0, 'vencido': 0, 'no_registrado': 0}
         empleados_data = []
         for emp in tienda.empleado_set.all():
             if not emp.estado: continue # Ignorar inactivos
@@ -1176,6 +1178,7 @@ def generar_reporte_carnets_pdf(request):
                     status_label = 'Vigente'
             
             conteo[status_slug] += 1
+            store_stats[status_slug] += 1
             
             empleados_data.append({
                 'nombre_completo': f"{emp.nombres} {emp.apellidosPater}",
@@ -1185,10 +1188,35 @@ def generar_reporte_carnets_pdf(request):
                 'status_label': status_label
             })
             
+        # Preparar datos para tabla resumen (lista de diccionarios con rowspan logic en template)
+        total_store = len(empleados_data)
+        summary_rows = []
+        if total_store > 0:
+             # Orden de prioridad: OK, Por Vencer, Vencido, No Registrado
+             display_order = [
+                 ('vigente', 'OK', '#059669'), 
+                 ('por_vencer', 'POR VENCER', '#d97706'), # Orange
+                 ('vencido', 'VENCIDO', '#dc2626'), # Red
+                 ('no_registrado', 'NO REGISTRADO', '#dc2626') # Red/Gray
+             ]
+             
+             for key, label, color in display_order:
+                 count = store_stats[key]
+                 if count > 0:
+                     pct = round((count / total_store) * 100, 2)
+                     summary_rows.append({
+                         'label': label,
+                         'count': count,
+                         'pct': pct,
+                         'color': color
+                     })
+        
         reporte_tiendas.append({
             'codigo': tienda.codigoTienda,
             'distrito': tienda.distrito,
-            'empleados': empleados_data
+            'empleados': empleados_data,
+            'total_planilla': total_store,
+            'summary_stats': summary_rows
         })
 
     # 3. Calcular porcentajes y gráfico
