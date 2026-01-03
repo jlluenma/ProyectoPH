@@ -618,11 +618,25 @@ def historialAuditorias(request):
         resultado__isnull=False 
     ).select_related(
         'idTiendaFK', 'idTipoFK', 'idGerenteFK' # Optimizamos la carga
-    ).order_by('-fechaHora')
+    # Sort
+    auditorias_historial = auditorias_historial.order_by('-fechaHora')
+
+    # --- PAGINACIÓN ---
+    from django.core.paginator import Paginator
+    paginator = Paginator(auditorias_historial, 10) # 10 por página
+    page_number = request.GET.get('page')
+    page_obj = paginator.get_page(page_number)
+
+    # --- AJAX (Ver más) ---
+    if request.headers.get('x-requested-with') == 'XMLHttpRequest':
+        return render(request, 'html/partials/auditoria_rows.html', {
+            'auditorias': page_obj
+        })
 
     return render(request, 'html/historial-auditorias.html', {
-        'auditorias': auditorias_historial,
-        'tiendas_ids': list(tiendas_permitidas_ids), # Pasamos la lista de IDs al template
+        'auditorias': page_obj,
+        'tiendas_ids': list(tiendas_permitidas_ids),
+        'total_pages': paginator.num_pages
     })
 
 @login_required
