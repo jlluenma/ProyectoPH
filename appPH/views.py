@@ -1286,9 +1286,9 @@ class EmpleadoAPIView(View):
                 empleado.idTiendaFK = get_object_or_404(Tienda, pk=tienda_id)
             
             # Update fields
-            empleado.nombres = data.get('nombres')
-            empleado.apellidosPater = data.get('apellidosPater')
-            empleado.apellidosMater = data.get('apellidosMater')
+            empleado.nombres = data.get('nombres', '').upper()
+            empleado.apellidosPater = data.get('apellidosPater', '').upper()
+            empleado.apellidosMater = data.get('apellidosMater', '').upper()
             empleado.dni = data.get('dni')
             empleado.cargo = data.get('cargo')
             empleado.estado = data.get('estado', True)
