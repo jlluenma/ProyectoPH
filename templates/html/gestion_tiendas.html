@@ -85,9 +85,15 @@
             <details class="group">
                 <summary
                     class="flex items-center justify-between p-4 cursor-pointer bg-white hover:bg-gray-50 transition border-b border-gray-100 last:border-0 list-none">
-                    <span class="font-semibold text-gray-700 text-sm">
-                        Ver Personal ({{ tienda.empleado_set.count }} empleados)
-                    </span>
+                    <div class="flex items-center gap-4">
+                        <span class="font-semibold text-gray-700 text-sm">
+                            Ver Personal ({{ tienda.empleado_set.count }} empleados)
+                        </span>
+                        <a href="{% url 'gestion_empleados' tienda.idTiendaPK %}" onclick="event.stopPropagation();"
+                            class="text-xs bg-blue-100 text-blue-700 font-bold px-3 py-1 rounded-full hover:bg-blue-200 transition">
+                            Gestionar Personal
+                        </a>
+                    </div>
                     <span class="transition group-open:rotate-180">
                         <svg fill="none" height="24" shape-rendering="geometricPrecision" stroke="currentColor"
                             stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" viewBox="0 0 24 24"

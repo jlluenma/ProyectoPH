@@ -1,0 +1,258 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block content %}
+<div class="mb-10">
+    <div class="flex items-center justify-between">
+        <div>
+            <h1 class="text-3xl font-extrabold text-gray-900">Personal - Tienda {{ tienda.codigoTienda }}</h1>
+            <p class="text-gray-500 mt-2">{{ tienda.distrito }} | {{ tienda.direccion }}</p>
+        </div>
+        <a href="{% url 'gestion_tiendas' %}"
+            class="bg-white border border-gray-300 text-gray-700 hover:bg-gray-50 font-bold py-2 px-4 rounded-lg shadow-sm transition flex items-center gap-2">
+            <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" viewBox="0 0 20 20" fill="currentColor">
+                <path fill-rule="evenodd"
+                    d="M9.707 16.707a1 1 0 01-1.414 0l-6-6a1 1 0 010-1.414l6-6a1 1 0 011.414 1.414L5.414 9H17a1 1 0 110 2H5.414l4.293 4.293a1 1 0 010 1.414z"
+                    clip-rule="evenodd" />
+            </svg>
+            Volver a Tiendas
+        </a>
+    </div>
+</div>
+
+<div class="bg-white rounded-xl shadow-lg border border-gray-200 overflow-hidden">
+    <div class="p-6 border-b border-gray-200 flex justify-between items-center bg-gray-50">
+        <h2 class="text-lg font-bold text-gray-800">Lista de Empleados</h2>
+        <button onclick="openEmpleadoModal()"
+            class="bg-pizza-red hover:bg-red-700 text-white font-bold py-2 px-4 rounded-lg shadow-md transition flex items-center gap-2">
+            <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" viewBox="0 0 20 20" fill="currentColor">
+                <path fill-rule="evenodd"
+                    d="M10 3a1 1 0 011 1v5h5a1 1 0 110 2h-5v5a1 1 0 11-2 0v-5H4a1 1 0 110-2h5V4a1 1 0 011-1z"
+                    clip-rule="evenodd" />
+            </svg>
+            Nuevo Empleado
+        </button>
+    </div>
+
+    <div class="overflow-x-auto">
+        <table class="min-w-full divide-y divide-gray-200">
+            <thead class="bg-gray-100">
+                <tr>
+                    <th class="px-6 py-3 text-left text-xs font-bold text-gray-500 uppercase tracking-wider">Nombre
+                        Completo</th>
+                    <th class="px-6 py-3 text-left text-xs font-bold text-gray-500 uppercase tracking-wider">DNI</th>
+                    <th class="px-6 py-3 text-left text-xs font-bold text-gray-500 uppercase tracking-wider">Cargo</th>
+                    <th class="px-6 py-3 text-left text-xs font-bold text-gray-500 uppercase tracking-wider">Estado</th>
+                    <th class="px-6 py-3 text-right text-xs font-bold text-gray-500 uppercase tracking-wider">Acciones
+                    </th>
+                </tr>
+            </thead>
+            <tbody class="bg-white divide-y divide-gray-200">
+                {% for emp in empleados %}
+                <tr class="hover:bg-gray-50 transition">
+                    <td class="px-6 py-4 whitespace-nowrap">
+                        <div class="text-sm font-medium text-gray-900">{{ emp.nombres }} {{ emp.apellidosPater }} {{
+                            emp.apellidosMater }}</div>
+                    </td>
+                    <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
+                        {{ emp.dni|default:"-" }}
+                    </td>
+                    <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
+                        {{ emp.cargo|default:"-" }}
+                    </td>
+                    <td class="px-6 py-4 whitespace-nowrap">
+                        <span
+                            class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full {% if emp.estado %}bg-green-100 text-green-800{% else %}bg-red-100 text-red-800{% endif %}">
+                            {% if emp.estado %}Activo{% else %}Inactivo{% endif %}
+                        </span>
+                    </td>
+                    <td class="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
+                        <button
+                            onclick='openEmpleadoModal({{ emp.idEmpleadoPK }}, "{{ emp.nombres }}", "{{ emp.apellidosPater }}", "{{ emp.apellidosMater }}", "{{ emp.dni|default:"" }}", "{{ emp.cargo|default:"" }}", {{ emp.estado|lower }})'
+                            class="text-blue-600 hover:text-blue-900 bg-blue-50 hover:bg-blue-100 px-3 py-1 rounded-md transition mr-2">
+                            Editar
+                        </button>
+                    </td>
+                </tr>
+                {% empty %}
+                <tr>
+                    <td colspan="5" class="px-6 py-10 text-center text-gray-500">
+                        No hay empleados registrados en esta tienda.
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<!-- MODAL FORMULARIO -->
+<div id="empleadoModal" class="fixed inset-0 z-[100] hidden bg-black bg-opacity-75 overflow-y-auto transition-opacity">
+    <div class="flex items-center justify-center min-h-screen p-4">
+        <div class="relative w-full max-w-lg bg-white rounded-xl shadow-2xl p-8 transform transition-all">
+
+            <div class="flex justify-between items-center mb-6">
+                <h3 id="modalTitle" class="text-2xl font-bold text-gray-900">Registrar Empleado</h3>
+                <button onclick="closeEmpleadoModal()" class="text-gray-400 hover:text-gray-600 focus:outline-none">
+                    <svg class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                            d="M6 18L18 6M6 6l12 12" />
+                    </svg>
+                </button>
+            </div>
+
+            <form id="empleadoForm">
+                {% csrf_token %}
+                <input type="hidden" id="empleadoId" name="idEmpleadoPK">
+                <input type="hidden" name="idTiendaFK" value="{{ tienda.idTiendaPK }}">
+
+                <div class="space-y-4">
+                    <div class="grid grid-cols-2 gap-4">
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-1">Nombres</label>
+                            <input type="text" id="nombres" name="nombres" required
+                                class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-pizza-red focus:border-pizza-red outline-none transition">
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-1">Apellidos Paterno</label>
+                            <input type="text" id="apellidosPater" name="apellidosPater" required
+                                class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-pizza-red focus:border-pizza-red outline-none transition">
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-4">
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-1">Apellidos Materno</label>
+                            <input type="text" id="apellidosMater" name="apellidosMater" required
+                                class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-pizza-red focus:border-pizza-red outline-none transition">
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-1">DNI</label>
+                            <input type="text" id="dni" name="dni" maxlength="8" pattern="[0-9]{8}"
+                                class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-pizza-red focus:border-pizza-red outline-none transition">
+                        </div>
+                    </div>
+
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">Cargo</label>
+                        <select id="cargo" name="cargo"
+                            class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-pizza-red focus:border-pizza-red outline-none bg-white">
+                            <option value="Crew">Crew</option>
+                            <option value="Entrenador">Entrenador</option>
+                            <option value="Gerente de Tienda">Gerente de Tienda</option>
+                            <option value="Asistente de Tienda">Asistente de Tienda</option>
+                            <option value="Otro">Otro</option>
+                        </select>
+                    </div>
+
+                    <div class="flex items-center mt-2">
+                        <input type="checkbox" id="estado" name="estado"
+                            class="h-4 w-4 text-pizza-red focus:ring-pizza-red border-gray-300 rounded">
+                        <label for="estado" class="ml-2 block text-sm text-gray-900">
+                            Empleado Activo
+                        </label>
+                    </div>
+                </div>
+
+                <div id="formFeedback" class="mt-4 text-sm text-red-600 hidden"></div>
+
+                <div class="mt-8 flex justify-end gap-3">
+                    <button type="button" onclick="closeEmpleadoModal()"
+                        class="px-4 py-2 bg-gray-100 hover:bg-gray-200 text-gray-700 rounded-lg font-medium transition">
+                        Cancelar
+                    </button>
+                    <button type="submit" id="submitBtn"
+                        class="px-4 py-2 bg-pizza-red hover:bg-red-700 text-white rounded-lg font-bold shadow-md transition transform active:scale-95">
+                        Guardar
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+<script>
+    // URL Base para la API (se definirá en urls.py)
+    const API_URL = "{% url 'empleado_api' %}";
+
+    function openEmpleadoModal(id = null, nombres = '', paterno = '', materno = '', dni = '', cargo = 'Crew', estado = true) {
+        // Reset
+        $('#formFeedback').addClass('hidden').html('');
+        $('#empleadoForm')[0].reset();
+
+        // Set values
+        $('#empleadoId').val(id || '');
+        $('#nombres').val(nombres);
+        $('#apellidosPater').val(paterno);
+        $('#apellidosMater').val(materno);
+        $('#dni').val(dni);
+        $('#cargo').val(cargo);
+        $('#estado').prop('checked', estado);
+
+        // UI Text
+        if (id) {
+            $('#modalTitle').text('Editar Empleado');
+            $('#submitBtn').text('Actualizar');
+        } else {
+            $('#modalTitle').text('Registrar Empleado');
+            $('#submitBtn').text('Guardar');
+            $('#estado').prop('checked', true); // Default true for new
+        }
+
+        $('#empleadoModal').removeClass('hidden');
+    }
+
+    function closeEmpleadoModal() {
+        $('#empleadoModal').addClass('hidden');
+    }
+
+    // Submit Handler
+    $('#empleadoForm').on('submit', function (e) {
+        e.preventDefault();
+        const btn = $('#submitBtn');
+        const feedback = $('#formFeedback');
+
+        btn.prop('disabled', true).addClass('opacity-50');
+        feedback.addClass('hidden');
+
+        const formData = {
+            idEmpleadoPK: $('#empleadoId').val(),
+            idTiendaFK: $('input[name="idTiendaFK"]').val(),
+            nombres: $('#nombres').val(),
+            apellidosPater: $('#apellidosPater').val(),
+            apellidosMater: $('#apellidosMater').val(),
+            dni: $('#dni').val() || null, // Send null if empty
+            cargo: $('#cargo').val(),
+            estado: $('#estado').is(':checked')
+        };
+
+        // Determine Logic (Create vs Update handled by Backend usually, or split here)
+        // We will send POST request; Backend will check PK to update or create.
+
+        $.ajax({
+            url: API_URL,
+            method: 'POST',
+            contentType: 'application/json',
+            headers: { 'X-CSRFToken': '{{ csrf_token }}' },
+            data: JSON.stringify(formData),
+            success: function (response) {
+                location.reload();
+            },
+            error: function (xhr) {
+                btn.prop('disabled', false).removeClass('opacity-50');
+                let msg = 'Error al guardar.';
+                if (xhr.responseJSON && xhr.responseJSON.error) {
+                    msg = xhr.responseJSON.error;
+                }
+                feedback.html(msg).removeClass('hidden');
+            }
+        });
+    });
+
+    // Close on click outside
+    $('#empleadoModal').click(function (e) {
+        if (e.target.id === 'empleadoModal') closeEmpleadoModal();
+    });
+</script>
+{% endblock %}

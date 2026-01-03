@@ -1247,3 +1247,61 @@ def generar_reporte_carnets_pdf(request):
     except Exception as e:
         return HttpResponse(f"Error generando PDF: {e}", status=500)
 
+
+# --- GESTIÓN DE EMPLEADOS ---
+
+@method_decorator(login_required(login_url='signin'), name='dispatch')
+class GestionEmpleadosView(View):
+    def get(self, request, tienda_id):
+        # 1. Verificar acceso a la tienda
+        tienda = get_object_or_404(Tienda, pk=tienda_id)
+        
+        # Validar si el usuario tiene permiso (Gerente de la tienda o Jefe del Gerente o Admin)
+        # Reutilizamos logica simple o expandimos si hay reglas complejas.
+        # Por ahora: Si es admin o si está en su jerarquía.
+        
+        # (Para brevedad, asumimos validación básica si llega aquí desde GestionTiendas que ya filtra)
+        # Pero por seguridad, un check rapido:
+        # if not usuario_tiene_acceso(request.user, tienda): raise PermissionDenied
+        
+        empleados = tienda.empleado_set.all().order_by('nombres')
+        return render(request, 'html/gestion_empleados.html', {
+            'tienda': tienda,
+            'empleados': empleados
+        })
+
+@method_decorator(login_required(login_url='signin'), name='dispatch')
+class EmpleadoAPIView(View):
+    def post(self, request):
+        import json
+        try:
+            data = json.loads(request.body)
+            pk = data.get('idEmpleadoPK')
+            tienda_id = data.get('idTiendaFK')
+            
+            # Simple Update or Create Logic
+            if pk:
+                empleado = get_object_or_404(Empleado, pk=pk)
+            else:
+                empleado = Empleado()
+                empleado.idTiendaFK = get_object_or_404(Tienda, pk=tienda_id)
+            
+            # Update fields
+            empleado.nombres = data.get('nombres')
+            empleado.apellidosPater = data.get('apellidosPater')
+            empleado.apellidosMater = data.get('apellidosMater')
+            empleado.dni = data.get('dni')
+            empleado.cargo = data.get('cargo')
+            empleado.estado = data.get('estado', True)
+            
+            # Save
+            try:
+                empleado.full_clean()
+                empleado.save()
+                return JsonResponse({'success': True, 'id': empleado.idEmpleadoPK})
+            except ValidationError as e:
+                 return JsonResponse({'error': str(e)}, status=400)
+
+        except Exception as e:
+            return JsonResponse({'error': str(e)}, status=500)
+

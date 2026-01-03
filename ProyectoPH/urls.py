@@ -57,6 +57,8 @@ urlpatterns = [
     path('api/carnets/<int:pk>/', CarnetRetrieveUpdateAPIView.as_view(), name='carnet-retrieve-update'),
     path('api/admin/run-migrations/', views.run_migrations, name='run_migrations'),
     path('gestion-tiendas/', views.GestionTiendasView.as_view(), name='gestion_tiendas'),
+    path('gestion-tiendas/<int:tienda_id>/empleados/', views.GestionEmpleadosView.as_view(), name='gestion_empleados'),
+    path('api/empleados/save/', views.EmpleadoAPIView.as_view(), name='empleado_api'),
     path('reporte-carnets-pdf/', views.generar_reporte_carnets_pdf, name='reporte_carnets_pdf'),
 ]
 
