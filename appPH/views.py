@@ -20,9 +20,9 @@ from rest_framework.response import Response
 from rest_framework import status, permissions, generics
 from rest_framework.parsers import MultiPartParser, FormParser
 from weasyprint import HTML, CSS
-from django.http import HttpResponse
+from django.http import HttpResponse, JsonResponse
 from django.views.generic.edit import UpdateView # Importamos UpdateView genérica
-from django.views.generic import ListView
+from django.views.generic import ListView, View
 from django.urls import reverse_lazy
 
 # ... (imports continues)
