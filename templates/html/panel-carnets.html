@@ -56,7 +56,8 @@
             {% endif %}
         </div>
 
-        <div id="faltantes-list-{{ tienda.id }}" class="p-4 hidden border-t border-red-100 bg-red-50">
+        <div id="faltantes-list-{{ tienda.id }}"
+            class="p-4 hidden border-t border-red-100 bg-red-50 max-h-48 overflow-y-auto custom-scrollbar">
             <h3 class="text-sm font-bold text-red-700 mb-2">Empleados a notificar:</h3>
             <ul class="list-disc list-inside space-y-1 text-sm text-red-600">
                 {% for empleado in tienda.empleados_faltantes %}
@@ -80,7 +81,7 @@
             </ul>
         </div>
 
-        <div class="p-4 flex-grow overflow-y-auto">
+        <div class="p-4 flex-grow overflow-y-auto max-h-80 custom-scrollbar">
             <h3 class="text-xs font-semibold uppercase text-gray-500 mb-2">
                 Carnets Vigentes ({{ tienda.carnets_vigentes|length }})
             </h3>
