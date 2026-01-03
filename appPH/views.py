@@ -137,6 +137,7 @@ def home(request):
                 'mensaje': f"El carnet de <strong>{carnet.idEmpleadoFK.nombres}</strong> ({carnet.idEmpleadoFK.idTiendaFK.codigoTienda}) vence en {dias_restantes} días.",
                 'fecha': carnet.fechaVencimiento,
                 'tipo': tipo_alerta,
+                'url': 'panel_carnets'
             })
 
         # 2.4 Buscar Empleados SIN Carnet (Prioridad Alta)
