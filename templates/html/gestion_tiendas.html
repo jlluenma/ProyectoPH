@@ -8,31 +8,7 @@
             <h1 class="text-3xl font-extrabold text-gray-900">Gestión de Tiendas</h1>
             <p class="text-gray-500 mt-2">Visión general de tus tiendas asignadas y su personal.</p>
 
-            <!-- DEBUG TEMPORAL -->
-            <div class="bg-yellow-50 border-l-4 border-yellow-400 p-4 mt-4 text-xs font-mono mb-6">
-                <p><strong>Usuario:</strong> {{ debug_info.usuario }}</p>
-                <p><strong>Rol Detectado:</strong> {{ debug_info.rol }}</p>
 
-                <table class="mt-2 w-full border-collapse border border-yellow-300">
-                    <tr class="bg-yellow-200">
-                        <th class="border p-1">Tienda</th>
-                        <th class="border p-1">Gerente</th>
-                        <th class="border p-1">Jefe del Gerente</th>
-                        <th class="border p-1">¿Visible?</th>
-                    </tr>
-                    {% for t in debug_info.detalle_tiendas %}
-                    <tr>
-                        <td class="border p-1">{{ t.codigo }}</td>
-                        <td class="border p-1">{{ t.gerente }}</td>
-                        <td class="border p-1">{{ t.jefe_del_gerente }}</td>
-                        <td
-                            class="border p-1 font-bold {% if t.visible_para_mi %}text-green-600{% else %}text-red-600{% endif %}">
-                            {{ t.visible_para_mi }}
-                        </td>
-                    </tr>
-                    {% endfor %}
-                </table>
-            </div>
         </div>
         <a href="{% url 'home' %}"
             class="bg-white border border-gray-300 text-gray-700 hover:bg-gray-50 font-bold py-2 px-4 rounded-lg shadow-sm transition flex items-center gap-2">

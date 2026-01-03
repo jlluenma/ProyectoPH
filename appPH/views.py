@@ -1058,30 +1058,5 @@ class GestionTiendasView(ListView):
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
-        usuario = get_object_or_404(Usuario, user=self.request.user)
-        rol_lower = usuario.idRolFK.nombreRol.lower() if usuario.idRolFK else "sin rol"
-        total_tiendas = Tienda.objects.count()
-        filtered_tiendas = self.get_queryset().count()
-        
-        # DEBUG DETALLADO DE JERARQUÍA
-        all_stores_debug = []
-        for t in Tienda.objects.all():
-             gerente = t.idGerenteFK
-             jefe = gerente.idJefeFK if gerente else None
-             all_stores_debug.append({
-                 'codigo': t.codigoTienda,
-                 'gerente': gerente.nombreUsuario if gerente else "Nadie",
-                 'jefe_del_gerente': jefe.nombreUsuario if jefe else "Nadie",
-                 'visible_para_mi': (gerente == usuario) or (jefe == usuario)
-             })
-
-        context['debug_info'] = {
-            'usuario': usuario.nombreUsuario,
-            'rol': rol_lower,
-            'es_admin': "administrador" in rol_lower,
-            'total_db': total_tiendas,
-            'filtered': filtered_tiendas,
-            'detalle_tiendas': all_stores_debug
-        }
         return context
 
