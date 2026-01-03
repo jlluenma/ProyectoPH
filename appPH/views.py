@@ -1208,7 +1208,8 @@ def generar_reporte_carnets_pdf(request):
                          'label': label,
                          'count': count,
                          'pct': pct,
-                         'color': color
+                         'color': color,
+                         'slug': key
                      })
         
         reporte_tiendas.append({

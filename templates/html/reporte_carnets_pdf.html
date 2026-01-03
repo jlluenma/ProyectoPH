@@ -223,7 +223,7 @@
                     </td>
                     {% endif %}
 
-                    <td style="padding: 6px; border: 1px solid #ddd; color: {{ stat.color }}; font-weight: bold;">
+                    <td class="status-{{ stat.slug }}" style="padding: 6px; border: 1px solid #ddd;">
                         {{ stat.label }}
                     </td>
                     <td style="padding: 6px; border: 1px solid #ddd; text-align: center;">
@@ -259,8 +259,8 @@
     <div class="store-section">
         <div class="store-header">
             Tienda {{ tienda.codigo }} - {{ tienda.distrito }}
-            <span style="float: right; font-weight: normal; font-size: 12px;">Total: {{ tienda.empleados|length
-                }}</span>
+            <span style="float: right; font-weight: normal; font-size: 12px;">
+                Total: {{ tienda.empleados|length }}</span>
         </div>
 
         <table class="employee-table">
