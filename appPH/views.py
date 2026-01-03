@@ -618,6 +618,7 @@ def historialAuditorias(request):
         resultado__isnull=False 
     ).select_related(
         'idTiendaFK', 'idTipoFK', 'idGerenteFK' # Optimizamos la carga
+    )
     # Sort
     auditorias_historial = auditorias_historial.order_by('-fechaHora')
 
