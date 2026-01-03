@@ -94,8 +94,8 @@
                 </div>
 
                 <div>
-                    <label for="tipoAuditoria" class="block mb-2 text-sm font-semibold text-gray-700">Tipo de
-                        Auditoría</label>
+                    <label for="tipoAuditoria" class="block mb-2 text-sm font-semibold text-gray-700">
+                        Tipo de Auditoría</label>
                     <div class="relative">
                         <select id="tipoAuditoria"
                             class="block w-full p-3 bg-gray-50 border border-gray-300 text-gray-900 text-sm rounded-lg focus:ring-pizza-red focus:border-pizza-red cursor-pointer appearance-none">
@@ -116,8 +116,8 @@
 
                 <!-- OBSERVACIONES -->
                 <div>
-                    <label for="observaciones" class="block mb-2 text-sm font-semibold text-gray-700">Observaciones
-                        Iniciales (Opcional)</label>
+                    <label for="observaciones" class="block mb-2 text-sm font-semibold text-gray-700">
+                        Observaciones Iniciales (Opcional)</label>
                     <textarea id="observaciones" rows="3"
                         class="block p-3 w-full text-sm text-gray-900 bg-gray-50 rounded-lg border border-gray-300 focus:ring-pizza-red focus:border-pizza-red"
                         placeholder="Escribe notas previas al inicio..."></textarea>
@@ -179,7 +179,7 @@
             <h3 class="text-xs font-bold text-gray-500 uppercase">Últimas Actividades</h3>
         </div>
         <ul class="divide-y divide-gray-200">
-            {% for aud in auditorias|slice:":10" %}
+            {% for aud in auditorias|slice:":5" %}
             <li class="p-4 hover:bg-gray-50 transition group">
                 <div class="flex justify-between items-center">
                     <div>

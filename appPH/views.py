@@ -306,7 +306,7 @@ def panelAuditorias(request):
         # Filtramos para no mostrar auditorías vacías o rotas si las hubiera
         historial = Auditoria.objects.filter(
             idTiendaFK__in=ids_tiendas
-        ).select_related('idTiendaFK', 'idTipoFK', 'idGerenteFK').order_by('-fechaHora')[:50]
+        ).select_related('idTiendaFK', 'idTipoFK', 'idGerenteFK').order_by('-fechaHora')[:5]
 
     except Usuario.DoesNotExist:
         messages.error(request, "Usuario no configurado.")
