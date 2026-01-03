@@ -135,6 +135,11 @@ class CarnetSerializer(serializers.ModelSerializer):
             fecha_emision = fecha_emision or self.instance.fechaEmision
             fecha_vencimiento = fecha_vencimiento or self.instance.fechaVencimiento
 
+        # [WORKAROUND] Si la base de datos exige NOT NULL y no se envió fechaEmision, asignamos HOY
+        if not fecha_emision:
+            fecha_emision = date.today()
+            data['fechaEmision'] = fecha_emision
+
         if fecha_emision and fecha_vencimiento and fecha_vencimiento <= fecha_emision:
             raise serializers.ValidationError({
                 'fechaVencimiento': "La fecha de vencimiento debe ser posterior a la fecha de emisión."
