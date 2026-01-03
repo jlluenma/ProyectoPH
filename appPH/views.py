@@ -1050,10 +1050,11 @@ class GestionTiendasView(ListView):
         if "administrador" in rol_lower:
             return Tienda.objects.select_related('idGerenteFK', 'idGerenteFK__idEmpleadoFK').prefetch_related('empleado_set').all()
         
-        # Filtro jerárquico: Tiendas cuyo Gerente tiene como Jefe al usuario actual
+        # Filtro jerárquico: Tiendas de subordinados O tiendas donde el usuario es gerente directo
+        from django.db.models import Q
         return Tienda.objects.filter(
-            idGerenteFK__idJefeFK=usuario
-        ).select_related('idGerenteFK', 'idGerenteFK__idEmpleadoFK').prefetch_related('empleado_set')
+            Q(idGerenteFK__idJefeFK=usuario) | Q(idGerenteFK=usuario)
+        ).select_related('idGerenteFK', 'idGerenteFK__idEmpleadoFK').prefetch_related('empleado_set').distinct()
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
