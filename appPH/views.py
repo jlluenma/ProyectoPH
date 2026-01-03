@@ -1058,5 +1058,17 @@ class GestionTiendasView(ListView):
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
+        usuario = get_object_or_404(Usuario, user=self.request.user)
+        rol_lower = usuario.idRolFK.nombreRol.lower() if usuario.idRolFK else "sin rol"
+        total_tiendas = Tienda.objects.count()
+        filtered_tiendas = self.get_queryset().count()
+        
+        context['debug_info'] = {
+            'usuario': usuario.nombreUsuario,
+            'rol': rol_lower,
+            'es_admin': "administrador" in rol_lower,
+            'total_db': total_tiendas,
+            'filtered': filtered_tiendas
+        }
         return context
 
