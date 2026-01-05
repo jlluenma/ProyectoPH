@@ -177,6 +177,9 @@ def home(request):
         'notificaciones': notificaciones,
     })
     
+from django.views.decorators.csrf import ensure_csrf_cookie
+
+@ensure_csrf_cookie
 def SignIn(request):
     # Evita recargar login si ya hay sesión
     if request.user.is_authenticated:
@@ -1080,7 +1083,7 @@ class GestionTiendasView(ListView):
         try:
             self.usuario = Usuario.objects.get(user=request.user)
         except Usuario.DoesNotExist:
-            print("❌ Perfil de Usuario no encontrado para GestionTiendasView")
+            print("Perfil de Usuario no encontrado para GestionTiendasView")
             messages.error(request, "Tu perfil de usuario no está configurado correctamente.")
             return redirect('home')
         return super().dispatch(request, *args, **kwargs)
