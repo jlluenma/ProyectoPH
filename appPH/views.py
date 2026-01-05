@@ -1076,8 +1076,17 @@ class GestionTiendasView(ListView):
     template_name = 'html/gestion_tiendas.html'
     context_object_name = 'tiendas'
 
+    def dispatch(self, request, *args, **kwargs):
+        try:
+            self.usuario = Usuario.objects.get(user=request.user)
+        except Usuario.DoesNotExist:
+            print("❌ Perfil de Usuario no encontrado para GestionTiendasView")
+            messages.error(request, "Tu perfil de usuario no está configurado correctamente.")
+            return redirect('home')
+        return super().dispatch(request, *args, **kwargs)
+
     def get_queryset(self):
-        usuario = get_object_or_404(Usuario, user=self.request.user)
+        usuario = self.usuario
         rol_lower = usuario.idRolFK.nombreRol.lower() if usuario.idRolFK else ""
 
         if "administrador" in rol_lower:
