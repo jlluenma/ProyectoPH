@@ -96,7 +96,8 @@ def home(request):
     ROLES_GESTION_VISIBLE = [
         "gerente de área", "gerente de area", 
         "gerente regional", 
-        "administrador", "admin"
+        "administrador", "admin",
+        "gerente de tienda"
     ]
     es_rol_gestion_visible = rol_lower in ROLES_GESTION_VISIBLE
 
@@ -1301,13 +1302,30 @@ class GestionEmpleadosView(View):
         # 1. Verificar acceso a la tienda
         tienda = get_object_or_404(Tienda, pk=tienda_id)
         
-        # Validar si el usuario tiene permiso (Gerente de la tienda o Jefe del Gerente o Admin)
-        # Reutilizamos logica simple o expandimos si hay reglas complejas.
-        # Por ahora: Si es admin o si está en su jerarquía.
-        
-        # (Para brevedad, asumimos validación básica si llega aquí desde GestionTiendas que ya filtra)
-        # Pero por seguridad, un check rapido:
-        # if not usuario_tiene_acceso(request.user, tienda): raise PermissionDenied
+        # 2. Validación de Seguridad (Jurisdicción)
+        try:
+            usuario = Usuario.objects.get(user=request.user)
+            rol_lower = usuario.idRolFK.nombreRol.lower() if usuario.idRolFK else ""
+            tiene_acceso = False
+
+            if "administrador" in rol_lower:
+                tiene_acceso = True
+            elif tienda.idGerenteFK == usuario: # Gerente de Tienda (Propia)
+                tiene_acceso = True
+            elif tienda.idGerenteFK and tienda.idGerenteFK.idJefeFK == usuario: # Gerente de Área (Subordinada)
+                tiene_acceso = True
+            
+            if not tiene_acceso:
+                # Intento final: Verificar si el usuario es "Asistente" y su tienda asignada coincide
+                if usuario.idEmpleadoFK and usuario.idEmpleadoFK.idTiendaFK == tienda:
+                    tiene_acceso = True
+
+            if not tiene_acceso:
+                messages.error(request, "No tienes permiso para gestionar esta tienda.")
+                return redirect('gestion_tiendas')
+
+        except Usuario.DoesNotExist:
+            return redirect('home')
         
         empleados = tienda.empleado_set.all().order_by('nombres')
         return render(request, 'html/gestion_empleados.html', {
