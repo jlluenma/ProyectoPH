@@ -256,8 +256,10 @@
 <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
 <script>
     // --- UBIGEO API LOGIC ---
-    // Usamos archivos JSON estáticos hosteados en GitHub para simular una API robusta sin key
-    const BASE_URL_GEO = "https://raw.githubusercontent.com/ernestor/Peru-Ubigeo-SQL/master/json";
+    // Usamos archivos JSON locales
+    const URL_DEPARTAMENTOS = "{% static 'json/departamentos.json' %}";
+    const URL_PROVINCIAS = "{% static 'json/provincias.json' %}";
+    const URL_DISTRITOS = "{% static 'json/distritos.json' %}";
 
     let departamentos = [];
     let provincias = [];
@@ -268,24 +270,19 @@
         if (departamentos.length > 0) return; // Cache
 
         try {
-            // Nota: Estos JSONs tienen formato: [{id_ubigeo, nombre_ubigeo, ...}]
-            // Para simplificar, usaremos un hardcode básico si falla, o fetch real
-            const response = await fetch(`${BASE_URL_GEO}/departamentos.json`);
-            const data = await response.json();
-            departamentos = data;
+            const response = await fetch(URL_DEPARTAMENTOS);
+            departamentos = await response.json();
 
             const select = $('#selectDepartamento');
             select.empty().append('<option value="">Seleccione...</option>');
 
-            data.forEach(d => {
-                // Ajuste según estructura del JSON de ernestor
-                // id_ubigeo: "01" (Lima?), nombre_ubigeo: "Amazonas"
-                select.append(`<option value="${d.id_ubigeo}">${d.nombre_ubigeo}</option>`);
+            departamentos.forEach(d => {
+                // Nuevo JSON: { id: "01", name: "Amazonas" }
+                select.append(`<option value="${d.id}">${d.name}</option>`);
             });
         } catch (e) {
-            console.error("Error loading Geo API", e);
-            // Fallback manual si falla la API externa
-            $('#selectDepartamento').append('<option value="15">Lima</option>');
+            console.error("Error loading Geo JSON", e);
+            $('#selectDepartamento').append('<option value="15">Lima (Fallback)</option>');
         }
     }
 
@@ -300,18 +297,17 @@
         if (!depId) return;
 
         try {
-            // Provincias filtramos por prefijo de ubigeo (ej: 01xxxx)
             if (provincias.length === 0) {
-                const res = await fetch(`${BASE_URL_GEO}/provincias.json`);
+                const res = await fetch(URL_PROVINCIAS);
                 provincias = await res.json();
             }
 
-            // Filtro: id_ubigeo empieza con depId y no es el dep mismo
-            const filtradas = provincias.filter(p => p.id_ubigeo.startsWith(depId));
+            // Filtro: "department_id": "01"
+            const filtradas = provincias.filter(p => p.department_id === depId);
 
             provSelect.empty().append('<option value="">Seleccione...</option>');
             filtradas.forEach(p => {
-                provSelect.append(`<option value="${p.id_ubigeo}">${p.nombre_ubigeo}</option>`);
+                provSelect.append(`<option value="${p.id}">${p.name}</option>`);
             });
             provSelect.prop('disabled', false).removeClass('bg-gray-100');
 
@@ -331,15 +327,16 @@
 
         try {
             if (distritos.length === 0) {
-                const res = await fetch(`${BASE_URL_GEO}/distritos.json`);
+                const res = await fetch(URL_DISTRITOS);
                 distritos = await res.json();
             }
 
-            const filtrados = distritos.filter(d => d.id_ubigeo.startsWith(provId));
+            // Filtro: "province_id": "0101"
+            const filtrados = distritos.filter(d => d.province_id === provId);
 
             distSelect.empty().append('<option value="">Seleccione...</option>');
             filtrados.forEach(d => {
-                distSelect.append(`<option value="${d.id_ubigeo}">${d.nombre_ubigeo}</option>`);
+                distSelect.append(`<option value="${d.id}">${d.name}</option>`);
             });
             distSelect.prop('disabled', false).removeClass('bg-gray-100');
 
