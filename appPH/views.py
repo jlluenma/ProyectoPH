@@ -1368,3 +1368,57 @@ class EmpleadoAPIView(View):
         except Exception as e:
             return JsonResponse({'error': str(e)}, status=500)
 
+
+@method_decorator(login_required(login_url='signin'), name='dispatch')
+class TiendaCreateAPIView(View):
+    def post(self, request):
+        import json
+        try:
+            data = json.loads(request.body)
+            usuario = Usuario.objects.get(user=request.user)
+            rol_lower = usuario.idRolFK.nombreRol.lower() if usuario.idRolFK else ""
+
+            # 1. Validar Permisos
+            if rol_lower not in ["gerente de área", "gerente regional", "administrador"]:
+                return JsonResponse({'error': 'No tienes permisos para crear tiendas.'}, status=403)
+
+            # 2. Determinar Marca (Inferencia)
+            marca = None
+            # Intento A: Desde su asignación directa (si fuera gerente de tienda, pero aquí es de área)
+            if usuario.idEmpleadoFK and usuario.idEmpleadoFK.idTiendaFK:
+                marca = usuario.idEmpleadoFK.idTiendaFK.idMarcaFK
+            
+            # Intento B: Desde sus subordinados (Tiendas que ya gestiona)
+            if not marca:
+                tienda_existente = Tienda.objects.filter(idGerenteFK__idJefeFK=usuario).first()
+                if tienda_existente:
+                    marca = tienda_existente.idMarcaFK
+            
+            # Intento C: Fallback para Admin o si es la primera tienda absoluta
+            if not marca:
+                # Si es admin, quizás permitir elegir, pero por ahora tomamos la primera marca activa
+                # O lanzamos error si no se puede determinar
+                 marca = Marca.objects.filter(estado=True).first()
+
+            if not marca:
+                 return JsonResponse({'error': 'No se pudo determinar la marca de la tienda. Contacte soporte.'}, status=400)
+
+            # 3. Crear Tienda
+            codigo = data.get('codigoTienda', '').strip().upper()
+            if Tienda.objects.filter(codigoTienda=codigo).exists():
+                return JsonResponse({'error': f'El código {codigo} ya existe.'}, status=400)
+
+            tienda = Tienda.objects.create(
+                idMarcaFK=marca,
+                codigoTienda=codigo,
+                departamento=data.get('departamento'),
+                provincia=data.get('provincia'),
+                distrito=data.get('distrito'),
+                direccion=data.get('direccion'),
+                estado=True
+            )
+            
+            return JsonResponse({'message': 'Tienda creada exitosamente.', 'id': tienda.pk})
+
+        except Exception as e:
+            return JsonResponse({'error': str(e)}, status=500)

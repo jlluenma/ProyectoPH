@@ -8,17 +8,32 @@
             <h1 class="text-3xl font-extrabold text-gray-900">Gestión de Tiendas</h1>
             <p class="text-gray-500 mt-2">Visión general de tus tiendas asignadas y su personal.</p>
 
-
         </div>
-        <a href="{% url 'home' %}"
-            class="bg-white border border-gray-300 text-gray-700 hover:bg-gray-50 font-bold py-2 px-4 rounded-lg shadow-sm transition flex items-center gap-2">
-            <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" viewBox="0 0 20 20" fill="currentColor">
-                <path fill-rule="evenodd"
-                    d="M9.707 16.707a1 1 0 01-1.414 0l-6-6a1 1 0 010-1.414l6-6a1 1 0 011.414 1.414L5.414 9H17a1 1 0 110 2H5.414l4.293 4.293a1 1 0 010 1.414z"
-                    clip-rule="evenodd" />
-            </svg>
-            Volver
-        </a>
+
+        <div class="flex gap-2">
+            {% if "gerente de área" in request.user.cuenta_usuario.idRolFK.nombreRol.lower or "administrador" in
+            request.user.cuenta_usuario.idRolFK.nombreRol.lower %}
+            <button onclick="openNuevaTiendaModal()"
+                class="bg-pizza-red hover:bg-red-700 text-white font-bold py-2 px-4 rounded-lg shadow-sm transition flex items-center gap-2">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" viewBox="0 0 20 20" fill="currentColor">
+                    <path fill-rule="evenodd"
+                        d="M10 3a1 1 0 011 1v5h5a1 1 0 110 2h-5v5a1 1 0 11-2 0v-5H4a1 1 0 110-2h5V4a1 1 0 011-1z"
+                        clip-rule="evenodd" />
+                </svg>
+                Nueva Tienda
+            </button>
+            {% endif %}
+
+            <a href="{% url 'home' %}"
+                class="bg-white border border-gray-300 text-gray-700 hover:bg-gray-50 font-bold py-2 px-4 rounded-lg shadow-sm transition flex items-center gap-2">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" viewBox="0 0 20 20" fill="currentColor">
+                    <path fill-rule="evenodd"
+                        d="M9.707 16.707a1 1 0 01-1.414 0l-6-6a1 1 0 010-1.414l6-6a1 1 0 011.414 1.414L5.414 9H17a1 1 0 110 2H5.414l4.293 4.293a1 1 0 010 1.414z"
+                        clip-rule="evenodd" />
+                </svg>
+                Volver
+            </a>
+        </div>
     </div>
 </div>
 
@@ -159,4 +174,233 @@
     </div>
     {% endfor %}
 </div>
+</div>
+
+<!-- MODAL NUEVA TIENDA -->
+<div id="nuevaTiendaModal"
+    class="fixed inset-0 z-[100] hidden bg-black bg-opacity-75 overflow-y-auto transition-opacity">
+    <div class="flex items-center justify-center min-h-screen p-4">
+        <div class="relative w-full max-w-2xl bg-white rounded-xl shadow-2xl p-8 transform transition-all">
+
+            <div class="flex justify-between items-center mb-6">
+                <h3 class="text-2xl font-bold text-gray-900">Nueva Tienda</h3>
+                <button onclick="closeNuevaTiendaModal()" class="text-gray-400 hover:text-gray-600 focus:outline-none">
+                    <svg class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                            d="M6 18L18 6M6 6l12 12" />
+                    </svg>
+                </button>
+            </div>
+
+            <form id="nuevaTiendaForm">
+                {% csrf_token %}
+                <div class="space-y-4">
+                    <!-- Código y Marca (Implícita) -->
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">Código de Tienda (Único)</label>
+                        <input type="text" name="codigoTienda" pattern="PH-[0-9]{3}" placeholder="Ej: PH-045" required
+                            class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-pizza-red outline-none uppercase">
+                        <p class="text-xs text-gray-500 mt-1">Formato sugerido: PH-XXX</p>
+                    </div>
+
+                    <!-- UBICACIÓN API -->
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-1">Departamento</label>
+                            <select id="selectDepartamento" name="departamento" required
+                                class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-pizza-red outline-none bg-white">
+                                <option value="">Seleccione...</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-1">Provincia</label>
+                            <select id="selectProvincia" name="provincia" required disabled
+                                class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-pizza-red outline-none bg-gray-100">
+                                <option value="">Seleccione...</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-1">Distrito</label>
+                            <select id="selectDistrito" name="distrito" required disabled
+                                class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-pizza-red outline-none bg-gray-100">
+                                <option value="">Seleccione...</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">Dirección Exacta</label>
+                        <input type="text" name="direccion" required
+                            class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-pizza-red outline-none">
+                    </div>
+                </div>
+
+                <div id="tiendaFeedback" class="mt-4 text-sm text-red-600 hidden"></div>
+
+                <div class="mt-8 flex justify-end gap-3">
+                    <button type="button" onclick="closeNuevaTiendaModal()"
+                        class="px-4 py-2 bg-gray-100 hover:bg-gray-200 text-gray-700 rounded-lg font-medium transition">
+                        Cancelar
+                    </button>
+                    <button type="submit" id="btnCrearTienda"
+                        class="px-4 py-2 bg-pizza-red hover:bg-red-700 text-white rounded-lg font-bold shadow-md transition">
+                        Crear Tienda
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+<script>
+    // --- UBIGEO API LOGIC ---
+    // Usamos archivos JSON estáticos hosteados en GitHub para simular una API robusta sin key
+    const BASE_URL_GEO = "https://raw.githubusercontent.com/ernestor/Peru-Ubigeo-SQL/master/json";
+
+    let departamentos = [];
+    let provincias = [];
+    let distritos = [];
+
+    // Pre-cargar Departamentos al abrir modal (o al inicio)
+    async function loadDepartamentos() {
+        if (departamentos.length > 0) return; // Cache
+
+        try {
+            // Nota: Estos JSONs tienen formato: [{id_ubigeo, nombre_ubigeo, ...}]
+            // Para simplificar, usaremos un hardcode básico si falla, o fetch real
+            const response = await fetch(`${BASE_URL_GEO}/departamentos.json`);
+            const data = await response.json();
+            departamentos = data;
+
+            const select = $('#selectDepartamento');
+            select.empty().append('<option value="">Seleccione...</option>');
+
+            data.forEach(d => {
+                // Ajuste según estructura del JSON de ernestor
+                // id_ubigeo: "01" (Lima?), nombre_ubigeo: "Amazonas"
+                select.append(`<option value="${d.id_ubigeo}">${d.nombre_ubigeo}</option>`);
+            });
+        } catch (e) {
+            console.error("Error loading Geo API", e);
+            // Fallback manual si falla la API externa
+            $('#selectDepartamento').append('<option value="15">Lima</option>');
+        }
+    }
+
+    $('#selectDepartamento').change(async function () {
+        const depId = $(this).val();
+        const provSelect = $('#selectProvincia');
+        const distSelect = $('#selectDistrito');
+
+        provSelect.prop('disabled', true).empty().append('<option value="">Cargando...</option>').addClass('bg-gray-100');
+        distSelect.prop('disabled', true).empty().append('<option value="">Seleccione...</option>').addClass('bg-gray-100');
+
+        if (!depId) return;
+
+        try {
+            // Provincias filtramos por prefijo de ubigeo (ej: 01xxxx)
+            if (provincias.length === 0) {
+                const res = await fetch(`${BASE_URL_GEO}/provincias.json`);
+                provincias = await res.json();
+            }
+
+            // Filtro: id_ubigeo empieza con depId y no es el dep mismo
+            const filtradas = provincias.filter(p => p.id_ubigeo.startsWith(depId));
+
+            provSelect.empty().append('<option value="">Seleccione...</option>');
+            filtradas.forEach(p => {
+                provSelect.append(`<option value="${p.id_ubigeo}">${p.nombre_ubigeo}</option>`);
+            });
+            provSelect.prop('disabled', false).removeClass('bg-gray-100');
+
+        } catch (e) {
+            console.error(e);
+            provSelect.empty().append('<option value="1501">Lima</option>').prop('disabled', false);
+        }
+    });
+
+    $('#selectProvincia').change(async function () {
+        const provId = $(this).val();
+        const distSelect = $('#selectDistrito');
+
+        distSelect.prop('disabled', true).empty().append('<option value="">Cargando...</option>').addClass('bg-gray-100');
+
+        if (!provId) return;
+
+        try {
+            if (distritos.length === 0) {
+                const res = await fetch(`${BASE_URL_GEO}/distritos.json`);
+                distritos = await res.json();
+            }
+
+            const filtrados = distritos.filter(d => d.id_ubigeo.startsWith(provId));
+
+            distSelect.empty().append('<option value="">Seleccione...</option>');
+            filtrados.forEach(d => {
+                distSelect.append(`<option value="${d.id_ubigeo}">${d.nombre_ubigeo}</option>`);
+            });
+            distSelect.prop('disabled', false).removeClass('bg-gray-100');
+
+        } catch (e) {
+            console.error(e);
+            distSelect.empty().append('<option value="150101">Lima</option>');
+        }
+    });
+
+
+    // --- UI/UX ---
+
+    function openNuevaTiendaModal() {
+        $('#nuevaTiendaModal').removeClass('hidden');
+        loadDepartamentos(); // Trigger lazy load
+    }
+
+    function closeNuevaTiendaModal() {
+        $('#nuevaTiendaModal').addClass('hidden');
+        $('#nuevaTiendaForm')[0].reset();
+        $('#tiendaFeedback').addClass('hidden');
+    }
+
+    $('#nuevaTiendaForm').on('submit', function (e) {
+        e.preventDefault();
+        const btn = $('#btnCrearTienda');
+        const feedback = $('#tiendaFeedback');
+
+        btn.prop('disabled', true).addClass('opacity-50');
+        feedback.addClass('hidden');
+
+        // Get Text Names instead of IDs for backend storage
+        const depName = $('#selectDepartamento option:selected').text();
+        const provName = $('#selectProvincia option:selected').text();
+        const distName = $('#selectDistrito option:selected').text();
+
+        const data = {
+            codigoTienda: $('input[name="codigoTienda"]').val(),
+            departamento: depName,
+            provincia: provName,
+            distrito: distName,
+            direccion: $('input[name="direccion"]').val()
+        };
+
+        $.ajax({
+            url: "{% url 'tienda_create_api' %}",
+            method: 'POST',
+            contentType: 'application/json',
+            headers: { 'X-CSRFToken': '{{ csrf_token }}' },
+            data: JSON.stringify(data),
+            success: function (response) {
+                location.reload();
+            },
+            error: function (xhr) {
+                btn.prop('disabled', false).removeClass('opacity-50');
+                let msg = 'Error al crear tienda.';
+                if (xhr.responseJSON && xhr.responseJSON.error) {
+                    msg = xhr.responseJSON.error;
+                }
+                feedback.html(msg).removeClass('hidden');
+            }
+        });
+    });
+</script>
 {% endblock %}
