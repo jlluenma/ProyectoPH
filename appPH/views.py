@@ -1104,6 +1104,8 @@ class GestionTiendasView(ListView):
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
+        rol_lower = self.usuario.idRolFK.nombreRol.lower() if self.usuario.idRolFK else ""
+        context['can_create_store'] = "gerente de área" in rol_lower or "administrador" in rol_lower
         return context
 
 # --- REPORTE PDF DE CARNETS ---
