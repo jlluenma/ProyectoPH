@@ -67,8 +67,11 @@
                         </span>
                     </td>
                     <td class="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
-                        <button
-                            onclick='openEmpleadoModal("{{ emp.idEmpleadoPK }}", "{{ emp.nombres }}", "{{ emp.apellidosPater }}", "{{ emp.apellidosMater }}", "{{ emp.dni|default:}}", "{{ emp.cargo|default: }}", "{{ emp.estado|lower }}")'
+                        <button onclick="openEditModal(this)" data-id="{{ emp.idEmpleadoPK }}"
+                            data-nombres="{{ emp.nombres }}" data-paterno="{{ emp.apellidosPater }}"
+                            data-materno="{{ emp.apellidosMater }}" data-dni="{{ emp.dni|default_if_none:'' }}"
+                            data-cargo="{{ emp.cargo|default_if_none:'' }}"
+                            data-estado="{{ emp.estado|yesno:'true,false' }}"
                             class="text-blue-600 hover:text-blue-900 bg-blue-50 hover:bg-blue-100 px-3 py-1 rounded-md transition mr-2">
                             Editar
                         </button>
@@ -175,6 +178,19 @@
 <script>
     // URL Base para la API (se definirá en urls.py)
     const API_URL = "{% url 'empleado_api' %}";
+
+    function openEditModal(btn) {
+        var $btn = $(btn);
+        openEmpleadoModal(
+            $btn.attr('data-id'),
+            $btn.attr('data-nombres'),
+            $btn.attr('data-paterno'),
+            $btn.attr('data-materno'),
+            $btn.attr('data-dni'),
+            $btn.attr('data-cargo'),
+            $btn.data('estado')
+        );
+    }
 
     function openEmpleadoModal(id = null, nombres = '', paterno = '', materno = '', dni = '', cargo = 'Crew', estado = true) {
         // Reset
