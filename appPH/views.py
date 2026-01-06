@@ -1316,6 +1316,8 @@ class GestionEmpleadosView(View):
                 tiene_acceso = True
             elif tienda.idGerenteFK and tienda.idGerenteFK.idJefeFK == usuario: # Gerente de Área (Subordinada)
                 tiene_acceso = True
+            elif tienda.idGerenteFK is None and rol_lower in ["gerente de área", "gerente regional"]: # Tienda Huérfana
+                tiene_acceso = True
             
             if not tiene_acceso:
                 # Intento final: Verificar si el usuario es "Asistente" y su tienda asignada coincide
@@ -1363,9 +1365,52 @@ class EmpleadoAPIView(View):
             try:
                 empleado.full_clean()
                 empleado.save()
+
+                # --- AUTO-PROMOCIÓN A GERENTE DE TIENDA Y USUARIO ---
+                if empleado.cargo and "gerente de tienda" in empleado.cargo.lower() and empleado.estado:
+                    # 1. Verificar si ya existe usuario
+                    if not hasattr(empleado, 'usuario_sistema'):
+                        from django.contrib.auth.models import User
+                        from appPH.models import Rol
+                        
+                        # Crear User si no existe
+                        user_obj = None
+                        if not User.objects.filter(username=empleado.dni).exists():
+                            user_obj = User.objects.create_user(username=empleado.dni, password=empleado.dni)
+                        else:
+                            user_obj = User.objects.get(username=empleado.dni)
+                        
+                        # Obtener Rol
+                        rol_gerente, _ = Rol.objects.get_or_create(nombreRol="Gerente de Tienda", defaults={'descripcion': 'Responsable', 'estado': True})
+                        
+                        # Crear Usuario
+                        # Jefe = El usuario actual (request.user -> Usuario)
+                        jefe_area = Usuario.objects.get(user=request.user)
+                        
+                        Usuario.objects.create(
+                            user=user_obj,
+                            idRolFK=rol_gerente,
+                            idJefeFK=jefe_area,
+                            idEmpleadoFK=empleado,
+                            nombreUsuario=empleado.dni,
+                            estado=True
+                        )
+                    
+                    # 2. Asignar como Gerente de la Tienda (Si la tienda no tiene o es este mismo)
+                    tienda_obj = empleado.idTiendaFK
+                    if tienda_obj and (tienda_obj.idGerenteFK is None or tienda_obj.idGerenteFK.idEmpleadoFK == empleado):
+                        # Recargar usuario_sistema por si acaso se acaba de crear
+                        empleado.refresh_from_db()
+                        if hasattr(empleado, 'usuario_sistema'):
+                            tienda_obj.idGerenteFK = empleado.usuario_sistema
+                            tienda_obj.save()
+
                 return JsonResponse({'success': True, 'id': empleado.idEmpleadoPK})
             except ValidationError as e:
                  return JsonResponse({'error': str(e)}, status=400)
+            except Exception as e:
+                 # Catch-all para errores de usuario/rol
+                 return JsonResponse({'error': f"Error al promocionar gerente: {str(e)}"}, status=500)
 
         except Exception as e:
             return JsonResponse({'error': str(e)}, status=500)
