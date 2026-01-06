@@ -1366,8 +1366,12 @@ class EmpleadoAPIView(View):
                 empleado.full_clean()
                 empleado.save()
 
-                # --- AUTO-PROMOCIÓN A GERENTE DE TIENDA Y USUARIO ---
-                if empleado.cargo and "gerente de tienda" in empleado.cargo.lower() and empleado.estado:
+                # --- AUTO-PROMOCIÓN A USUARIO (Gerente de Tienda o Asistente Gerencial) ---
+                cargo_lower = empleado.cargo.lower() if empleado.cargo else ""
+                es_gerente = "gerente de tienda" in cargo_lower
+                es_asistente = "asistente gerencial" in cargo_lower
+
+                if (es_gerente or es_asistente) and empleado.estado:
                     # 1. Verificar si ya existe usuario
                     if not hasattr(empleado, 'usuario_sistema'):
                         from django.contrib.auth.models import User
@@ -1380,30 +1384,82 @@ class EmpleadoAPIView(View):
                         else:
                             user_obj = User.objects.get(username=empleado.dni)
                         
-                        # Obtener Rol
-                        rol_gerente, _ = Rol.objects.get_or_create(nombreRol="Gerente de Tienda", defaults={'descripcion': 'Responsable', 'estado': True})
+                        # Determinar Rol
+                        rol_nombre = "Gerente de Tienda" if es_gerente else "Asistente Gerencial"
+                        rol_obj, _ = Rol.objects.get_or_create(nombreRol__iexact=rol_nombre, defaults={'nombreRol': rol_nombre, 'descripcion': 'Rol generado automáticamente', 'estado': True})
                         
-                        # Crear Usuario
-                        # Jefe = El usuario actual (request.user -> Usuario)
-                        jefe_area = Usuario.objects.get(user=request.user)
+                        # Determinar Jefe Directo
+                        jefe_directo = None
+                        tienda_obj = empleado.idTiendaFK
+
+                        if es_gerente:
+                            # Jefe es el Usuario actual (Gerente de Área/Regional)
+                            try:
+                                jefe_directo = Usuario.objects.get(user=request.user)
+                            except: pass
+                        elif es_asistente:
+                            # Jefe es el Gerente de la Tienda
+                            if tienda_obj and tienda_obj.idGerenteFK:
+                                jefe_directo = tienda_obj.idGerenteFK
+                            else:
+                                # Fallback: Usuario actual (Area Manager) si la tienda no tiene gerente aún
+                                try:
+                                    jefe_directo = Usuario.objects.get(user=request.user)
+                                except: pass
                         
                         Usuario.objects.create(
                             user=user_obj,
-                            idRolFK=rol_gerente,
-                            idJefeFK=jefe_area,
+                            idRolFK=rol_obj,
+                            idJefeFK=jefe_directo,
                             idEmpleadoFK=empleado,
                             nombreUsuario=empleado.dni,
                             estado=True
                         )
+                    else:
+                        # 🔄 LOGIC DE ACTUALIZACIÓN (Upgrade)
+                        # Si el empleado ya tiene usuario (ej. se registró manual), actualizamos su Rol y Jefe
+                        perfil = empleado.usuario_sistema
+                        
+                        # Determinar Rol (Solo actualizamos si no es Admin/Regional para evitar downgrades accidentales)
+                        rol_nombre = "Gerente de Tienda" if es_gerente else "Asistente Gerencial"
+                        current_rol_name = perfil.idRolFK.nombreRol.lower() if perfil.idRolFK else ""
+                        
+                        if "administrador" not in current_rol_name and "gerente regional" not in current_rol_name:
+                             rol_obj, _ = Rol.objects.get_or_create(nombreRol__iexact=rol_nombre, defaults={'nombreRol': rol_nombre, 'descripcion': 'Rol auto-asignado', 'estado': True})
+                             perfil.idRolFK = rol_obj
+                        
+                        # Determinar Jefe (Misma lógica)
+                        jefe_directo = None
+                        tienda_obj = empleado.idTiendaFK
+
+                        if es_gerente:
+                            try:
+                                jefe_directo = Usuario.objects.get(user=request.user)
+                            except: pass
+                        elif es_asistente:
+                            if tienda_obj and tienda_obj.idGerenteFK:
+                                jefe_directo = tienda_obj.idGerenteFK
+                            else:
+                                try:
+                                    jefe_directo = Usuario.objects.get(user=request.user)
+                                except: pass
+                        
+                        if jefe_directo:
+                            perfil.idJefeFK = jefe_directo
+                        
+                        perfil.save()
                     
-                    # 2. Asignar como Gerente de la Tienda (Si la tienda no tiene o es este mismo)
-                    tienda_obj = empleado.idTiendaFK
-                    if tienda_obj and (tienda_obj.idGerenteFK is None or tienda_obj.idGerenteFK.idEmpleadoFK == empleado):
-                        # Recargar usuario_sistema por si acaso se acaba de crear
-                        empleado.refresh_from_db()
-                        if hasattr(empleado, 'usuario_sistema'):
-                            tienda_obj.idGerenteFK = empleado.usuario_sistema
-                            tienda_obj.save()
+                    # 2. Asignar como Gerente de la Tienda (Solo si es Gerente)
+                    if es_gerente:
+                         tienda_obj = empleado.idTiendaFK
+                         if tienda_obj and (tienda_obj.idGerenteFK is None or tienda_obj.idGerenteFK.idEmpleadoFK == empleado):
+                            # Recargar usuario_sistema
+                            empleado.refresh_from_db()
+                            if hasattr(empleado, 'usuario_sistema'):
+                                tienda_obj.idGerenteFK = empleado.usuario_sistema
+                                tienda_obj.save()
+
+                return JsonResponse({'success': True, 'id': empleado.idEmpleadoPK})
 
                 return JsonResponse({'success': True, 'id': empleado.idEmpleadoPK})
             except ValidationError as e:
@@ -1480,45 +1536,59 @@ class TiendaCreateAPIView(View):
                     if not g_dni or len(g_dni) != 8:
                         raise Exception("El DNI del gerente debe tener 8 dígitos.")
                     
+                    # 1. EMPLEADO: Buscar o Crear
+                    empleado = Empleado.objects.filter(dni=g_dni).first()
+                    if not empleado:
+                        empleado = Empleado.objects.create(
+                            idTiendaFK=tienda,
+                            nombres=data.get('g_nombres', '').strip().upper(),
+                            apellidosPater=data.get('g_apater', '').strip().upper(),
+                            apellidosMater=data.get('g_amater', '').strip().upper(),
+                            dni=g_dni,
+                            cargo='Gerente de Tienda',
+                            estado=True
+                        )
+                    else:
+                        # Si ya existe, actualizamos su tienda actual a la nueva
+                        empleado.idTiendaFK = tienda
+                        # No sobrescribimos nombres por respeto a datos previos, salvo que estén vacíos? Mejor dejar intacto.
+                        if "gerente" not in (empleado.cargo or "").lower():
+                            empleado.cargo = "Gerente de Tienda"
+                        empleado.save()
+
+                    # 2. USER: Buscar o Crear
+                    user_obj = None
                     if User.objects.filter(username=g_dni).exists():
-                        raise Exception(f"El usuario con DNI {g_dni} ya existe en el sistema.")
-                    
-                    if Empleado.objects.filter(dni=g_dni).exists():
-                         raise Exception(f"Un empleado con DNI {g_dni} ya existe.")
+                         user_obj = User.objects.get(username=g_dni)
+                    else:
+                         user_obj = User.objects.create_user(username=g_dni, email=g_email, password=g_dni)
 
-                    # Crear User
-                    new_user = User.objects.create_user(username=g_dni, email=g_email, password=g_dni)
-                    
-                    # Crear Empleado
-                    empleado = Empleado.objects.create(
-                        idTiendaFK=tienda,
-                        nombres=data.get('g_nombres', '').strip().upper(),
-                        apellidosPater=data.get('g_apater', '').strip().upper(),
-                        apellidosMater=data.get('g_amater', '').strip().upper(),
-                        dni=g_dni,
-                        cargo='Gerente de Tienda',
-                        estado=True
-                    )
-
-                    # Buscar Rol
+                    # 3. ROL
                     try:
                         rol_gerente = Rol.objects.get(nombreRol__iexact="Gerente de Tienda")
                     except Rol.DoesNotExist:
-                        # Fallback o crear
                         rol_gerente = Rol.objects.create(nombreRol="Gerente de Tienda", descripcion="Responsable de tienda", estado=True)
 
-                    # Crear Usuario (Perfil)
-                    nuevo_perfil = Usuario.objects.create(
-                        user=new_user,
-                        idRolFK=rol_gerente,
-                        idJefeFK=usuario, # El creador (Gerente de Área) es el jefe
-                        idEmpleadoFK=empleado,
-                        nombreUsuario=g_dni, # Usamos DNI como nombre usuario sistema
-                        email=g_email,
-                        estado=True
-                    )
+                    # 4. USUARIO (Perfil): Buscar o Crear
+                    try:
+                        nuevo_perfil = Usuario.objects.get(user=user_obj)
+                        # Actualizar Jerarquía y Rol
+                        nuevo_perfil.idRolFK = rol_gerente
+                        nuevo_perfil.idJefeFK = usuario
+                        nuevo_perfil.idEmpleadoFK = empleado
+                        nuevo_perfil.save()
+                    except Usuario.DoesNotExist:
+                        nuevo_perfil = Usuario.objects.create(
+                            user=user_obj,
+                            idRolFK=rol_gerente,
+                            idJefeFK=usuario, # El creador (Gerente de Área) es el jefe
+                            idEmpleadoFK=empleado,
+                            nombreUsuario=g_dni,
+                            email=g_email,
+                            estado=True
+                        )
                     
-                    # Asignar Gerente a Tienda
+                    # 5. Asignar Gerente a Tienda
                     tienda.idGerenteFK = nuevo_perfil
                     tienda.save()
 
