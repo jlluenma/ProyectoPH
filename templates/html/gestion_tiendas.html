@@ -230,28 +230,79 @@
                         </div>
                     </div>
 
+            </form>div>
+
+            <div>
+                <label class="block text-sm font-medium text-gray-700 mb-1">Dirección Exacta</label>
+                <input type="text" name="direccion" required
+                    class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-pizza-red outline-none">
+            </div>
+
+            <!-- ASIGNAR GERENTE -->
+            <div class="pt-4 border-t border-gray-100">
+                <div class="flex items-center mb-4">
+                    <input id="checkAsignarGerente" type="checkbox" name="asignarGerente"
+                        class="h-4 w-4 text-pizza-red focus:ring-pizza-red border-gray-300 rounded">
+                    <label for="checkAsignarGerente" class="ml-2 block text-sm font-medium text-gray-700">
+                        Crear y asignar Gerente de Tienda ahora
+                    </label>
+                </div>
+
+                <div id="formGerente" class="space-y-4 hidden bg-gray-50 p-4 rounded-lg border border-gray-200">
+                    <h4 class="text-xs font-bold text-gray-500 uppercase tracking-wider mb-2">Datos del Nuevo Gerente
+                    </h4>
+
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-1">Nombres</label>
+                            <input type="text" name="g_nombres"
+                                class="gerente-field w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-pizza-red outline-none">
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-1">Apellido Paterno</label>
+                            <input type="text" name="g_apater"
+                                class="gerente-field w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-pizza-red outline-none">
+                        </div>
+                    </div>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-1">Apellido Materno</label>
+                            <input type="text" name="g_amater"
+                                class="gerente-field w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-pizza-red outline-none">
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-1">DNI (Usuario/Pass)</label>
+                            <input type="text" name="g_dni" maxlength="8" pattern="[0-9]{8}"
+                                class="gerente-field w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-pizza-red outline-none">
+                        </div>
+                    </div>
                     <div>
-                        <label class="block text-sm font-medium text-gray-700 mb-1">Dirección Exacta</label>
-                        <input type="text" name="direccion" required
+                        <label class="block text-sm font-medium text-gray-700 mb-1">Email <span
+                                class="text-xs text-gray-400">(Opcional)</span></label>
+                        <input type="email" name="g_email"
                             class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-pizza-red outline-none">
                     </div>
+                    <p class="text-xs text-gray-500 italic">* Se creará un Usuario con el DNI como nombre de usuario y
+                        contraseña.</p>
                 </div>
-
-                <div id="tiendaFeedback" class="mt-4 text-sm text-red-600 hidden"></div>
-
-                <div class="mt-8 flex justify-end gap-3">
-                    <button type="button" onclick="closeNuevaTiendaModal()"
-                        class="px-4 py-2 bg-gray-100 hover:bg-gray-200 text-gray-700 rounded-lg font-medium transition">
-                        Cancelar
-                    </button>
-                    <button type="submit" id="btnCrearTienda"
-                        class="px-4 py-2 bg-pizza-red hover:bg-red-700 text-white rounded-lg font-bold shadow-md transition">
-                        Crear Tienda
-                    </button>
-                </div>
-            </form>
+            </div>
         </div>
+
+        <div id="tiendaFeedback" class="mt-4 text-sm text-red-600 hidden"></div>
+
+        <div class="mt-8 flex justify-end gap-3">
+            <button type="button" onclick="closeNuevaTiendaModal()"
+                class="px-4 py-2 bg-gray-100 hover:bg-gray-200 text-gray-700 rounded-lg font-medium transition">
+                Cancelar
+            </button>
+            <button type="submit" id="btnCrearTienda"
+                class="px-4 py-2 bg-pizza-red hover:bg-red-700 text-white rounded-lg font-bold shadow-md transition">
+                Crear Tienda
+            </button>
+        </div>
+        </form>
     </div>
+</div>
 </div>
 
 <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
@@ -350,14 +401,28 @@
 
     // --- UI/UX ---
 
+    // --- UI/UX ---
+
+    $('#checkAsignarGerente').change(function () {
+        if (this.checked) {
+            $('#formGerente').removeClass('hidden');
+            $('.gerente-field').prop('required', true);
+        } else {
+            $('#formGerente').addClass('hidden');
+            $('.gerente-field').prop('required', false).val('');
+        }
+    });
+
     function openNuevaTiendaModal() {
         $('#nuevaTiendaModal').removeClass('hidden');
+        $('#checkAsignarGerente').prop('checked', false).trigger('change'); // Reset toggle
         loadDepartamentos(); // Trigger lazy load
     }
 
     function closeNuevaTiendaModal() {
         $('#nuevaTiendaModal').addClass('hidden');
         $('#nuevaTiendaForm')[0].reset();
+        $('#checkAsignarGerente').prop('checked', false).trigger('change');
         $('#tiendaFeedback').addClass('hidden');
     }
 
@@ -379,7 +444,15 @@
             departamento: depName,
             provincia: provName,
             distrito: distName,
-            direccion: $('input[name="direccion"]').val()
+            direccion: $('input[name="direccion"]').val(),
+
+            // Gerente Data
+            asignarGerente: $('#checkAsignarGerente').is(':checked'),
+            g_nombres: $('input[name="g_nombres"]').val(),
+            g_apater: $('input[name="g_apater"]').val(),
+            g_amater: $('input[name="g_amater"]').val(),
+            g_dni: $('input[name="g_dni"]').val(),
+            g_email: $('input[name="g_email"]').val()
         };
 
         $.ajax({

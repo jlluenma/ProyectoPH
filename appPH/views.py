@@ -1405,21 +1405,78 @@ class TiendaCreateAPIView(View):
             if not marca:
                  return JsonResponse({'error': 'No se pudo determinar la marca de la tienda. Contacte soporte.'}, status=400)
 
-            # 3. Crear Tienda
-            codigo = data.get('codigoTienda', '').strip().upper()
-            if Tienda.objects.filter(codigoTienda=codigo).exists():
-                return JsonResponse({'error': f'El código {codigo} ya existe.'}, status=400)
-
-            tienda = Tienda.objects.create(
-                idMarcaFK=marca,
-                codigoTienda=codigo,
-                departamento=data.get('departamento'),
-                provincia=data.get('provincia'),
-                distrito=data.get('distrito'),
-                direccion=data.get('direccion'),
-                estado=True
-            )
+            # 3. Transacción Atómica
+            from django.db import transaction
+            from django.contrib.auth.models import User
             
+            with transaction.atomic():
+                # --- Validar Código Tienda ---
+                codigo = data.get('codigoTienda', '').strip().upper()
+                if Tienda.objects.filter(codigoTienda=codigo).exists():
+                    return JsonResponse({'error': f'El código {codigo} ya existe.'}, status=400)
+
+                # --- Crear Tienda (Inicial) ---
+                tienda = Tienda.objects.create(
+                    idMarcaFK=marca,
+                    codigoTienda=codigo,
+                    departamento=data.get('departamento'),
+                    provincia=data.get('provincia'),
+                    distrito=data.get('distrito'),
+                    direccion=data.get('direccion'),
+                    estado=True
+                )
+
+                # --- Lógica de Gerente ---
+                if data.get('asignarGerente'):
+                    g_dni = data.get('g_dni', '').strip()
+                    g_email = data.get('g_email', '').strip() or None
+                    
+                    # Validaciones básicas
+                    if not g_dni or len(g_dni) != 8:
+                        raise Exception("El DNI del gerente debe tener 8 dígitos.")
+                    
+                    if User.objects.filter(username=g_dni).exists():
+                        raise Exception(f"El usuario con DNI {g_dni} ya existe en el sistema.")
+                    
+                    if Empleado.objects.filter(dni=g_dni).exists():
+                         raise Exception(f"Un empleado con DNI {g_dni} ya existe.")
+
+                    # Crear User
+                    new_user = User.objects.create_user(username=g_dni, email=g_email, password=g_dni)
+                    
+                    # Crear Empleado
+                    empleado = Empleado.objects.create(
+                        idTiendaFK=tienda,
+                        nombres=data.get('g_nombres', '').strip().upper(),
+                        apellidosPater=data.get('g_apater', '').strip().upper(),
+                        apellidosMater=data.get('g_amater', '').strip().upper(),
+                        dni=g_dni,
+                        cargo='Gerente de Tienda',
+                        estado=True
+                    )
+
+                    # Buscar Rol
+                    try:
+                        rol_gerente = Rol.objects.get(nombreRol__iexact="Gerente de Tienda")
+                    except Rol.DoesNotExist:
+                        # Fallback o crear
+                        rol_gerente = Rol.objects.create(nombreRol="Gerente de Tienda", descripcion="Responsable de tienda", estado=True)
+
+                    # Crear Usuario (Perfil)
+                    nuevo_perfil = Usuario.objects.create(
+                        user=new_user,
+                        idRolFK=rol_gerente,
+                        idJefeFK=usuario, # El creador (Gerente de Área) es el jefe
+                        idEmpleadoFK=empleado,
+                        nombreUsuario=g_dni, # Usamos DNI como nombre usuario sistema
+                        email=g_email,
+                        estado=True
+                    )
+                    
+                    # Asignar Gerente a Tienda
+                    tienda.idGerenteFK = nuevo_perfil
+                    tienda.save()
+
             return JsonResponse({'message': 'Tienda creada exitosamente.', 'id': tienda.pk})
 
         except Exception as e:
