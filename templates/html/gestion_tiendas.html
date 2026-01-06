@@ -276,59 +276,76 @@
                                 Gerente
                             </h4>
 
+                            <div class="mb-4">
+                                <label class="block text-sm font-medium text-gray-700 mb-1">DNI (Usuario/Pass)</label>
+                                <div class="flex gap-2">
+                                    <input type="text" name="g_dni" maxlength="8" pattern="[0-9]{8}"
+                                        placeholder="Ingrese DNI"
+                                        class="gerente-field flex-1 px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-pizza-red outline-none">
+                                    <button type="button" id="btnBuscarDNI"
+                                        class="bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-700 shadow-sm transition font-bold text-sm flex items-center gap-1">
+                                        <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none"
+                                            viewBox="0 0 24 24" stroke="currentColor">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                                d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+                                        </svg>
+                                        Buscar
+                                    </button>
+                                </div>
+                                <p id="dniStatus" class="text-xs mt-1 text-gray-500"></p>
+                            </div>
+
                             <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
                                 <div>
                                     <label class="block text-sm font-medium text-gray-700 mb-1">Nombres</label>
-                                    <input type="text" name="g_nombres"
-                                        class="gerente-field w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-pizza-red outline-none">
+                                    <input type="text" name="g_nombres" readonly placeholder="(Autocompletado)"
+                                        class="gerente-field w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-pizza-red outline-none bg-gray-100 cursor-not-allowed">
                                 </div>
                                 <div>
                                     <label class="block text-sm font-medium text-gray-700 mb-1">Apellido Paterno</label>
-                                    <input type="text" name="g_apater"
-                                        class="gerente-field w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-pizza-red outline-none">
+                                    <input type="text" name="g_apater" readonly placeholder="(Autocompletado)"
+                                        class="gerente-field w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-pizza-red outline-none bg-gray-100 cursor-not-allowed">
                                 </div>
                             </div>
                             <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
                                 <div>
                                     <label class="block text-sm font-medium text-gray-700 mb-1">Apellido Materno</label>
-                                    <input type="text" name="g_amater"
-                                        class="gerente-field w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-pizza-red outline-none">
+                                    <input type="text" name="g_amater" readonly placeholder="(Autocompletado)"
+                                        class="gerente-field w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-pizza-red outline-none bg-gray-100 cursor-not-allowed">
                                 </div>
                                 <div>
-                                    <label class="block text-sm font-medium text-gray-700 mb-1">DNI
-                                        (Usuario/Pass)</label>
-                                    <input type="text" name="g_dni" maxlength="8" pattern="[0-9]{8}"
-                                        class="gerente-field w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-pizza-red outline-none">
+                                    <!-- Empty Slot or Email can be wider -->
                                 </div>
                             </div>
-                            <div>
-                                <label class="block text-sm font-medium text-gray-700 mb-1">Email <span
-                                        class="text-xs text-gray-400">(Opcional)</span></label>
-                                <input type="email" name="g_email"
-                                    class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-pizza-red outline-none">
-                            </div>
-                            <p class="text-xs text-gray-500 italic">* Se creará un Usuario con el DNI como nombre de
-                                usuario y
-                                contraseña.</p>
                         </div>
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-1">Email <span
+                                    class="text-xs text-gray-400">(Opcional)</span></label>
+                            <input type="email" name="g_email"
+                                class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-pizza-red outline-none">
+                        </div>
+                        <p class="text-xs text-gray-500 italic">* Se creará un Usuario con el DNI como nombre de
+                            usuario y
+                            contraseña.</p>
                     </div>
                 </div>
-
-                <div id="tiendaFeedback" class="mt-4 text-sm text-red-600 hidden"></div>
-
-                <div class="mt-8 flex justify-end gap-3">
-                    <button type="button" onclick="closeNuevaTiendaModal()"
-                        class="px-4 py-2 bg-gray-100 hover:bg-gray-200 text-gray-700 rounded-lg font-medium transition">
-                        Cancelar
-                    </button>
-                    <button type="submit" id="btnCrearTienda"
-                        class="px-4 py-2 bg-pizza-red hover:bg-red-700 text-white rounded-lg font-bold shadow-md transition">
-                        Crear Tienda
-                    </button>
-                </div>
-            </form>
         </div>
+
+        <div id="tiendaFeedback" class="mt-4 text-sm text-red-600 hidden"></div>
+
+        <div class="mt-8 flex justify-end gap-3">
+            <button type="button" onclick="closeNuevaTiendaModal()"
+                class="px-4 py-2 bg-gray-100 hover:bg-gray-200 text-gray-700 rounded-lg font-medium transition">
+                Cancelar
+            </button>
+            <button type="submit" id="btnCrearTienda"
+                class="px-4 py-2 bg-pizza-red hover:bg-red-700 text-white rounded-lg font-bold shadow-md transition">
+                Crear Tienda
+            </button>
+        </div>
+        </form>
     </div>
+</div>
 </div>
 
 <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
@@ -426,9 +443,15 @@
 
 
     // --- DNI LOOKUP ---
-    $('input[name="g_dni"]').on('blur', async function () {
-        const dni = $(this).val();
-        if (!dni || dni.length !== 8) return;
+    async function buscarDNI() {
+        const inputDni = $('input[name="g_dni"]');
+        const dni = inputDni.val().trim();
+        const status = $('#dniStatus');
+
+        if (!dni || dni.length !== 8) {
+            status.text("Ingrese un DNI de 8 dígitos.").addClass('text-red-500').removeClass('text-green-600 text-gray-500');
+            return;
+        }
 
         const inputs = {
             nom: $('input[name="g_nombres"]'),
@@ -437,9 +460,8 @@
         };
 
         // Feedback
-        inputs.nom.val('Buscando...').addClass('bg-gray-100');
-        inputs.pat.val('...').addClass('bg-gray-100');
-        inputs.mat.val('...').addClass('bg-gray-100');
+        status.text("Buscando en RENIEC...").addClass('text-blue-600').removeClass('text-red-500 text-green-600');
+        $('#btnBuscarDNI').prop('disabled', true).addClass('opacity-50');
 
         try {
             const res = await fetch("{% url 'consulta_dni_api' %}", {
@@ -453,24 +475,37 @@
 
             const response = await res.json();
 
-            // API Peru dev returns { success: true, data: { ... } }
             if (response.success && response.data) {
                 const p = response.data;
-                inputs.nom.val(p.nombres).removeClass('bg-gray-100');
-                inputs.pat.val(p.apellido_paterno).removeClass('bg-gray-100');
-                inputs.mat.val(p.apellido_materno).removeClass('bg-gray-100');
+                // Found: Fill and keep ReadOnly
+                inputs.nom.val(p.nombres).prop('readonly', true).addClass('bg-gray-100 cursor-not-allowed');
+                inputs.pat.val(p.apellido_paterno).prop('readonly', true).addClass('bg-gray-100 cursor-not-allowed');
+                inputs.mat.val(p.apellido_materno).prop('readonly', true).addClass('bg-gray-100 cursor-not-allowed');
+                status.text("Encontrado.").addClass('text-green-600').removeClass('text-blue-600 text-red-500');
             } else {
-                // Reset if not found
-                inputs.nom.val('').removeClass('bg-gray-100').attr('placeholder', 'Nombres');
-                inputs.pat.val('').removeClass('bg-gray-100').attr('placeholder', 'Apellido Paterno');
-                inputs.mat.val('').removeClass('bg-gray-100').attr('placeholder', 'Apellido Materno');
-                // Optional: alert('DNI no encontrado');
+                // Not Found: Unlock fields for manual entry
+                inputs.nom.val('').prop('readonly', false).removeClass('bg-gray-100 cursor-not-allowed').focus();
+                inputs.pat.val('').prop('readonly', false).removeClass('bg-gray-100 cursor-not-allowed');
+                inputs.mat.val('').prop('readonly', false).removeClass('bg-gray-100 cursor-not-allowed');
+                status.text("No encontrado. Por favor ingrese los datos manualmente.").addClass('text-yellow-600').removeClass('text-blue-600 text-green-600');
             }
         } catch (e) {
             console.error("DNI API Error", e);
-            inputs.nom.val('').removeClass('bg-gray-100');
-            inputs.pat.val('').removeClass('bg-gray-100');
-            inputs.mat.val('').removeClass('bg-gray-100');
+            status.text("Error de conexión.").addClass('text-red-500');
+            // Unlock on error too
+            inputs.nom.prop('readonly', false).removeClass('bg-gray-100 cursor-not-allowed');
+            inputs.pat.prop('readonly', false).removeClass('bg-gray-100 cursor-not-allowed');
+            inputs.mat.prop('readonly', false).removeClass('bg-gray-100 cursor-not-allowed');
+        } finally {
+            $('#btnBuscarDNI').prop('disabled', false).removeClass('opacity-50');
+        }
+    }
+
+    $('#btnBuscarDNI').click(buscarDNI);
+    $('input[name="g_dni"]').on('keypress', function (e) {
+        if (e.which === 13) {
+            e.preventDefault(); // Prevent form submit
+            buscarDNI();
         }
     });
 
