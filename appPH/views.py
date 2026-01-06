@@ -101,14 +101,15 @@ def home(request):
     ]
     es_rol_gestion_visible = rol_lower in ROLES_GESTION_VISIBLE
 
-    # --- 2. SISTEMA DE NOTIFICACIONES (CARNETS) ---
+    # 2. SISTEMA DE NOTIFICACIONES (CARNETS) ---
     notificaciones = []
     tiendas_ids_jurisdiccion = []
 
     # 2.1. Determinar Jurisdicción
     if rol_lower in ["gerente de tienda", "asistente gerencial"]:
-        if usuario.idEmpleadoFK and usuario.idEmpleadoFK.idTiendaFK:
-            tiendas_ids_jurisdiccion.append(usuario.idEmpleadoFK.idTiendaFK.idTiendaPK)
+        if usuario.idEmpleadoFK and usuario.idEmpleadoFK.idTiendaFK_id:
+             # Use _id to avoid DB hit and ensure int
+            tiendas_ids_jurisdiccion = [usuario.idEmpleadoFK.idTiendaFK_id]
             
     elif rol_lower in ["gerente de área", "gerente regional"]:
         tiendas_ids_jurisdiccion = list(Tienda.objects.filter(
@@ -118,30 +119,45 @@ def home(request):
     elif es_administrador:
         tiendas_ids_jurisdiccion = list(Tienda.objects.values_list('idTiendaPK', flat=True))
 
-    # 2.2. Buscar Carnets por Vencer
+    # 2.2. Buscar Carnets por Vencer (O Vencidos recientemente)
     if tiendas_ids_jurisdiccion:
         hoy = date.today()
+        # Ampliamos rango para incluir vencidos no renovados (historia reciente)
+        # Nota: Si expiró hace mucho y no se renovó, sigue siendo un carnet "existente" pero vencido.
         fecha_limite = hoy + timedelta(days=30)
+        
+        # Incluimos carnets vencidos también (fechaVencimiento < hoy)
+        # Para evitar saturar, digamos vencidos en el último año o simplemente todos los activos vencidos.
+        # Mejor: filter(fechaVencimiento__lte=fecha_limite) y ordenamos por vencimiento.
         
         carnets_proximos = Carnet.objects.filter(
             idEmpleadoFK__idTiendaFK__in=tiendas_ids_jurisdiccion,
-            fechaVencimiento__range=[hoy, fecha_limite]
+            fechaVencimiento__lte=fecha_limite 
         ).select_related('idEmpleadoFK', 'idEmpleadoFK__idTiendaFK').order_by('fechaVencimiento')
 
         # 2.3. Formatear
         for carnet in carnets_proximos:
             dias_restantes = (carnet.fechaVencimiento - hoy).days
-            tipo_alerta = 'urgente' if dias_restantes <= 7 else 'aviso'
+            
+            if dias_restantes < 0:
+                 titulo = "Carnet Vencido"
+                 mensaje = f"El carnet de <strong>{carnet.idEmpleadoFK.nombres}</strong> venció hace {abs(dias_restantes)} días."
+                 tipo_alerta = 'urgente'
+            else:
+                 titulo = "Vencimiento Próximo"
+                 mensaje = f"El carnet de <strong>{carnet.idEmpleadoFK.nombres}</strong> vence en {dias_restantes} días."
+                 tipo_alerta = 'urgente' if dias_restantes <= 7 else 'aviso'
             
             notificaciones.append({
-                'titulo': 'Vencimiento Próximo',
-                'mensaje': f"El carnet de <strong>{carnet.idEmpleadoFK.nombres}</strong> ({carnet.idEmpleadoFK.idTiendaFK.codigoTienda}) vence en {dias_restantes} días.",
+                'titulo': titulo,
+                'mensaje': mensaje,
                 'fecha': carnet.fechaVencimiento,
                 'tipo': tipo_alerta,
                 'url': 'panel_carnets'
             })
 
         # 2.4 Buscar Empleados SIN Carnet (Prioridad Alta)
+        # Explicitamente: Empleados activos que NO tienen registro en Carnet
         empleados_sin_carnet = Empleado.objects.filter(
             idTiendaFK__in=tiendas_ids_jurisdiccion,
             estado=True,
@@ -151,13 +167,13 @@ def home(request):
         for emp in empleados_sin_carnet:
              notificaciones.append({
                 'titulo': 'Falta Carnet',
-                'mensaje': f"El empleado <strong>{emp.nombres} {emp.apellidosPater}</strong> ({emp.idTiendaFK.codigoTienda}) no tiene carnet registrado.",
-                'fecha': hoy, # Fecha de alerta es hoy
+                'mensaje': f"El empleado <strong>{emp.nombres} {emp.apellidosPater}</strong> no tiene carnet registrado.",
+                'fecha': hoy,
                 'tipo': 'urgente',
                 'url': 'panel_carnets'
             })
             
-        # Ordenar notificaciones: Urgentes primero
+        # Ordenar notificaciones: Tipos urgentes primero, luego fecha
         notificaciones.sort(key=lambda x: (x['tipo'] != 'urgente', x['fecha']))
 
     # --- DEBUG ---
