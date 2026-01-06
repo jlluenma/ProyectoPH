@@ -1099,7 +1099,7 @@ class GestionTiendasView(ListView):
         # Filtro jerárquico: Tiendas de subordinados O tiendas donde el usuario es gerente directo
         from django.db.models import Q
         return Tienda.objects.filter(
-            Q(idGerenteFK__idJefeFK=usuario) | Q(idGerenteFK=usuario)
+            Q(idGerenteFK__idJefeFK=usuario) | Q(idGerenteFK=usuario) | Q(idGerenteFK__isnull=True)
         ).select_related('idGerenteFK', 'idGerenteFK__idEmpleadoFK').prefetch_related('empleado_set').distinct().order_by('-idTiendaPK')
 
     def get_context_data(self, **kwargs):
