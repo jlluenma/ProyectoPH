@@ -167,9 +167,26 @@ def home(request):
     # 🛑 CORRECCIÓN: Usamos la variable correcta 'puede_gestionar_tiendas'
     print(f"¿Tiene permisos funcionales?: {puede_gestionar_tiendas}") 
 
+    # --- 3. PERSONALIZACIÓN ---
+    hora = datetime.now().hour
+    if 6 <= hora < 12:
+        saludo = "Buenos días"
+    elif 12 <= hora < 19:
+        saludo = "Buenas tardes"
+    else:
+        saludo = "Buenas noches"
+
+    nombre_pila = usuario.nombreUsuario
+    if usuario.idEmpleadoFK and usuario.idEmpleadoFK.nombres:
+        nombre_pila = usuario.idEmpleadoFK.nombres.split()[0].title()
+    elif usuario.user.first_name:
+        nombre_pila = usuario.user.first_name
+
     return render(request, 'html/index.html', {
         'usuario': usuario,
         'rol': rol_lower,
+        'saludo': saludo,
+        'nombre_pila': nombre_pila,
         
         'puede_aprobar_usuarios': puede_aprobar_usuarios,
         'puede_gestionar_tiendas': puede_gestionar_tiendas,
