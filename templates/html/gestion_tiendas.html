@@ -422,6 +422,56 @@
     });
 
 
+    // --- DNI LOOKUP ---
+    $('input[name="g_dni"]').on('blur', async function () {
+        const dni = $(this).val();
+        if (!dni || dni.length !== 8) return;
+
+        const inputs = {
+            nom: $('input[name="g_nombres"]'),
+            pat: $('input[name="g_apater"]'),
+            mat: $('input[name="g_amater"]')
+        };
+
+        // Feedback
+        inputs.nom.val('Buscando...').addClass('bg-gray-100');
+        inputs.pat.val('...').addClass('bg-gray-100');
+        inputs.mat.val('...').addClass('bg-gray-100');
+
+        try {
+            const res = await fetch("{% url 'consulta_dni_api' %}", {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-CSRFToken': '{{ csrf_token }}'
+                },
+                body: JSON.stringify({ dni: dni })
+            });
+
+            const response = await res.json();
+
+            // API Peru dev returns { success: true, data: { ... } }
+            if (response.success && response.data) {
+                const p = response.data;
+                inputs.nom.val(p.nombres).removeClass('bg-gray-100');
+                inputs.pat.val(p.apellido_paterno).removeClass('bg-gray-100');
+                inputs.mat.val(p.apellido_materno).removeClass('bg-gray-100');
+            } else {
+                // Reset if not found
+                inputs.nom.val('').removeClass('bg-gray-100').attr('placeholder', 'Nombres');
+                inputs.pat.val('').removeClass('bg-gray-100').attr('placeholder', 'Apellido Paterno');
+                inputs.mat.val('').removeClass('bg-gray-100').attr('placeholder', 'Apellido Materno');
+                // Optional: alert('DNI no encontrado');
+            }
+        } catch (e) {
+            console.error("DNI API Error", e);
+            inputs.nom.val('').removeClass('bg-gray-100');
+            inputs.pat.val('').removeClass('bg-gray-100');
+            inputs.mat.val('').removeClass('bg-gray-100');
+        }
+    });
+
+
     // --- UI/UX ---
 
     // --- UI/UX ---

@@ -266,6 +266,55 @@
         });
     });
 
+
+    // --- DNI Lookup ---
+    $('#dni').on('blur', async function () {
+        const dni = $(this).val();
+        if (!dni || dni.length !== 8) return;
+
+        const inputs = {
+            nom: $('#nombres'),
+            pat: $('#apellidosPater'),
+            mat: $('#apellidosMater')
+        };
+
+        // Feedback
+        inputs.nom.val('Buscando...').addClass('bg-gray-100');
+        inputs.pat.val('...').addClass('bg-gray-100');
+        inputs.mat.val('...').addClass('bg-gray-100');
+
+        try {
+            const LOOKUP_URL = "{% url 'consulta_dni_api' %}";
+
+            const res = await fetch(LOOKUP_URL, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-CSRFToken': '{{ csrf_token }}'
+                },
+                body: JSON.stringify({ dni: dni })
+            });
+
+            const response = await res.json();
+
+            if (response.success && response.data) {
+                const p = response.data;
+                inputs.nom.val(p.nombres).removeClass('bg-gray-100');
+                inputs.pat.val(p.apellido_paterno).removeClass('bg-gray-100');
+                inputs.mat.val(p.apellido_materno).removeClass('bg-gray-100');
+            } else {
+                inputs.nom.val('').removeClass('bg-gray-100').attr('placeholder', 'Nombres');
+                inputs.pat.val('').removeClass('bg-gray-100').attr('placeholder', 'Apellido Paterno');
+                inputs.mat.val('').removeClass('bg-gray-100').attr('placeholder', 'Apellido Materno');
+            }
+        } catch (e) {
+            console.error(e);
+            inputs.nom.val('').removeClass('bg-gray-100');
+            inputs.pat.val('').removeClass('bg-gray-100');
+            inputs.mat.val('').removeClass('bg-gray-100');
+        }
+    });
+
     // Close on click outside
     $('#empleadoModal').click(function (e) {
         if (e.target.id === 'empleadoModal') closeEmpleadoModal();

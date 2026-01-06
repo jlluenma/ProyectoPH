@@ -1596,3 +1596,34 @@ class TiendaCreateAPIView(View):
 
         except Exception as e:
             return JsonResponse({'error': str(e)}, status=500)
+
+@method_decorator(login_required(login_url='signin'), name='dispatch')
+class ConsultaDNIView(View):
+    def post(self, request):
+        import json
+        import urllib.request
+        
+        try:
+            data = json.loads(request.body)
+            dni = data.get('dni')
+            if not dni or len(dni) != 8:
+                return JsonResponse({'success': False, 'message': 'DNI inválido'})
+            
+            # API Peru dev
+            token = '22d41d88cc70bb4bce7cda0281ec7cba2b81e4d4a6c5fb141d8767c1e63f8e3d'
+            url = "https://apiperu.dev/api/dni"
+            payload = json.dumps({'dni': dni}).encode('utf-8')
+            
+            req = urllib.request.Request(url, data=payload, headers={
+                'Content-Type': 'application/json',
+                'Authorization': f'Bearer {token}'
+            })
+            
+            with urllib.request.urlopen(req) as response:
+                res_data = json.loads(response.read().decode('utf-8'))
+                # Map API response 'data' to flat structure if needed, or pass transparently
+                # API returns: {"success": true, "data": {...}}
+                return JsonResponse(res_data)
+                
+        except Exception as e:
+            return JsonResponse({'success': False, 'message': str(e)}, status=500)
