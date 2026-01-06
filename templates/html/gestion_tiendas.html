@@ -499,13 +499,52 @@
         $('#tiendaFeedback').addClass('hidden');
     }
 
-    $('#nuevaTiendaForm').on('submit', function (e) {
+    $('#nuevaTiendaForm').attr('novalidate', true).on('submit', function (e) {
         e.preventDefault();
         const btn = $('#btnCrearTienda');
         const feedback = $('#tiendaFeedback');
 
+        feedback.addClass('hidden').empty();
+
+        // VALIDACIÓN MANUAL
+        let isValid = true;
+        let errors = [];
+
+        // 1. Campos de Tienda
+        const codigo = $('input[name="codigoTienda"]').val().trim();
+        const depId = $('#selectDepartamento').val();
+        const provId = $('#selectProvincia').val();
+        const distId = $('#selectDistrito').val();
+        const direccion = $('input[name="direccion"]').val().trim();
+
+        if (!codigo) errors.push("El Código de Tienda es obligatorio.");
+        if (!depId) errors.push("Seleccione un Departamento.");
+        if (!provId) errors.push("Seleccione una Provincia.");
+        if (!distId) errors.push("Seleccione un Distrito.");
+        if (!direccion) errors.push("La Dirección es obligatoria.");
+
+        // 2. Campos de Gerente (Si aplica)
+        if ($('#checkAsignarGerente').is(':checked')) {
+            const nom = $('input[name="g_nombres"]').val().trim();
+            const pat = $('input[name="g_apater"]').val().trim();
+            const mat = $('input[name="g_amater"]').val().trim();
+            const dni = $('input[name="g_dni"]').val().trim();
+
+            if (!nom || !pat || !mat || !dni) {
+                errors.push("Complete todos los datos del Gerente (Nombres, Apellidos, DNI).");
+            }
+            if (dni && dni.length !== 8) {
+                errors.push("El DNI debe tener 8 dígitos.");
+            }
+        }
+
+        if (errors.length > 0) {
+            feedback.html(errors.join('<br>')).removeClass('hidden');
+            return; // Detener envío
+        }
+
+        // --- ENVIAR ---
         btn.prop('disabled', true).addClass('opacity-50');
-        feedback.addClass('hidden');
 
         // Get Text Names instead of IDs for backend storage
         const depName = $('#selectDepartamento option:selected').text();
@@ -513,11 +552,11 @@
         const distName = $('#selectDistrito option:selected').text();
 
         const data = {
-            codigoTienda: $('input[name="codigoTienda"]').val(),
+            codigoTienda: codigo,
             departamento: depName,
             provincia: provName,
             distrito: distName,
-            direccion: $('input[name="direccion"]').val(),
+            direccion: direccion,
 
             // Gerente Data
             asignarGerente: $('#checkAsignarGerente').is(':checked'),
