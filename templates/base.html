@@ -14,6 +14,7 @@
 
     <script>
         tailwind.config = {
+            darkMode: 'class',
             theme: {
                 extend: {
                     colors: {
@@ -46,9 +47,19 @@
     </style>
 </head>
 
-<body class="text-gray-800 antialiased min-h-screen flex flex-col">
+<body
+    class="text-gray-800 antialiased min-h-screen flex flex-col bg-gray-50 dark:bg-gray-900 dark:text-gray-100 transition-colors duration-200">
 
-    <nav class="bg-white border-b border-gray-200 shadow-sm sticky top-0 z-50">
+    <script>
+        // Check local storage or system preference on load
+        if (localStorage.theme === 'dark' || (!('theme' in localStorage) && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
+            document.documentElement.classList.add('dark')
+        } else {
+            document.documentElement.classList.remove('dark')
+        }
+    </script>
+
+    <nav class="bg-white border-b border-gray-200 shadow-sm sticky top-0 z-50 dark:bg-gray-800 dark:border-gray-700">
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
             <div class="flex justify-between h-16">
 
@@ -60,14 +71,15 @@
                     <div class="w-8 h-8 bg-pizza-red rounded-full flex items-center justify-center text-white font-bold"
                         style="display:none;">PH</div>
 
-                    <span class="font-bold text-xl tracking-tight text-gray-900">Sistema de Auditoría</span>
+                    <span class="font-bold text-xl tracking-tight text-gray-900 dark:text-white">Sistema de
+                        Auditoría</span>
                 </div>
 
                 <div class="flex items-center">
                     <div class="relative inline-block text-left">
 
                         <button id="userMenuButton" type="button"
-                            class="inline-flex justify-center items-center gap-2 rounded-lg p-2 text-sm font-medium text-gray-700 hover:bg-gray-100 focus:outline-none focus:ring-2 focus:ring-red-500 transition duration-150">
+                            class="inline-flex justify-center items-center gap-2 rounded-lg p-2 text-sm font-medium text-gray-700 hover:bg-gray-100 focus:outline-none focus:ring-2 focus:ring-red-500 transition duration-150 dark:text-gray-200 dark:hover:bg-gray-700">
 
                             <span class="font-semibold hidden sm:block">Hola, {{ user.username }}</span>
 
@@ -108,6 +120,24 @@
                                     </svg>
                                     Cambiar Contraseña
                                 </a>
+
+                                <button id="darkModeToggle"
+                                    class="w-full flex items-center px-4 py-2 text-sm text-gray-700 hover:bg-gray-100 transition dark:text-gray-200 dark:hover:bg-gray-700 text-left"
+                                    role="menuitem">
+                                    <!-- Sun Icon (Hidden manually via JS if needed, or swapped) -->
+                                    <svg id="iconSun" xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 mr-2 hidden"
+                                        fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                            d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z" />
+                                    </svg>
+                                    <!-- Moon Icon -->
+                                    <svg id="iconMoon" xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 mr-2"
+                                        fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                            d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z" />
+                                    </svg>
+                                    <span id="darkModeText">Modo Oscuro</span>
+                                </button>
 
                                 <div class="border-t border-gray-100"></div>
                                 <a href="{% url 'logout' %}"
@@ -160,6 +190,40 @@
                     if (!menu.contains(event.target) && !button.contains(event.target)) {
                         menu.classList.add('hidden');
                     }
+                });
+            }
+
+            // --- Dark Mode Logic ---
+            const toggleBtn = document.getElementById('darkModeToggle');
+            const iconSun = document.getElementById('iconSun');
+            const iconMoon = document.getElementById('iconMoon');
+            const text = document.getElementById('darkModeText');
+
+            function updateIcons() {
+                if (document.documentElement.classList.contains('dark')) {
+                    iconSun.classList.remove('hidden');
+                    iconMoon.classList.add('hidden');
+                    text.textContent = 'Modo Claro';
+                } else {
+                    iconSun.classList.add('hidden');
+                    iconMoon.classList.remove('hidden');
+                    text.textContent = 'Modo Oscuro';
+                }
+            }
+
+            // Init icons state
+            updateIcons();
+
+            if (toggleBtn) {
+                toggleBtn.addEventListener('click', function () {
+                    if (document.documentElement.classList.contains('dark')) {
+                        document.documentElement.classList.remove('dark');
+                        localStorage.theme = 'light';
+                    } else {
+                        document.documentElement.classList.add('dark');
+                        localStorage.theme = 'dark';
+                    }
+                    updateIcons();
                 });
             }
         });

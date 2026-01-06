@@ -17,8 +17,9 @@
 </div>
 
 <div class="mb-10">
-    <h1 class="text-3xl font-extrabold text-gray-900">Panel de Control</h1>
-    <p class="text-gray-500 mt-2">Bienvenido, {{ user.username|title }}. Gestiona tus auditorías desde aquí.</p>
+    <h1 class="text-3xl font-extrabold text-gray-900 dark:text-gray-100">Panel de Control</h1>
+    <p class="text-gray-500 dark:text-gray-400 mt-2">Bienvenido, {{ user.username|title }}. Gestiona tus auditorías
+        desde aquí.</p>
 </div>
 
 <div id="status-mensaje"
@@ -28,10 +29,12 @@
 <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
 
     <div class="lg:col-span-2">
-        <div class="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden">
+        <div
+            class="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden dark:bg-gray-800 dark:border-gray-700">
 
-            <div class="bg-gray-50 px-6 py-4 border-b border-gray-200 flex items-center justify-between">
-                <h2 class="text-lg font-bold text-gray-800 flex items-center gap-2">
+            <div
+                class="bg-gray-50 px-6 py-4 border-b border-gray-200 flex items-center justify-between dark:bg-gray-700 dark:border-gray-600">
+                <h2 class="text-lg font-bold text-gray-800 dark:text-gray-100 flex items-center gap-2">
                     <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 text-pizza-red" fill="none"
                         viewBox="0 0 24 24" stroke="currentColor">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
@@ -44,7 +47,7 @@
             <div class="p-6 space-y-6">
 
                 <div>
-                    <label for="selectTienda" class="block mb-2 text-sm font-semibold text-gray-700">
+                    <label for="selectTienda" class="block mb-2 text-sm font-semibold text-gray-700 dark:text-gray-300">
                         {% if permitir_seleccion %}
                         Seleccionar Tienda a Auditar
                         {% else %}
@@ -54,9 +57,9 @@
                     <div class="relative">
                         <select id="selectTienda" class="block w-full p-3 border text-gray-900 text-sm rounded-lg focus:ring-pizza-red focus:border-pizza-red appearance-none
                                     {% if permitir_seleccion %}
-                                        bg-gray-50 border-gray-300 cursor-pointer
+                                        bg-gray-50 border-gray-300 cursor-pointer dark:bg-gray-700 dark:border-gray-600 dark:text-gray-200
                                     {% else %}
-                                        bg-gray-200 border-gray-300 cursor-not-allowed text-gray-500 font-medium
+                                        bg-gray-200 border-gray-300 cursor-not-allowed text-gray-500 font-medium dark:bg-gray-800 dark:border-gray-600 dark:text-gray-400
                                     {% endif %}" {% if not permitir_seleccion %}disabled{% endif %}>
 
                             {% for tienda in tiendas %}
@@ -94,11 +97,12 @@
                 </div>
 
                 <div>
-                    <label for="tipoAuditoria" class="block mb-2 text-sm font-semibold text-gray-700">
+                    <label for="tipoAuditoria"
+                        class="block mb-2 text-sm font-semibold text-gray-700 dark:text-gray-300">
                         Tipo de Auditoría</label>
                     <div class="relative">
                         <select id="tipoAuditoria"
-                            class="block w-full p-3 bg-gray-50 border border-gray-300 text-gray-900 text-sm rounded-lg focus:ring-pizza-red focus:border-pizza-red cursor-pointer appearance-none">
+                            class="block w-full p-3 bg-gray-50 border border-gray-300 text-gray-900 text-sm rounded-lg focus:ring-pizza-red focus:border-pizza-red cursor-pointer appearance-none dark:bg-gray-700 dark:border-gray-600 dark:text-gray-200">
                             {% for tipo in tipos_auditoria %}
                             <option value="{{ tipo.idTipoPK }}">{{ tipo.nombreTipo }}</option>
                             {% empty %}
@@ -116,10 +120,11 @@
 
                 <!-- OBSERVACIONES -->
                 <div>
-                    <label for="observaciones" class="block mb-2 text-sm font-semibold text-gray-700">
+                    <label for="observaciones"
+                        class="block mb-2 text-sm font-semibold text-gray-700 dark:text-gray-300">
                         Observaciones Iniciales (Opcional)</label>
                     <textarea id="observaciones" rows="3"
-                        class="block p-3 w-full text-sm text-gray-900 bg-gray-50 rounded-lg border border-gray-300 focus:ring-pizza-red focus:border-pizza-red"
+                        class="block p-3 w-full text-sm text-gray-900 bg-gray-50 rounded-lg border border-gray-300 focus:ring-pizza-red focus:border-pizza-red dark:bg-gray-700 dark:border-gray-600 dark:text-gray-200"
                         placeholder="Escribe notas previas al inicio..."></textarea>
                 </div>
 
