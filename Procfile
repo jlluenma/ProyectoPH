@@ -1,1 +1,1 @@
-web: python manage.py migrate && gunicorn ProyectoPH.wsgi:application --bind 0.0.0.0:$PORT
+web: gunicorn ProyectoPH.wsgi:application --bind 0.0.0.0:$PORT
