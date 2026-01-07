@@ -52,6 +52,9 @@ class ActiveUserMiddleware:
                     Usuario.objects.filter(user=request.user).update(ultimo_acceso=now)
                     request.session['last_active_timestamp'] = now.isoformat()
                 except Exception as e:
-                    print(f"Error updating active user: {e}")
+                    # Generic catch to prevent crashing if DB is not synced (e.g., missing column)
+                    print(f"Warning: Could not update active user timestamp: {e}")
+                    # Do NOT crash the request
+                    pass
 
         return response
