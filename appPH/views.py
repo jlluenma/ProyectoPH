@@ -1667,3 +1667,34 @@ class ConsultaDNIView(View):
                 
         except Exception as e:
             return JsonResponse({'success': False, 'message': str(e)}, status=500)
+
+@login_required(login_url='signin')
+def monitorUsuarios(request):
+    try:
+        usuario = Usuario.objects.select_related('idRolFK').get(user=request.user)
+        # Solo Admin
+        if usuario.idRolFK.nombreRol.lower() != "administrador":
+            return redirect('home')
+            
+        # Get all active users
+        users = Usuario.objects.filter(estado=True).select_related('idRolFK', 'idEmpleadoFK__idTiendaFK').order_by('-ultimo_acceso')
+        
+        user_list = []
+        now = timezone.now()
+        
+        for u in users:
+            status = 'offline'
+            if u.ultimo_acceso:
+                delta = (now - u.ultimo_acceso).total_seconds()
+                if delta < 300: # 5 min
+                    status = 'online'
+                elif delta < 1800: # 30 min
+                    status = 'away'
+            
+            u.status = status
+            user_list.append(u)
+            
+        return render(request, 'html/monitor_usuarios.html', {'usuarios': user_list})
+
+    except Usuario.DoesNotExist:
+        return redirect('signin')

@@ -1,0 +1,96 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block content %}
+<div class="mb-6">
+    <div class="flex items-center justify-between">
+        <div>
+            <h1 class="text-3xl font-extrabold text-gray-900 dark:text-gray-100">Monitor de Usuarios</h1>
+            <p class="text-gray-500 dark:text-gray-400 mt-2">Seguimiento de actividad en tiempo real.</p>
+        </div>
+        <a href="{% url 'home' %}"
+            class="text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200">
+            &larr; Volver
+        </a>
+    </div>
+</div>
+
+<div class="bg-white dark:bg-gray-800 rounded-xl shadow-sm border border-gray-200 dark:border-gray-700 overflow-hidden">
+    <div class="p-6 border-b border-gray-200 dark:border-gray-700 flex justify-between items-center">
+        <h2 class="font-bold text-gray-800 dark:text-gray-100">Usuarios Registrados ({{ usuarios|length }})</h2>
+        <span class="text-xs text-gray-500 dark:text-gray-400 flex items-center gap-1">
+            <span class="w-2 h-2 rounded-full bg-green-500 animate-pulse"></span>
+            Actualizado: {% now "H:i:s" %}
+        </span>
+    </div>
+
+    <div class="overflow-x-auto">
+        <table class="w-full text-left text-sm text-gray-600 dark:text-gray-300">
+            <thead class="bg-gray-50 dark:bg-gray-700 text-gray-900 dark:text-gray-100 font-semibold uppercase text-xs">
+                <tr>
+                    <th class="px-6 py-4">Usuario</th>
+                    <th class="px-6 py-4">Rol</th>
+                    <th class="px-6 py-4">Tienda</th>
+                    <th class="px-6 py-4">Última Actividad</th>
+                    <th class="px-6 py-4 text-center">Estado</th>
+                </tr>
+            </thead>
+            <tbody class="divide-y divide-gray-200 dark:divide-gray-700">
+                {% for u in usuarios %}
+                <tr class="hover:bg-gray-50 dark:hover:bg-gray-750 transition">
+                    <td class="px-6 py-4">
+                        <div class="font-medium text-gray-900 dark:text-gray-100">{{ u.nombreUsuario }}</div>
+                        <div class="text-xs text-gray-400">{{ u.email|default:"-" }}</div>
+                    </td>
+                    <td class="px-6 py-4">
+                        <span
+                            class="px-2 py-1 rounded-full text-xs bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-300 border border-gray-200 dark:border-gray-600">
+                            {{ u.idRolFK.nombreRol }}
+                        </span>
+                    </td>
+                    <td class="px-6 py-4">
+                        {% if u.idEmpleadoFK.idTiendaFK %}
+                        {{ u.idEmpleadoFK.idTiendaFK.codigoTienda }}
+                        {% else %}
+                        <span class="italic text-gray-400">N/A</span>
+                        {% endif %}
+                    </td>
+                    <td class="px-6 py-4">
+                        {% if u.ultimo_acceso %}
+                        {{ u.ultimo_acceso|timesince }}
+                        {% else %}
+                        <span class="text-gray-400">Nunca</span>
+                        {% endif %}
+                    </td>
+                    <td class="px-6 py-4 text-center">
+                        {% if u.status == 'online' %}
+                        <span
+                            class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-medium bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-200">
+                            <span class="w-1.5 h-1.5 rounded-full bg-green-600"></span> En línea
+                        </span>
+                        {% elif u.status == 'away' %}
+                        <span
+                            class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-medium bg-yellow-100 text-yellow-800 dark:bg-yellow-900 dark:text-yellow-200">
+                            <span class="w-1.5 h-1.5 rounded-full bg-yellow-600"></span> Ausente
+                        </span>
+                        {% else %}
+                        <span
+                            class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-medium bg-gray-100 text-gray-800 dark:bg-gray-700 dark:text-gray-300">
+                            <span class="w-1.5 h-1.5 rounded-full bg-gray-400"></span> Offline
+                        </span>
+                        {% endif %}
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<script>
+    // Auto-refresh every 30 seconds to show live status
+    setTimeout(() => {
+        window.location.reload();
+    }, 30000);
+</script>
+{% endblock %}
