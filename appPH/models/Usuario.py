@@ -19,7 +19,6 @@ class Usuario(models.Model):
     email = models.EmailField(max_length=100, null=True, blank=True)
     numeroTelefono = models.CharField(max_length=50, null=True, blank=True)
     estado = models.BooleanField(default=False)
-    ultimo_acceso = models.DateTimeField(null=True, blank=True)
 
     def __str__(self):
         rol_nombre = getattr(self.idRolFK, 'nombreRol', 'Sin Rol')

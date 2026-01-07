@@ -62,7 +62,6 @@ urlpatterns = [
     path('api/tiendas/create/', views.TiendaCreateAPIView.as_view(), name='tienda_create_api'),
     path('reporte-carnets-pdf/', views.generar_reporte_carnets_pdf, name='reporte_carnets_pdf'),
     path('api/consulta-dni/', views.ConsultaDNIView.as_view(), name='consulta_dni_api'),
-    path('monitor/', views.monitorUsuarios, name='monitor_usuarios'),
 ]
 
 if settings.DEBUG:
