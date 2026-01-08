@@ -1276,6 +1276,16 @@ def generar_reporte_carnets_pdf(request):
                 'status_label': status_label
             })
             
+        # --- SORTING LOGIC ---
+        # Prioridad: No Registrado (0) > Vencido (1) > Por Vencer (2) > Vigente (3)
+        # Secundario: Fecha Vencimiento (Ascendente)
+        priority_map = {'no_registrado': 0, 'vencido': 1, 'por_vencer': 2, 'vigente': 3}
+        empleados_data.sort(key=lambda x: (
+            priority_map.get(x['status_slug'], 99), 
+            x['fecha_vencimiento'] or date.max,
+            x['nombre_completo']
+        ))
+
         # Preparar datos para tabla resumen (lista de diccionarios con rowspan logic en template)
         total_store = len(empleados_data)
         summary_rows = []
