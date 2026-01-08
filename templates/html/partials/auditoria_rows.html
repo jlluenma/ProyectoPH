@@ -46,7 +46,7 @@
 
     <td class="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
         {% if auditoria.estado == False and auditoria.resultado is not None %}
-        <a href="{% url 'generar_reporte_pdf' pk=auditoria.idAuditoriaPK %}" target="_blank"
+        <a href="{% url 'generar_reporte_pdf' pk=auditoria.idAuditoriaPK %}" download
             class="text-pizza-red hover:text-red-900 flex items-center justify-end gap-1 group-hover:underline">
             <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24"
                 stroke="currentColor">
