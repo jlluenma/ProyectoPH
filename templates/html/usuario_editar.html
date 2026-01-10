@@ -98,11 +98,10 @@
                         </label>
                         {{ form.nombreUsuario }}
                         <script>
-                            document.getElementById('{{ form.nombreUsuario.id_for_label }}').className += " appearance-none block w-full px-3 py-2 bg-gray-100 border border-gray-300 rounded-md shadow-sm text-gray-500 sm:text-sm cursor-not-allowed";
-                            document.getElementById('{{ form.nombreUsuario.id_for_label }}').readOnly = true;
+                            document.getElementById('{{ form.nombreUsuario.id_for_label }}').className += " appearance-none block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm placeholder-gray-400 focus:outline-none focus:ring-pizza-red focus:border-pizza-red sm:text-sm";
                         </script>
-                        <p class="mt-1 text-xs text-gray-500">El nombre de usuario para iniciar sesión no se puede
-                            cambiar.</p>
+                        <p class="mt-1 text-xs text-gray-500">Puedes cambiar tu nombre de usuario para iniciar sesión.
+                        </p>
                     </div>
                 </div>
 

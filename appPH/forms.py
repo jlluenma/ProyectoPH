@@ -96,7 +96,7 @@ class UsuarioUpdateForm(forms.ModelForm):
 
     class Meta:
         model = Usuario
-        fields = ['nombreUsuario'] # Solo permitimos editar el 'nombreUsuario' custom si es que eso es lo que quieren, pero generalmente es User
+        fields = ['nombreUsuario', 'first_name', 'last_name', 'email']
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
@@ -104,6 +104,12 @@ class UsuarioUpdateForm(forms.ModelForm):
             self.fields['first_name'].initial = self.instance.user.first_name
             self.fields['last_name'].initial = self.instance.user.last_name
             self.fields['email'].initial = self.instance.user.email
+
+    def clean_nombreUsuario(self):
+        nombre_usuario = self.cleaned_data.get('nombreUsuario')
+        if User.objects.filter(username=nombre_usuario).exclude(pk=self.instance.user.pk).exists():
+            raise forms.ValidationError("Este nombre de usuario ya está en uso.")
+        return nombre_usuario
 
     def save(self, commit=True):
         usuario = super().save(commit=False)
@@ -113,6 +119,7 @@ class UsuarioUpdateForm(forms.ModelForm):
         user_auth.first_name = self.cleaned_data['first_name']
         user_auth.last_name = self.cleaned_data['last_name']
         user_auth.email = self.cleaned_data['email']
+        user_auth.username = self.cleaned_data['nombreUsuario'] # Sync username
         
         if commit:
             user_auth.save()
