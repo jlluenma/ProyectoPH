@@ -1140,7 +1140,7 @@ class GestionTiendasView(ListView):
             q_filter |= Q(idGerenteFK__idJefeFK=usuario)
             q_filter |= Q(idGerenteFK__isnull=True)
 
-        return Tienda.objects.filter(q_filter).select_related('idGerenteFK', 'idGerenteFK__idEmpleadoFK').prefetch_related('empleado_set').distinct().order_by('-idTiendaPK')
+        return Tienda.objects.filter(q_filter, estado=True).select_related('idGerenteFK', 'idGerenteFK__idEmpleadoFK').prefetch_related('empleado_set').distinct().order_by('-idTiendaPK')
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
@@ -1639,6 +1639,47 @@ class TiendaCreateAPIView(View):
 
             return JsonResponse({'message': 'Tienda creada exitosamente.', 'id': tienda.pk})
 
+        except Exception as e:
+            return JsonResponse({'error': str(e)}, status=500)
+
+@method_decorator(login_required(login_url='signin'), name='dispatch')
+class TiendaDeactivateAPIView(View):
+    def post(self, request, pk):
+        try:
+            tienda = get_object_or_404(Tienda, pk=pk)
+            usuario = Usuario.objects.get(user=request.user)
+            rol_lower = usuario.idRolFK.nombreRol.lower() if usuario.idRolFK else ""
+            
+            # Validar Permisos (Admin o Jefe Directo)
+            es_admin = "administrador" in rol_lower
+            es_jefe_directo = False
+            
+            if tienda.idGerenteFK and tienda.idGerenteFK.idJefeFK == usuario:
+                es_jefe_directo = True
+            elif tienda.idGerenteFK is None and ("gerente de área" in rol_lower or "gerente regional" in rol_lower):
+                 # Si es huérfana, asumimos que el Area Manager puede gestionarla si tiene jurisdicción
+                 # (Aunque la lógica estricta de jurisdicción podría requerir más chequeos, 
+                 #  para "dar de baja" asumiremos que si la ve en su panel, puede borrarla)
+                 es_jefe_directo = True
+
+            if not (es_admin or es_jefe_directo):
+                 return JsonResponse({'error': 'No tienes permiso para dar de baja esta tienda.'}, status=403)
+            
+            from django.db import transaction
+            with transaction.atomic():
+                # 1. Desactivar Tienda
+                tienda.estado = False
+                tienda.idGerenteFK = None # Desvincular del Area Manager
+                tienda.save()
+                
+                # 2. Desactivar Empleados
+                tienda.empleado_set.update(estado=False)
+                
+                # 3. Desactivar Usuarios de esos empleados
+                Usuario.objects.filter(idEmpleadoFK__idTiendaFK=tienda).update(estado=False)
+                
+            return JsonResponse({'success': True, 'message': 'Tienda dada de baja correctamente.'})
+            
         except Exception as e:
             return JsonResponse({'error': str(e)}, status=500)
 
