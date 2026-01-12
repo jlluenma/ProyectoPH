@@ -312,6 +312,14 @@ def lobby(request):
 @login_required(login_url='signin')
 def panelAuditorias(request):
     try:
+        # --- CLEANUP AUTOMÁTICO (24H) ---
+        from django.utils import timezone
+        from datetime import timedelta
+        
+        tiempo_limite = timezone.now() - timedelta(hours=24)
+        # Eliminamos auditorías "En curso" (estado=True) que sean más viejas de 24 horas
+        Auditoria.objects.filter(estado=True, fechaHora__lt=tiempo_limite).delete()
+        
         usuario = Usuario.objects.select_related('idRolFK', 'idEmpleadoFK__idTiendaFK').get(user=request.user)
         rol_lower = usuario.idRolFK.nombreRol.lower() if usuario.idRolFK else "sin_rol"
         
