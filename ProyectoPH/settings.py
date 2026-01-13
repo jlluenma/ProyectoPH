@@ -50,6 +50,7 @@ INSTALLED_APPS = [
 # 3. MIDDLEWARE
 # ----------------------------------------------------------------------
 
+MIDDLEWARE = [
     'django.middleware.security.SecurityMiddleware',
     # WhiteNoise debe ir después de SecurityMiddleware
     'whitenoise.middleware.WhiteNoiseMiddleware', 
