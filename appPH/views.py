@@ -12,8 +12,11 @@ from django.contrib import messages
 from django.utils import timezone
 from django.db.models import Q, Prefetch
 from django.conf import settings
-from .models import Usuario, Pregunta,Auditoria, DetalleAuditoria, Evidencia, TipoAuditoria, Tienda, Carnet, Empleado
+from .models import Usuario, Rol, Pregunta, Auditoria, DetalleAuditoria, Evidencia, TipoAuditoria, Tienda, Carnet, Empleado
 from .forms import RegistroUsuarioForm, UsuarioUpdateForm
+import logging
+
+logger = logging.getLogger('appPH')
 from datetime import datetime, date, timedelta
 from rest_framework.views import APIView
 from rest_framework.response import Response
@@ -279,8 +282,8 @@ def signup(request):
 
         if form.is_valid():
 
-            form.save()
-
+            usuario = form.save()
+            logger.info(f"👤 PERFIL ACTUALIZADO: Usuario=[{request.user.username}] actualizó sus datos.")
             return redirect('signin')
 
     else:
@@ -325,6 +328,9 @@ def panelAuditorias(request):
         
         tiendas_disponibles = []
         permitir_seleccion = False 
+        
+        # Log de acceso al panel
+        # logger.info(f"🔍 ACCESO PANEL: Usuario=[{usuario.nombreUsuario}] Rol=[{rol_lower}]") # Opcional, ya lo hace el middleware. 
         
         roles_multi_tienda = ["gerente de área", "gerente regional", "administrador"]
 
@@ -517,6 +523,7 @@ class AuditoriaAPIView(APIView):
                     
                     DetalleAuditoria.objects.bulk_create(detalles_a_crear, ignore_conflicts=True)
 
+                logger.info(f"📝 AUDITORÍA CREADA: ID=[{auditoria.idAuditoriaPK}] Tienda=[{auditoria.idTiendaFK.codigoTienda}] por Usuario=[{request.user.username}]")
                 return Response({
                     "id": auditoria.idAuditoriaPK, 
                     "mensaje": f"Auditoría iniciada en {tienda_asignada.codigoTienda}."
@@ -1686,9 +1693,11 @@ class TiendaDeactivateAPIView(View):
                 # 3. Desactivar Usuarios de esos empleados
                 Usuario.objects.filter(idEmpleadoFK__idTiendaFK=tienda).update(estado=False)
                 
+            logger.warning(f"🗑️ TIENDA DADA DE BAJA: Tienda=[{tienda.codigoTienda}] ID=[{tienda.pk}] por Usuario=[{request.user.username}]")
             return JsonResponse({'success': True, 'message': 'Tienda dada de baja correctamente.'})
             
         except Exception as e:
+            logger.error(f"❌ ERROR DANDO DE BAJA TIENDA {pk}: {str(e)}")
             return JsonResponse({'error': str(e)}, status=500)
 
 @method_decorator(login_required(login_url='signin'), name='dispatch')

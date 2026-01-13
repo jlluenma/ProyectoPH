@@ -60,4 +60,28 @@ def carnet_auto_delete_file_on_delete(sender, instance, **kwargs):
         print(f"Error al borrar archivo de carnet: {e}")
 
 # NOTA: Si usas un archivo signals.py, debes asegurarte de registrarlo 
-# en tu archivo apps.py (método ready). TODO: Cómo lo registro?
+# en tu archivo apps.py (método ready).
+
+# --- LOGGING SIGNALS ---
+import logging
+from django.contrib.auth.signals import user_logged_in, user_logged_out, user_login_failed
+
+logger = logging.getLogger('appPH')
+
+@receiver(user_logged_in)
+def log_user_login(sender, request, user, **kwargs):
+    ip = request.META.get('REMOTE_ADDR') if request else 'Unknown'
+    logger.info(f"✅ INICIO SESIÓN: Usuario=[{user.username} (ID: {user.pk})] IP=[{ip}]")
+
+@receiver(user_logged_out)
+def log_user_logout(sender, request, user, **kwargs):
+    if user:
+        logger.info(f"👋 CERRÓ SESIÓN: Usuario=[{user.username} (ID: {user.pk})]")
+    else:
+        logger.info("👋 CERRÓ SESIÓN: Usuario desconocido.")
+
+@receiver(user_login_failed)
+def log_user_login_failed(sender, credentials, request, **kwargs):
+    username = credentials.get('username', 'Unknown')
+    ip = request.META.get('REMOTE_ADDR') if request else 'Unknown'
+    logger.warning(f"⚠️ FALLO DE LOGIN: Usuario=[{username}] IP=[{ip}]")

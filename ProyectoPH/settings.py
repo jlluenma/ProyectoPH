@@ -50,7 +50,6 @@ INSTALLED_APPS = [
 # 3. MIDDLEWARE
 # ----------------------------------------------------------------------
 
-MIDDLEWARE = [
     'django.middleware.security.SecurityMiddleware',
     # WhiteNoise debe ir después de SecurityMiddleware
     'whitenoise.middleware.WhiteNoiseMiddleware', 
@@ -58,6 +57,7 @@ MIDDLEWARE = [
     'django.middleware.common.CommonMiddleware',
     'django.middleware.csrf.CsrfViewMiddleware',
     'django.contrib.auth.middleware.AuthenticationMiddleware',
+    'appPH.middleware.AccessLogMiddleware', # <--- Nuevo Logger Middleware
     'django.contrib.messages.middleware.MessageMiddleware',
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
 ]
@@ -195,14 +195,21 @@ USE_TZ = True
 DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
 
 # ----------------------------------------------------------------------
-# 8. LOGGING (Para detectar errores 500 en producción)
+# 8. LOGGING (Optimizado para Railway / Docker)
 # ----------------------------------------------------------------------
 LOGGING = {
     'version': 1,
     'disable_existing_loggers': False,
+    'formatters': {
+        'verbose': {
+            'format': '[%(asctime)s] [%(levelname)s] [%(name)s] %(message)s',
+            'datefmt': '%Y-%m-%d %H:%M:%S',
+        },
+    },
     'handlers': {
         'console': {
             'class': 'logging.StreamHandler',
+            'formatter': 'verbose',
         },
     },
     'root': {
@@ -213,7 +220,17 @@ LOGGING = {
         'django': {
             'handlers': ['console'],
             'level': 'INFO',
-            'propagate': True,
+            'propagate': False,
+        },
+        'django.server': {
+            'handlers': ['console'],
+            'level': 'INFO',
+            'propagate': False,
+        },
+        'appPH': {  # Logger para nuestra app
+            'handlers': ['console'],
+            'level': 'INFO',
+            'propagate': False,
         },
     },
 }
