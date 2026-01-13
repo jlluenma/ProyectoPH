@@ -99,7 +99,7 @@ def comprimir_imagen_webp(uploaded_image):
             # Si el nombre es absurdamente largo (más de 30 caracteres), lo cortamos.
             # Esto deja espacio suficiente para las carpetas (Marca/Tienda/Fecha) dentro de los 100 caracteres.
             if len(base_name) > 30:
-                print(f"✂️ Nombre muy largo ({len(base_name)}), recortando a 30 caracteres.")
+                print(f"Nombre muy largo ({len(base_name)}), recortando a 30 caracteres.")
                 base_name = base_name[:30]
             
             new_filename = base_name + '.webp'

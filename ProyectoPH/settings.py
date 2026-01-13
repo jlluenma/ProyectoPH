@@ -95,7 +95,7 @@ WSGI_APPLICATION = 'ProyectoPH.wsgi.application'
 DATABASE_URL_RAW = config('DATABASE_URL', default=None)
 
 if DATABASE_URL_RAW:
-    print(f"✅ DATABASE_URL detectada: {DATABASE_URL_RAW[:15]}...")
+    print(f"DATABASE_URL detectada: {DATABASE_URL_RAW[:15]}...")
     DATABASES = {
         'default': dj_database_url.parse(
             DATABASE_URL_RAW,
@@ -104,7 +104,7 @@ if DATABASE_URL_RAW:
         )
     }
 else:
-    print("❌ DATABASE_URL es None o vacía.")
+    print("DATABASE_URL es None o vacía.")
     DATABASES = {
         'default': {
             'ENGINE': 'django.db.backends.sqlite3',
@@ -130,7 +130,7 @@ CLOUDINARY_API_SECRET = config('CLOUDINARY_API_SECRET', default=config('API_SECR
 
 # 2. Configuración Base de Cloudinary
 if CLOUDINARY_CLOUD_NAME and CLOUDINARY_API_KEY and CLOUDINARY_API_SECRET:
-    print(f"🚀 CREDENCIALES ACEPTADAS. Cloud Name: {CLOUDINARY_CLOUD_NAME}")
+    print(f"CREDENCIALES ACEPTADAS. Cloud Name: {CLOUDINARY_CLOUD_NAME}")
     
     CLOUDINARY_STORAGE = {
         'CLOUD_NAME': CLOUDINARY_CLOUD_NAME,
@@ -155,10 +155,10 @@ if CLOUDINARY_CLOUD_NAME and CLOUDINARY_API_KEY and CLOUDINARY_API_SECRET:
     # Compatibilidad legacy
     DEFAULT_FILE_STORAGE = 'cloudinary_storage.storage.MediaCloudinaryStorage'
     
-    print("✅ STORAGES: Diccionario 'default' apuntando a Cloudinary.")
+    print("STORAGES: Diccionario 'default' apuntando a Cloudinary.")
 
 else:
-    print("⚠️ ALERTA: Sin credenciales. Usando almacenamiento local.")
+    print("ALERTA: Sin credenciales. Usando almacenamiento local.")
     
     # Configuración Local
     STORAGES = {

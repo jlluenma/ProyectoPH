@@ -51,7 +51,7 @@ def check_and_expire_audit(auditoria):
     tiempo_transcurrido = timezone.now() - auditoria.fechaHora
     
     if tiempo_transcurrido > timedelta(hours=MAX_AUDIT_DURATION_HOURS):
-        print(f"⏳ AUDITORÍA EXPIRADA: ID {auditoria.idAuditoriaPK} (Abierta hace {tiempo_transcurrido}). Cerrando...")
+        print(f"AUDITORÍA EXPIRADA: ID {auditoria.idAuditoriaPK} (Abierta hace {tiempo_transcurrido}). Cerrando...")
         
         # 🛑 FORCE CLOSE: Usamos update() para evitar que se dispare clean() y validaciones de evidencias incompletas.
         Auditoria.objects.filter(pk=auditoria.pk).update(
@@ -179,12 +179,7 @@ def home(request):
         # Ordenar notificaciones: Tipos urgentes primero, luego fecha
         notificaciones.sort(key=lambda x: (x['tipo'] != 'urgente', x['fecha']))
 
-    # --- DEBUG ---
-    print(f"--- DEBUG GESTIÓN TIENDAS ---")
     print(f"Rol detectado: '{rol_lower}'")
-    print(f"¿Está en la lista visible?: {es_rol_gestion_visible}")
-    # 🛑 CORRECCIÓN: Usamos la variable correcta 'puede_gestionar_tiendas'
-    print(f"¿Tiene permisos funcionales?: {puede_gestionar_tiendas}") 
 
     # --- 3. PERSONALIZACIÓN ---
     hora = datetime.now().hour
@@ -499,9 +494,9 @@ class AuditoriaAPIView(APIView):
                 cant_preguntas_existentes = DetalleAuditoria.objects.filter(idAuditoriaFK=auditoria).count()
                 
                 if cant_preguntas_existentes > 0:
-                    print(f"⚠️ {cant_preguntas_existentes} preguntas ya existen (Creadas por Signal/Modelo). Saltando creación manual.")
+                    print(f"{cant_preguntas_existentes} preguntas ya existen (Creadas por Signal/Modelo). Saltando creación manual.")
                 else:
-                    print("🛠️ Creando preguntas manualmente...")
+                    print("Creando preguntas manualmente...")
                     preguntas = settings.PREGUNTAS_CACHE if hasattr(settings, 'PREGUNTAS_CACHE') else None
                     if not preguntas:
                         from .models import Pregunta
@@ -530,7 +525,7 @@ class AuditoriaAPIView(APIView):
                 }, status=status.HTTP_201_CREATED)
 
         except Exception as e:
-            print(f"❌ ERROR CRÍTICO TRANSACCIÓN: {e}")
+            print(f"RROR CRÍTICO TRANSACCIÓN: {e}")
             return Response({"error": f"Error al iniciar: {str(e)}"}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
 
 @method_decorator(login_required, name='dispatch')

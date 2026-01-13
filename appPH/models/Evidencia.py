@@ -41,7 +41,7 @@ class Evidencia(models.Model):
                     if nuevo_archivo:
                         self.archivo = nuevo_archivo
                 except Exception as e:
-                    print(f"⚠️ Error crítico al convertir imagen Evidencia: {e}")
+                    print(f"Error crítico al convertir imagen Evidencia: {e}")
 
         self.full_clean()
         
@@ -49,12 +49,11 @@ class Evidencia(models.Model):
         super().save(*args, **kwargs)
         
         # 2. 🕵️‍♂️ DEBUG: Imprimimos la URL asignada
-        print(f"\n📢 [EVIDENCIA GUARDADA] URL Final: {self.archivo.url}")
+        print(f"\n [EVIDENCIA GUARDADA] URL Final: {self.archivo.url}")
         if "cloudinary" in self.archivo.url:
-            print("✅ ÉXITO: La imagen está en Cloudinary.")
+            print("ÉXITO: La imagen está en Cloudinary.")
         else:
-            print("⚠️ AVISO: La imagen está en local (FileSystem).")
-
+            print("AVISO: La imagen está en local (FileSystem).")
     def __str__(self):
         return f"Evidencia #{self.idEvidenciaPK} - {self.idDetalleFK}"
 
