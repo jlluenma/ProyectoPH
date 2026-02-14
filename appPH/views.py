@@ -710,7 +710,7 @@ def generar_reporte_pdf(request, pk):
         )
 
         # --- Si ya existe el PDF con URL válida, redirigir ---
-        if auditoria.rutaArchivo and auditoria.rutaArchivo.startswith('http'):
+        if auditoria.rutaArchivo and auditoria.rutaArchivo.startswith('http') and auditoria.rutaArchivo.endswith('.pdf'):
             return redirect(auditoria.rutaArchivo)
 
         # --- Generar el PDF por primera vez ---
@@ -825,7 +825,7 @@ def generar_reporte_pdf(request, pk):
         tienda = auditoria.idTiendaFK
         from .utils import get_tienda_path_components
         marca, codigo = get_tienda_path_components(tienda)
-        public_id = f"{marca}/{codigo}/reportes/Reporte_Auditoria_{pk}"
+        public_id = f"{marca}/{codigo}/reportes/Reporte_Auditoria_{pk}.pdf"
 
         import io
         from django.conf import settings as app_settings
