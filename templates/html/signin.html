@@ -20,6 +20,14 @@
         </div>
 
         <div class="px-8 py-6">
+            {% if messages %}
+            {% for message in messages %}
+            <div class="mb-4 p-3 bg-yellow-50 text-yellow-800 text-sm rounded-lg border border-yellow-200">
+                {{ message }}
+            </div>
+            {% endfor %}
+            {% endif %}
+
             <form method="post" class="space-y-5">
                 {% csrf_token %}
 

@@ -17,8 +17,10 @@ ALLOWED_HOSTS = config('ALLOWED_HOSTS', default='127.0.0.1,localhost').split(','
 
 
 CSRF_TRUSTED_ORIGINS = [
-    'https://proyecto-ph-production.up.railway.app', 
+    'https://proyecto-ph-production.up.railway.app',
 ]
+
+CSRF_FAILURE_VIEW = 'appPH.views.csrf_failure_view'
 
 # Detectar si estamos en construcción (Opcional, pero útil para estáticos)
 # Usando 'True' en mayúsculas para ser consistente con el archivo original

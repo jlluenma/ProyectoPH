@@ -211,6 +211,10 @@ def home(request):
     
 from django.views.decorators.csrf import ensure_csrf_cookie
 
+def csrf_failure_view(request, reason=""):
+    messages.warning(request, "Tu sesión expiró. Por favor, inicia sesión nuevamente.")
+    return redirect('signin')
+
 @ensure_csrf_cookie
 def SignIn(request):
     # Evita recargar login si ya hay sesión
@@ -693,23 +697,39 @@ def generar_reporte_pdf(request, pk):
         # Carga optimizada
         auditoria = get_object_or_404(
             Auditoria.objects.select_related(
-                'idTiendaFK', 
-                'idTiendaFK__idGerenteFK', 
-                'idTiendaFK__idGerenteFK__idJefeFK', # Traemos al Jefe (Gte. Área)
-                'idTiendaFK__idGerenteFK__idJefeFK__idEmpleadoFK', # Traemos los datos personales del Jefe
-                'idGerenteFK', 
+                'idTiendaFK',
+                'idTiendaFK__idGerenteFK',
+                'idTiendaFK__idGerenteFK__idJefeFK',
+                'idTiendaFK__idGerenteFK__idJefeFK__idEmpleadoFK',
+                'idGerenteFK',
                 'idGerenteFK__idEmpleadoFK',
                 'idTipoFK'
-            ), 
-            pk=pk, 
+            ),
+            pk=pk,
             resultado__isnull=False
         )
-        
+
+        # --- Si ya existe el PDF en Cloudinary, servirlo directamente ---
+        if auditoria.rutaArchivo:
+            try:
+                if default_storage.exists(auditoria.rutaArchivo):
+                    archivo = default_storage.open(auditoria.rutaArchivo)
+                    pdf_bytes = archivo.read()
+                    archivo.close()
+                    response = HttpResponse(pdf_bytes, content_type='application/pdf')
+                    response['Content-Disposition'] = f'attachment; filename="Reporte_{pk}.pdf"'
+                    return response
+            except Exception:
+                # Si falla la lectura, se regenera el PDF
+                pass
+
+        # --- Generar el PDF por primera vez ---
+
         # Detectar tipo de auditoría para lógica visual
         es_tolerancia_cero = auditoria.idTipoFK.nombreTipo.upper() == "TOLERANCIA CERO"
 
-        # 1.1. LÓGICA DE ROLES (Restaurada)
-        
+        # 1.1. LÓGICA DE ROLES
+
         # Encargado de Turno (Quien hizo la auditoría)
         creador_auditoria_usuario = auditoria.idGerenteFK
         empleado_creador = creador_auditoria_usuario.idEmpleadoFK
@@ -719,9 +739,9 @@ def generar_reporte_pdf(request, pk):
             encargado_turno = creador_auditoria_usuario.nombreUsuario
 
         # Gerente de Área (Jefe del Gerente de Tienda)
-        gerente_tienda_usuario = auditoria.idTiendaFK.idGerenteFK 
+        gerente_tienda_usuario = auditoria.idTiendaFK.idGerenteFK
         if gerente_tienda_usuario:
-            gerente_area_usuario = gerente_tienda_usuario.idJefeFK 
+            gerente_area_usuario = gerente_tienda_usuario.idJefeFK
             if gerente_area_usuario:
                 empleado_gerente_area = gerente_area_usuario.idEmpleadoFK
                 if empleado_gerente_area:
@@ -738,7 +758,7 @@ def generar_reporte_pdf(request, pk):
             idAuditoriaFK=auditoria
         ).select_related(
             'idPreguntaFK', 'idPreguntaFK__idCategoriaFK'
-        ).prefetch_related( 
+        ).prefetch_related(
             'archivos_adjuntos'
         ).order_by(
             'idPreguntaFK__idCategoriaFK__orden', 'idPreguntaFK__orden'
@@ -748,13 +768,13 @@ def generar_reporte_pdf(request, pk):
         total_cumple = 0
         total_no_cumple = 0
         total_na = 0
-        
+
         for detalle in detalles_de_esta_auditoria:
-            if not detalle.idPreguntaFK: continue 
+            if not detalle.idPreguntaFK: continue
 
             cat = detalle.idPreguntaFK.idCategoriaFK
             cat_key = cat.idCategoriaPK
-            
+
             # --- CONTEO GLOBAL ---
             if detalle.verificacion == 1: total_cumple += 1
             elif detalle.verificacion == 2: total_no_cumple += 1
@@ -767,11 +787,11 @@ def generar_reporte_pdf(request, pk):
                     'cumple_count': 0, 'no_cumple_count': 0, 'na_count': 0,
                     'detalles': []
                 }
-            
+
             if detalle.verificacion == 1: categorias_agrupadas_dict[cat_key]['cumple_count'] += 1
             elif detalle.verificacion == 2: categorias_agrupadas_dict[cat_key]['no_cumple_count'] += 1
             elif detalle.verificacion == 3: categorias_agrupadas_dict[cat_key]['na_count'] += 1
-                
+
             categorias_agrupadas_dict[cat_key]['detalles'].append(detalle)
 
         categorias_lista = sorted(list(categorias_agrupadas_dict.values()), key=lambda x: x['orden'])
@@ -779,55 +799,56 @@ def generar_reporte_pdf(request, pk):
         # CÁLCULO VISUAL POR CATEGORÍA
         for cat in categorias_lista:
             total_evaluables = cat['cumple_count'] + cat['no_cumple_count']
-            
+
             if es_tolerancia_cero:
-                # Lógica Estricta: Si falla una, la categoría es 0%
                 if cat['no_cumple_count'] > 0:
-                    cat['porcentaje'] = 0 
+                    cat['porcentaje'] = 0
                 else:
                     cat['porcentaje'] = 100
             else:
-                # Lógica Estándar (Promedio)
                 if total_evaluables > 0:
                     cat['porcentaje'] = round((cat['cumple_count'] / total_evaluables) * 100)
                 else:
-                    cat['porcentaje'] = 100 # Neutral si todo es N/A
+                    cat['porcentaje'] = 100
 
         # --- 2. CONTEXTO PARA PDF ---
         context = {
             'auditoria': auditoria,
-            'gerente_area_nombre': gerente_area_nombre, 
+            'gerente_area_nombre': gerente_area_nombre,
             'encargado_turno': encargado_turno,
-            'fecha_evaluacion': auditoria.fechaHora, 
-            'categorias_agrupadas': categorias_lista, 
-            'detalles_auditoria': detalles_de_esta_auditoria, 
+            'fecha_evaluacion': auditoria.fechaHora,
+            'categorias_agrupadas': categorias_lista,
+            'detalles_auditoria': detalles_de_esta_auditoria,
             'total_cumple': total_cumple,
             'total_no_cumple': total_no_cumple,
             'total_na': total_na,
-            'resultado_global': auditoria.resultado,    
-            'request': request, 
-            'es_tolerancia_cero': es_tolerancia_cero # Pasamos el flag al template si quieres usarlo
+            'resultado_global': auditoria.resultado,
+            'request': request,
+            'es_tolerancia_cero': es_tolerancia_cero,
         }
 
-        # ... (Generación PDF y Cloudinary se mantiene igual) ...
+        # --- 3. GENERAR PDF ---
         html_content = render_to_string('html/reporte_auditoria.html', context)
         pdf_bytes = HTML(string=html_content, base_url=request.build_absolute_uri()).write_pdf()
-        
+
+        # --- 4. SUBIR A CLOUDINARY CON RUTA ESTABLE (sin timestamp) ---
         tienda = auditoria.idTiendaFK
         from .utils import get_tienda_path_components
         marca, codigo = get_tienda_path_components(tienda)
-        ahora = datetime.now()
-        ruta_nube = f"{marca}/{codigo}/reportes/{ahora.year}/{ahora.month:02d}/Reporte_Auditoria_{pk}_{ahora.strftime('%Y%m%d_%H%M%S')}.pdf"
-        
+        ruta_nube = f"{marca}/{codigo}/reportes/Reporte_Auditoria_{pk}.pdf"
+
         if default_storage.exists(ruta_nube): default_storage.delete(ruta_nube)
         default_storage.save(ruta_nube, ContentFile(pdf_bytes))
 
+        # --- 5. GUARDAR LA RUTA EN EL MODELO ---
+        Auditoria.objects.filter(pk=pk).update(rutaArchivo=ruta_nube)
+
         response = HttpResponse(pdf_bytes, content_type='application/pdf')
-        response['Content-Disposition'] = f'attachment; filename="Reporte_{pk}.pdf"' 
+        response['Content-Disposition'] = f'attachment; filename="Reporte_{pk}.pdf"'
         return response
 
     except Exception as e:
-        print(f"Error PDF: {e}")
+        logger.error(f"Error generando PDF para auditoría {pk}: {e}")
         return redirect('panelauditorias')
       
 @method_decorator(login_required, name='dispatch')
