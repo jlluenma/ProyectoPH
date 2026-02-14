@@ -825,7 +825,8 @@ def generar_reporte_pdf(request, pk):
         tienda = auditoria.idTiendaFK
         from .utils import get_tienda_path_components
         marca, codigo = get_tienda_path_components(tienda)
-        public_id = f"{marca}/{codigo}/reportes/Reporte_Auditoria_{pk}.pdf"
+        ahora = datetime.now()
+        public_id = f"{marca}/{codigo}/reportes/{ahora.year}/{ahora.month:02d}/Reporte_Auditoria_{pk}.pdf"
 
         import io
         from django.conf import settings as app_settings
@@ -842,9 +843,8 @@ def generar_reporte_pdf(request, pk):
             url_publica = result['secure_url']
         else:
             # Desarrollo local: usar FileSystem
-            ruta_local = f"{public_id}.pdf"
-            default_storage.save(ruta_local, ContentFile(pdf_bytes))
-            url_publica = request.build_absolute_uri(f'{app_settings.MEDIA_URL}{ruta_local}')
+            default_storage.save(public_id, ContentFile(pdf_bytes))
+            url_publica = request.build_absolute_uri(f'{app_settings.MEDIA_URL}{public_id}')
 
         # --- 5. GUARDAR LA URL COMPLETA EN EL MODELO ---
         Auditoria.objects.filter(pk=pk).update(rutaArchivo=url_publica)
