@@ -100,6 +100,18 @@
 </div>
 {% endif %}
 
+<!-- Modal de carga para generación de PDF -->
+<div id="pdf-loading-overlay" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm">
+    <div class="bg-white rounded-2xl shadow-2xl p-8 flex flex-col items-center gap-4 max-w-xs w-full mx-4">
+        <svg class="animate-spin h-10 w-10 text-pizza-red" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+            <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+            <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+        </svg>
+        <p class="text-sm font-semibold text-gray-800">Generando reporte PDF...</p>
+        <p class="text-xs text-gray-500 text-center">Esto puede tomar unos segundos, por favor espera.</p>
+    </div>
+</div>
+
 <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
 <script>
     $(document).ready(function () {
@@ -137,6 +149,8 @@
                         btn.data('next-page', newPage);
                         btn.removeClass('hidden');
 
+                        initPdfButtons();
+
                         // Si era la última página, el backend podría haber mandado vacío la PRÓXIMA vez?
                         // Como no tenemo "has_next" en AJAX response simple, el usuario hará click y no recibirá nada la próxima.
                         // UX aceptable o podemos mejorar devolviendo un JSON con {html: ..., has_next: ...}
@@ -151,6 +165,50 @@
             });
         });
     });
+
+    // Descarga de PDF con indicador de carga
+    function initPdfButtons() {
+        var overlay = document.getElementById('pdf-loading-overlay');
+
+        document.querySelectorAll('.btn-descargar-pdf').forEach(function (btn) {
+            if (btn.dataset.pdfBound) return;
+            btn.dataset.pdfBound = 'true';
+
+            btn.addEventListener('click', function (e) {
+                e.preventDefault();
+                var url = this.href;
+
+                overlay.classList.remove('hidden');
+
+                fetch(url, { credentials: 'same-origin' })
+                    .then(function (resp) {
+                        if (!resp.ok) throw new Error('Error al generar el reporte');
+                        var disposition = resp.headers.get('Content-Disposition') || '';
+                        var match = disposition.match(/filename="?([^"]+)"?/);
+                        var filename = match ? match[1] : 'Reporte.pdf';
+                        return resp.blob().then(function (blob) {
+                            return { blob: blob, filename: filename };
+                        });
+                    })
+                    .then(function (data) {
+                        var a = document.createElement('a');
+                        a.href = URL.createObjectURL(data.blob);
+                        a.download = data.filename;
+                        document.body.appendChild(a);
+                        a.click();
+                        a.remove();
+                        URL.revokeObjectURL(a.href);
+                        overlay.classList.add('hidden');
+                    })
+                    .catch(function (err) {
+                        overlay.classList.add('hidden');
+                        alert('No se pudo generar el reporte. Inténtalo de nuevo.');
+                    });
+            });
+        });
+    }
+
+    initPdfButtons();
 </script>
 
 {% else %}

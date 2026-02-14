@@ -1,0 +1,24 @@
+{
+  "name": "proyectoph",
+  "version": "1.0.0",
+  "description": "hellooo",
+  "main": "tailwind.config.js",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/jlluenma/ProyectoPH.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs",
+  "bugs": {
+    "url": "https://github.com/jlluenma/ProyectoPH/issues"
+  },
+  "homepage": "https://github.com/jlluenma/ProyectoPH#readme",
+  "devDependencies": {
+    "tailwindcss": "^4.1.18"
+  }
+}
