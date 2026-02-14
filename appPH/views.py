@@ -709,9 +709,18 @@ def generar_reporte_pdf(request, pk):
             resultado__isnull=False
         )
 
-        # --- Si ya existe el PDF con URL válida, redirigir ---
+        # --- Si ya existe el PDF con URL válida, verificar y devolver ---
         if auditoria.rutaArchivo and auditoria.rutaArchivo.startswith('http') and auditoria.rutaArchivo.endswith('.pdf'):
-            return redirect(auditoria.rutaArchivo)
+            try:
+                from urllib.request import urlopen, Request
+                req = Request(auditoria.rutaArchivo, method='HEAD')
+                resp = urlopen(req, timeout=5)
+                if resp.status == 200:
+                    return JsonResponse({'url': auditoria.rutaArchivo})
+                Auditoria.objects.filter(pk=pk).update(rutaArchivo=None)
+            except Exception:
+                # URL inválida o archivo borrado, limpiar y regenerar
+                Auditoria.objects.filter(pk=pk).update(rutaArchivo=None)
 
         # --- Generar el PDF por primera vez ---
 

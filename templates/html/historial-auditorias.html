@@ -166,7 +166,7 @@
         });
     });
 
-    // Descarga de PDF con indicador de carga (solo primera generación)
+    // Descarga de PDF con indicador de carga
     function initPdfButtons() {
         var overlay = document.getElementById('pdf-loading-overlay');
 
@@ -184,30 +184,37 @@
                 fetch(url, { credentials: 'same-origin' })
                     .then(function (resp) {
                         if (!resp.ok) throw new Error('Error al generar el reporte');
-                        // Capturar la URL final (puede ser redirect a Cloudinary)
-                        var finalUrl = resp.url;
+
+                        var contentType = resp.headers.get('Content-Type') || '';
+
+                        // Si el backend devuelve JSON, el PDF ya existe en Cloudinary
+                        if (contentType.indexOf('application/json') !== -1) {
+                            return resp.json().then(function (data) {
+                                overlay.classList.add('hidden');
+                                // Abrir la URL de Cloudinary directamente
+                                window.open(data.url, '_blank');
+                                // Actualizar el botón para futuros clicks
+                                linkEl.href = data.url;
+                                linkEl.target = '_blank';
+                                linkEl.classList.remove('btn-descargar-pdf');
+                                linkEl.removeAttribute('data-pdf-bound');
+                            });
+                        }
+
+                        // Primera generación: el backend devuelve los bytes del PDF
                         var disposition = resp.headers.get('Content-Disposition') || '';
                         var match = disposition.match(/filename="?([^"]+)"?/);
                         var filename = match ? match[1] : 'Reporte.pdf';
                         return resp.blob().then(function (blob) {
-                            return { blob: blob, filename: filename, finalUrl: finalUrl };
+                            var a = document.createElement('a');
+                            a.href = URL.createObjectURL(blob);
+                            a.download = filename;
+                            document.body.appendChild(a);
+                            a.click();
+                            a.remove();
+                            URL.revokeObjectURL(a.href);
+                            overlay.classList.add('hidden');
                         });
-                    })
-                    .then(function (data) {
-                        var a = document.createElement('a');
-                        a.href = URL.createObjectURL(data.blob);
-                        a.download = data.filename;
-                        document.body.appendChild(a);
-                        a.click();
-                        a.remove();
-                        URL.revokeObjectURL(a.href);
-                        overlay.classList.add('hidden');
-
-                        // Convertir el botón a enlace directo para futuros clicks
-                        linkEl.href = data.finalUrl;
-                        linkEl.target = '_blank';
-                        linkEl.classList.remove('btn-descargar-pdf');
-                        linkEl.removeAttribute('data-pdf-bound');
                     })
                     .catch(function (err) {
                         overlay.classList.add('hidden');
