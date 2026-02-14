@@ -709,8 +709,8 @@ def generar_reporte_pdf(request, pk):
             resultado__isnull=False
         )
 
-        # --- Si ya existe el PDF, redirigir a la URL almacenada ---
-        if auditoria.rutaArchivo:
+        # --- Si ya existe el PDF con URL válida, redirigir ---
+        if auditoria.rutaArchivo and auditoria.rutaArchivo.startswith('http'):
             return redirect(auditoria.rutaArchivo)
 
         # --- Generar el PDF por primera vez ---
@@ -825,10 +825,26 @@ def generar_reporte_pdf(request, pk):
         tienda = auditoria.idTiendaFK
         from .utils import get_tienda_path_components
         marca, codigo = get_tienda_path_components(tienda)
-        ruta_nube = f"{marca}/{codigo}/reportes/Reporte_Auditoria_{pk}.pdf"
+        public_id = f"{marca}/{codigo}/reportes/Reporte_Auditoria_{pk}"
 
-        nombre_guardado = default_storage.save(ruta_nube, ContentFile(pdf_bytes))
-        url_publica = default_storage.url(nombre_guardado)
+        import io
+        from django.conf import settings as app_settings
+        cloud_name = getattr(app_settings, 'CLOUDINARY_CLOUD_NAME', None)
+
+        if cloud_name and cloud_name != 'dummy':
+            import cloudinary.uploader
+            result = cloudinary.uploader.upload(
+                io.BytesIO(pdf_bytes),
+                resource_type='raw',
+                public_id=public_id,
+                overwrite=True,
+            )
+            url_publica = result['secure_url']
+        else:
+            # Desarrollo local: usar FileSystem
+            ruta_local = f"{public_id}.pdf"
+            default_storage.save(ruta_local, ContentFile(pdf_bytes))
+            url_publica = request.build_absolute_uri(f'{app_settings.MEDIA_URL}{ruta_local}')
 
         # --- 5. GUARDAR LA URL COMPLETA EN EL MODELO ---
         Auditoria.objects.filter(pk=pk).update(rutaArchivo=url_publica)
