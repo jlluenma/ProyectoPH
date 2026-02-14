@@ -709,19 +709,9 @@ def generar_reporte_pdf(request, pk):
             resultado__isnull=False
         )
 
-        # --- Si ya existe el PDF en Cloudinary, servirlo directamente ---
+        # --- Si ya existe el PDF, redirigir a la URL almacenada ---
         if auditoria.rutaArchivo:
-            try:
-                if default_storage.exists(auditoria.rutaArchivo):
-                    archivo = default_storage.open(auditoria.rutaArchivo)
-                    pdf_bytes = archivo.read()
-                    archivo.close()
-                    response = HttpResponse(pdf_bytes, content_type='application/pdf')
-                    response['Content-Disposition'] = f'attachment; filename="Reporte_{pk}.pdf"'
-                    return response
-            except Exception:
-                # Si falla la lectura, se regenera el PDF
-                pass
+            return redirect(auditoria.rutaArchivo)
 
         # --- Generar el PDF por primera vez ---
 
@@ -831,17 +821,17 @@ def generar_reporte_pdf(request, pk):
         html_content = render_to_string('html/reporte_auditoria.html', context)
         pdf_bytes = HTML(string=html_content, base_url=request.build_absolute_uri()).write_pdf()
 
-        # --- 4. SUBIR A CLOUDINARY CON RUTA ESTABLE (sin timestamp) ---
+        # --- 4. SUBIR A CLOUDINARY ---
         tienda = auditoria.idTiendaFK
         from .utils import get_tienda_path_components
         marca, codigo = get_tienda_path_components(tienda)
         ruta_nube = f"{marca}/{codigo}/reportes/Reporte_Auditoria_{pk}.pdf"
 
-        if default_storage.exists(ruta_nube): default_storage.delete(ruta_nube)
-        default_storage.save(ruta_nube, ContentFile(pdf_bytes))
+        nombre_guardado = default_storage.save(ruta_nube, ContentFile(pdf_bytes))
+        url_publica = default_storage.url(nombre_guardado)
 
-        # --- 5. GUARDAR LA RUTA EN EL MODELO ---
-        Auditoria.objects.filter(pk=pk).update(rutaArchivo=ruta_nube)
+        # --- 5. GUARDAR LA URL COMPLETA EN EL MODELO ---
+        Auditoria.objects.filter(pk=pk).update(rutaArchivo=url_publica)
 
         response = HttpResponse(pdf_bytes, content_type='application/pdf')
         response['Content-Disposition'] = f'attachment; filename="Reporte_{pk}.pdf"'
