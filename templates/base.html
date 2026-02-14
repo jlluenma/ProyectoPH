@@ -75,6 +75,7 @@
                         Auditoría</span>
                 </div>
 
+                {% if user.is_authenticated %}
                 <div class="flex items-center">
                     <div class="relative inline-block text-left">
 
@@ -154,6 +155,7 @@
                         </div>
                     </div>
                 </div>
+                {% endif %}
             </div>
         </div>
     </nav>
