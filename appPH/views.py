@@ -1328,21 +1328,24 @@ def run_migrations(request):
     try:
         # 1. Diagnostico: verificar si las tablas existen
         from django.db import connection
+        tablas_esperadas = ['"appPH_checklistitem"', '"appPH_checklistrespuesta"', '"appPH_evidenciachecklist"']
+        tablas_checklist = []
         with connection.cursor() as cursor:
-            cursor.execute("""
-                SELECT table_name FROM information_schema.tables
-                WHERE table_schema = 'public' AND table_name LIKE 'appPH_checklist%'
-                ORDER BY table_name;
-            """)
-            tablas_checklist = [row[0] for row in cursor.fetchall()]
+            for t in tablas_esperadas:
+                t_sin_comillas = t.strip('"')
+                try:
+                    cursor.execute(f"SELECT 1 FROM {t} LIMIT 0;")
+                    tablas_checklist.append(t_sin_comillas)
+                except Exception:
+                    connection.ensure_connection()  # reset after error
 
         out.write("=== DIAGNOSTICO TABLAS CHECKLIST ===\n")
-        tablas_esperadas = ['appPH_checklistitem', 'appPH_checklistrespuesta', 'appPH_evidenciachecklist']
-        for t in tablas_esperadas:
+        tablas_esperadas_clean = [t.strip('"') for t in tablas_esperadas]
+        for t in tablas_esperadas_clean:
             existe = t in tablas_checklist
             out.write(f"  {t}: {'EXISTE' if existe else 'NO EXISTE'}\n")
 
-        tablas_faltantes = [t for t in tablas_esperadas if t not in tablas_checklist]
+        tablas_faltantes = [t for t in tablas_esperadas_clean if t not in tablas_checklist]
 
         if tablas_faltantes:
             out.write(f"\n TABLAS FALTANTES: {tablas_faltantes}\n")
@@ -1356,7 +1359,7 @@ def run_migrations(request):
                 if 'appPH_checklistitem' in tablas_faltantes:
                     out.write("Creando appPH_checklistitem...\n")
                     cursor.execute("""
-                        CREATE TABLE "appPH_checklistitem" (
+                        CREATE TABLE IF NOT EXISTS "appPH_checklistitem" (
                             "idChecklistItemPK" SERIAL PRIMARY KEY,
                             "descripcion" VARCHAR(500) NOT NULL,
                             "requiereEvidencia" BOOLEAN NOT NULL DEFAULT TRUE,
@@ -1372,7 +1375,7 @@ def run_migrations(request):
                 if 'appPH_checklistrespuesta' in tablas_faltantes:
                     out.write("Creando appPH_checklistrespuesta...\n")
                     cursor.execute("""
-                        CREATE TABLE "appPH_checklistrespuesta" (
+                        CREATE TABLE IF NOT EXISTS "appPH_checklistrespuesta" (
                             "idChecklistRespuestaPK" SERIAL PRIMARY KEY,
                             "idDetalleFK_id" INTEGER NOT NULL REFERENCES "appPH_detalleauditoria"("idDetallePK") ON DELETE CASCADE DEFERRABLE INITIALLY DEFERRED,
                             "idChecklistItemFK_id" INTEGER NOT NULL REFERENCES "appPH_checklistitem"("idChecklistItemPK") ON DELETE CASCADE DEFERRABLE INITIALLY DEFERRED,
@@ -1387,7 +1390,7 @@ def run_migrations(request):
                 if 'appPH_evidenciachecklist' in tablas_faltantes:
                     out.write("Creando appPH_evidenciachecklist...\n")
                     cursor.execute("""
-                        CREATE TABLE "appPH_evidenciachecklist" (
+                        CREATE TABLE IF NOT EXISTS "appPH_evidenciachecklist" (
                             "idEvidenciaChecklistPK" SERIAL PRIMARY KEY,
                             "idChecklistRespuestaFK_id" INTEGER NOT NULL REFERENCES "appPH_checklistrespuesta"("idChecklistRespuestaPK") ON DELETE CASCADE DEFERRABLE INITIALLY DEFERRED,
                             "archivo" VARCHAR(100) NOT NULL,
