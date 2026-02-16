@@ -1322,15 +1322,84 @@ def run_migrations(request):
     """
     Vista de emergencia mejorada para diagnóstico remoto.
     Muestra el estado de las migraciones y el resultado del comando migrate.
+    Si detecta que las tablas del checklist no existen, fuerza su creación.
     """
     out = StringIO()
     try:
-        call_command('showmigrations', stdout=out)
-        out.write("\n--- INICIANDO MIGRATE ---\n")
-        call_command('migrate', interactive=False, stdout=out)
+        # 1. Diagnostico: verificar si las tablas existen
+        from django.db import connection
+        with connection.cursor() as cursor:
+            cursor.execute("""
+                SELECT table_name FROM information_schema.tables
+                WHERE table_schema = 'public' AND table_name LIKE 'appPH_checklist%'
+                ORDER BY table_name;
+            """)
+            tablas_checklist = [row[0] for row in cursor.fetchall()]
+
+        out.write("=== DIAGNOSTICO TABLAS CHECKLIST ===\n")
+        tablas_esperadas = ['appPH_checklistitem', 'appPH_checklistrespuesta', 'appPH_evidenciachecklist']
+        for t in tablas_esperadas:
+            existe = t in tablas_checklist
+            out.write(f"  {t}: {'EXISTE' if existe else 'NO EXISTE'}\n")
+
+        tablas_faltantes = [t for t in tablas_esperadas if t not in tablas_checklist]
+
+        if tablas_faltantes:
+            out.write(f"\n TABLAS FALTANTES: {tablas_faltantes}\n")
+            out.write("Intentando fake-revert y re-aplicar migración 0037...\n\n")
+
+            # Fake-revert la migración que creó las tablas para poder re-aplicarla
+            try:
+                call_command('migrate', 'appPH', '0036', '--fake', stdout=out)
+                out.write("\nFake-revert a 0036 OK. Ahora aplicando migraciones reales...\n")
+            except Exception as e:
+                out.write(f"\nError en fake-revert: {e}\n")
+
+            # Ahora aplicar de verdad
+            call_command('migrate', 'appPH', interactive=False, stdout=out)
+
+            # Verificar de nuevo
+            with connection.cursor() as cursor:
+                cursor.execute("""
+                    SELECT table_name FROM information_schema.tables
+                    WHERE table_schema = 'public' AND table_name LIKE 'appPH_checklist%'
+                    ORDER BY table_name;
+                """)
+                tablas_post = [row[0] for row in cursor.fetchall()]
+
+            out.write("\n=== VERIFICACION POST-MIGRACION ===\n")
+            for t in tablas_esperadas:
+                existe = t in tablas_post
+                out.write(f"  {t}: {'EXISTE' if existe else 'SIGUE FALTANDO'}\n")
+
+            # Verificar seed data
+            try:
+                from appPH.models import ChecklistItem
+                count = ChecklistItem.objects.count()
+                out.write(f"\nChecklistItem registros: {count}\n")
+                if count == 0:
+                    out.write("Seed data faltante. Ejecutando migración 0038...\n")
+            except Exception as e:
+                out.write(f"\nError verificando seed data: {e}\n")
+        else:
+            out.write("\nTodas las tablas existen. Ejecutando migrate normal...\n\n")
+            call_command('showmigrations', 'appPH', stdout=out)
+            out.write("\n--- INICIANDO MIGRATE ---\n")
+            call_command('migrate', interactive=False, stdout=out)
+
+            # Verificar seed data
+            try:
+                from appPH.models import ChecklistItem
+                count = ChecklistItem.objects.count()
+                out.write(f"\nChecklistItem registros: {count}\n")
+            except Exception as e:
+                out.write(f"\nError: {e}\n")
+
         return HttpResponse(f"<pre>{out.getvalue()}</pre>")
     except Exception as e:
-        return HttpResponse(f"<pre>Error:\n{str(e)}\n\nOutput parcial:\n{out.getvalue()}</pre>", status=500)
+        import traceback
+        tb = traceback.format_exc()
+        return HttpResponse(f"<pre>Error:\n{str(e)}\n\nTraceback:\n{tb}\n\nOutput parcial:\n{out.getvalue()}</pre>", status=500)
 
 @method_decorator(login_required(login_url='signin'), name='dispatch')
 class GestionTiendasView(ListView):
