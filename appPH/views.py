@@ -936,10 +936,22 @@ def generar_reporte_pdf(request, pk):
         ).select_related(
             'idPreguntaFK', 'idPreguntaFK__idCategoriaFK'
         ).prefetch_related(
-            'archivos_adjuntos'
+            'archivos_adjuntos',
+            'checklist_respuestas',
+            'checklist_respuestas__idChecklistItemFK',
+            'checklist_respuestas__evidencias_checklist',
         ).order_by(
             'idPreguntaFK__idCategoriaFK__orden', 'idPreguntaFK__orden'
         )
+
+        # Detectar la pregunta checklist municipal para el PDF
+        checklist_detalle_pk_pdf = None
+        for d in detalles_de_esta_auditoria:
+            if d.idPreguntaFK:
+                desc = d.idPreguntaFK.descripcionPregunta.lower()
+                if 'checklist municipal' in desc or 'check list municipal' in desc:
+                    checklist_detalle_pk_pdf = d.idDetallePK
+                    break
 
         categorias_agrupadas_dict = {}
         total_cumple = 0
@@ -1002,6 +1014,7 @@ def generar_reporte_pdf(request, pk):
             'resultado_global': auditoria.resultado,
             'request': request,
             'es_tolerancia_cero': es_tolerancia_cero,
+            'checklist_detalle_pk_pdf': checklist_detalle_pk_pdf,
         }
 
         # --- 3. GENERAR PDF ---

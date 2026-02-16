@@ -100,6 +100,27 @@
         .text-center { text-align: center; }
         .count-danger { color: #D32F2F; font-weight: bold; }
         .count-neutral { color: #aaa; font-weight: normal; }
+
+        /* --- CHECKLIST MUNICIPAL SUB-ITEMS --- */
+        .checklist-sub-table { width: 100%; border-collapse: collapse; margin: 0; }
+        .checklist-sub-table td { padding: 5px 10px; border-bottom: 1px solid #f0f0f0; font-size: 9pt; }
+        .checklist-sub-table tr:last-child td { border-bottom: none; }
+        .checklist-sub-row td:first-child { padding-left: 24px; }
+        .checklist-icon { font-size: 8pt; margin-right: 4px; }
+        .badge-cumple-sm { display: inline-block; white-space: nowrap; color: #1b5e20; background-color: #e8f5e9; padding: 2px 6px; border-radius: 3px; font-size: 7pt; font-weight: 700; border: 1px solid #c8e6c9; text-transform: uppercase; }
+        .badge-fallo-sm { display: inline-block; white-space: nowrap; color: #b71c1c; background-color: #ffebee; padding: 2px 6px; border-radius: 3px; font-size: 7pt; font-weight: 700; border: 1px solid #ffcdd2; text-transform: uppercase; }
+        .checklist-fecha { font-size: 8pt; color: #555; background: #f9fafb; padding: 2px 6px; border-radius: 3px; }
+        .checklist-obs { font-size: 8pt; color: #666; font-style: italic; }
+
+        /* Checklist anexo */
+        .checklist-anexo-section { margin-top: 15px; padding: 10px; background: #fafafa; border: 1px solid #e5e7eb; border-radius: 6px; }
+        .checklist-anexo-section h4 { margin: 0 0 10px 0; font-size: 10pt; color: #D7000F; text-transform: uppercase; }
+        .checklist-anexo-item { margin-bottom: 15px; padding-bottom: 12px; border-bottom: 1px solid #eee; }
+        .checklist-anexo-item:last-child { border-bottom: none; margin-bottom: 0; padding-bottom: 0; }
+        .checklist-anexo-item-header { display: flow-root; margin-bottom: 5px; }
+        .checklist-anexo-item-title { font-weight: 600; font-size: 9.5pt; color: #333; }
+        .checklist-anexo-item-status { float: right; }
+        .checklist-anexo-meta { font-size: 8.5pt; color: #666; margin-bottom: 6px; }
     </style>
 </head>
 
@@ -188,8 +209,35 @@
                 <td style="text-align: center;">
                     {% if detalle.archivos_adjuntos.all %}<span class="indicator">📷 Foto</span>{% endif %}
                     {% if detalle.detalle %}<span class="indicator">📝 Nota</span>{% endif %}
+                    {% if checklist_detalle_pk_pdf and detalle.idDetallePK == checklist_detalle_pk_pdf %}
+                        <span class="indicator">📋 Checklist</span>
+                    {% endif %}
                 </td>
             </tr>
+            {% if checklist_detalle_pk_pdf and detalle.idDetallePK == checklist_detalle_pk_pdf %}
+            {# Sub-items del checklist municipal #}
+            {% for resp in detalle.checklist_respuestas.all %}
+            <tr class="checklist-sub-row" style="background-color: #fafbfc;">
+                <td style="padding-left: 24px; font-size: 9pt; color: #444;">
+                    <span class="checklist-icon">↳</span> {{ resp.idChecklistItemFK.descripcion }}
+                    {% if resp.fecha %}
+                        <span class="checklist-fecha">📅 {{ resp.fecha|date:"d/m/Y" }}</span>
+                    {% endif %}
+                </td>
+                <td style="text-align: center;">
+                    {% if resp.cumple %}
+                        <span class="badge-cumple-sm">CUMPLE</span>
+                    {% else %}
+                        <span class="badge-fallo-sm">NO CUMPLE</span>
+                    {% endif %}
+                </td>
+                <td style="text-align: center;">
+                    {% if resp.evidencias_checklist.all %}<span class="indicator">📷</span>{% endif %}
+                    {% if resp.observacion %}<span class="indicator">📝</span>{% endif %}
+                </td>
+            </tr>
+            {% endfor %}
+            {% endif %}
             {% endfor %}
         </tbody>
     </table>
@@ -201,8 +249,10 @@
     {% if detalles_auditoria %}
     {% for detalle in detalles_auditoria %}
 
-    {% if detalle.verificacion == 2 or detalle.verificacion == 3 or detalle.detalle or detalle.archivos_adjuntos.all %}
+    {# Determinar si este detalle es la pregunta checklist municipal #}
+    {% if checklist_detalle_pk_pdf and detalle.idDetallePK == checklist_detalle_pk_pdf %}
 
+    {# === BLOQUE ESPECIAL: CHECKLIST MUNICIPAL === #}
     <div class="anexo-item {% if detalle.verificacion == 1 %}item-cumple{% elif detalle.verificacion == 2 %}item-fallo{% else %}item-na{% endif %}">
         <div class="anexo-header">
             {% if detalle.verificacion == 1 %}
@@ -212,7 +262,75 @@
             {% elif detalle.verificacion == 3 %}
                 <span class="anexo-status-na">NO APLICA</span>
             {% endif %}
-            
+
+            <span style="font-size: 0.85em; color: #666; text-transform: uppercase; letter-spacing: 0.5px; display: block; margin-bottom: 4px;">
+                {{ detalle.idPreguntaFK.idCategoriaFK.nombreCategoria }}
+            </span>
+
+            <span style="font-weight: bold; color: #111; font-size: 1.1em; display: block;">
+                {{ detalle.idPreguntaFK.descripcionPregunta }}
+            </span>
+        </div>
+
+        {# Sub-items del checklist con sus evidencias #}
+        <div class="checklist-anexo-section">
+            <h4>Detalle del Checklist Municipal</h4>
+            {% for resp in detalle.checklist_respuestas.all %}
+            <div class="checklist-anexo-item">
+                <div class="checklist-anexo-item-header">
+                    <span class="checklist-anexo-item-status">
+                        {% if resp.cumple %}
+                            <span class="badge-cumple-sm">CUMPLE</span>
+                        {% else %}
+                            <span class="badge-fallo-sm">NO CUMPLE</span>
+                        {% endif %}
+                    </span>
+                    <span class="checklist-anexo-item-title">{{ resp.idChecklistItemFK.orden }}. {{ resp.idChecklistItemFK.descripcion }}</span>
+                </div>
+
+                {% if resp.fecha %}
+                <div class="checklist-anexo-meta">
+                    Fecha registrada: <strong>{{ resp.fecha|date:"d/m/Y" }}</strong>
+                    {% if resp.idChecklistItemFK.diasValidezFecha %}
+                        (Validez: {{ resp.idChecklistItemFK.diasValidezFecha }} días)
+                    {% endif %}
+                </div>
+                {% endif %}
+
+                {% if resp.observacion %}
+                <div class="obs-box" style="font-size: 9pt;">
+                    <strong>Observación:</strong> {{ resp.observacion }}
+                </div>
+                {% endif %}
+
+                {% if resp.evidencias_checklist.all %}
+                <div class="image-grid">
+                    {% for ev in resp.evidencias_checklist.all %}
+                    <div class="image-container">
+                        <img src="{{ ev.archivo.url }}" class="evidence-img" alt="Evidencia checklist">
+                        <p class="evidence-id">Checklist Ev. #{{ ev.idEvidenciaChecklistPK }}</p>
+                    </div>
+                    {% endfor %}
+                </div>
+                {% endif %}
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+
+    {% elif detalle.verificacion == 2 or detalle.verificacion == 3 or detalle.detalle or detalle.archivos_adjuntos.all %}
+
+    {# === BLOQUE NORMAL: Preguntas regulares === #}
+    <div class="anexo-item {% if detalle.verificacion == 1 %}item-cumple{% elif detalle.verificacion == 2 %}item-fallo{% else %}item-na{% endif %}">
+        <div class="anexo-header">
+            {% if detalle.verificacion == 1 %}
+                <span class="anexo-status-pass">CUMPLE</span>
+            {% elif detalle.verificacion == 2 %}
+                <span class="anexo-status-fail">NO CUMPLE</span>
+            {% elif detalle.verificacion == 3 %}
+                <span class="anexo-status-na">NO APLICA</span>
+            {% endif %}
+
             <span style="font-size: 0.85em; color: #666; text-transform: uppercase; letter-spacing: 0.5px; display: block; margin-bottom: 4px;">
                 {{ detalle.idPreguntaFK.idCategoriaFK.nombreCategoria }}
             </span>
