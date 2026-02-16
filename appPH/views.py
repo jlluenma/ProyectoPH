@@ -1346,17 +1346,63 @@ def run_migrations(request):
 
         if tablas_faltantes:
             out.write(f"\n TABLAS FALTANTES: {tablas_faltantes}\n")
-            out.write("Intentando fake-revert y re-aplicar migración 0037...\n\n")
 
-            # Fake-revert la migración que creó las tablas para poder re-aplicarla
+            # Crear tablas faltantes via SQL directo (manejo de estado parcial)
+            tablas_existentes = [t for t in tablas_esperadas if t in tablas_checklist]
+            out.write(f"Tablas que YA existen: {tablas_existentes}\n")
+            out.write("Creando tablas faltantes via SQL directo...\n\n")
+
+            with connection.cursor() as cursor:
+                if 'appPH_checklistitem' in tablas_faltantes:
+                    out.write("Creando appPH_checklistitem...\n")
+                    cursor.execute("""
+                        CREATE TABLE "appPH_checklistitem" (
+                            "idChecklistItemPK" SERIAL PRIMARY KEY,
+                            "descripcion" VARCHAR(500) NOT NULL,
+                            "requiereEvidencia" BOOLEAN NOT NULL DEFAULT TRUE,
+                            "requiereFecha" BOOLEAN NOT NULL DEFAULT FALSE,
+                            "diasValidezFecha" INTEGER NULL,
+                            "tipo" VARCHAR(10) NOT NULL DEFAULT 'normal',
+                            "orden" INTEGER NOT NULL DEFAULT 0,
+                            "estado" BOOLEAN NOT NULL DEFAULT TRUE
+                        );
+                    """)
+                    out.write("  OK\n")
+
+                if 'appPH_checklistrespuesta' in tablas_faltantes:
+                    out.write("Creando appPH_checklistrespuesta...\n")
+                    cursor.execute("""
+                        CREATE TABLE "appPH_checklistrespuesta" (
+                            "idChecklistRespuestaPK" SERIAL PRIMARY KEY,
+                            "idDetalleFK_id" INTEGER NOT NULL REFERENCES "appPH_detalleauditoria"("idDetallePK") ON DELETE CASCADE DEFERRABLE INITIALLY DEFERRED,
+                            "idChecklistItemFK_id" INTEGER NOT NULL REFERENCES "appPH_checklistitem"("idChecklistItemPK") ON DELETE CASCADE DEFERRABLE INITIALLY DEFERRED,
+                            "cumple" BOOLEAN NOT NULL DEFAULT FALSE,
+                            "fecha" DATE NULL,
+                            "observacion" TEXT NULL,
+                            CONSTRAINT "unique_checklist_respuesta_por_detalle" UNIQUE ("idDetalleFK_id", "idChecklistItemFK_id")
+                        );
+                    """)
+                    out.write("  OK\n")
+
+                if 'appPH_evidenciachecklist' in tablas_faltantes:
+                    out.write("Creando appPH_evidenciachecklist...\n")
+                    cursor.execute("""
+                        CREATE TABLE "appPH_evidenciachecklist" (
+                            "idEvidenciaChecklistPK" SERIAL PRIMARY KEY,
+                            "idChecklistRespuestaFK_id" INTEGER NOT NULL REFERENCES "appPH_checklistrespuesta"("idChecklistRespuestaPK") ON DELETE CASCADE DEFERRABLE INITIALLY DEFERRED,
+                            "archivo" VARCHAR(100) NOT NULL,
+                            "fechaSubido" TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT NOW()
+                        );
+                    """)
+                    out.write("  OK\n")
+
+            # Marcar migraciones 0037 y 0038 como aplicadas si no lo están
+            out.write("\nMarcando migraciones como aplicadas (fake)...\n")
             try:
-                call_command('migrate', 'appPH', '0036', '--fake', stdout=out)
-                out.write("\nFake-revert a 0036 OK. Ahora aplicando migraciones reales...\n")
+                call_command('migrate', 'appPH', '0038', '--fake', stdout=out)
+                out.write("Fake-apply OK\n")
             except Exception as e:
-                out.write(f"\nError en fake-revert: {e}\n")
-
-            # Ahora aplicar de verdad
-            call_command('migrate', 'appPH', interactive=False, stdout=out)
+                out.write(f"Nota fake-apply: {e}\n")
 
             # Verificar de nuevo
             with connection.cursor() as cursor:
@@ -1367,18 +1413,30 @@ def run_migrations(request):
                 """)
                 tablas_post = [row[0] for row in cursor.fetchall()]
 
-            out.write("\n=== VERIFICACION POST-MIGRACION ===\n")
+            out.write("\n=== VERIFICACION POST-CREACION ===\n")
             for t in tablas_esperadas:
                 existe = t in tablas_post
                 out.write(f"  {t}: {'EXISTE' if existe else 'SIGUE FALTANDO'}\n")
 
-            # Verificar seed data
+            # Verificar y crear seed data
             try:
                 from appPH.models import ChecklistItem
                 count = ChecklistItem.objects.count()
                 out.write(f"\nChecklistItem registros: {count}\n")
                 if count == 0:
-                    out.write("Seed data faltante. Ejecutando migración 0038...\n")
+                    out.write("Seed data faltante. Insertando 7 items...\n")
+                    items_seed = [
+                        {'descripcion': 'Licencia de funcionamiento y certificado de defensa civil visible', 'requiereEvidencia': True, 'requiereFecha': False, 'diasValidezFecha': None, 'tipo': 'normal', 'orden': 1, 'estado': True},
+                        {'descripcion': 'Correcta manipulacion de residuos solidos', 'requiereEvidencia': True, 'requiereFecha': False, 'diasValidezFecha': None, 'tipo': 'normal', 'orden': 2, 'estado': True},
+                        {'descripcion': 'Capacitacion sanitaria a manipuladores de alimentos', 'requiereEvidencia': True, 'requiereFecha': False, 'diasValidezFecha': None, 'tipo': 'normal', 'orden': 3, 'estado': True},
+                        {'descripcion': 'Licencia de horario extendido', 'requiereEvidencia': True, 'requiereFecha': False, 'diasValidezFecha': None, 'tipo': 'normal', 'orden': 4, 'estado': True},
+                        {'descripcion': 'Certificado de fumigacion', 'requiereEvidencia': True, 'requiereFecha': True, 'diasValidezFecha': 30, 'tipo': 'fecha', 'orden': 5, 'estado': True},
+                        {'descripcion': 'Carnet de sanidad', 'requiereEvidencia': False, 'requiereFecha': False, 'diasValidezFecha': None, 'tipo': 'carnet', 'orden': 6, 'estado': True},
+                        {'descripcion': 'Certificado desinfeccion de cisterna y cartilla de extintores', 'requiereEvidencia': True, 'requiereFecha': True, 'diasValidezFecha': 180, 'tipo': 'fecha', 'orden': 7, 'estado': True},
+                    ]
+                    for item in items_seed:
+                        ChecklistItem.objects.create(**item)
+                    out.write(f"Seed data insertada: {ChecklistItem.objects.count()} items\n")
             except Exception as e:
                 out.write(f"\nError verificando seed data: {e}\n")
         else:
