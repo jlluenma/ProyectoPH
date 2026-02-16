@@ -269,6 +269,45 @@
         }
         const csrftoken = getCookie('csrftoken');
 
+        // --- COMPRESION DE IMAGEN EN CLIENTE ---
+        function compressImage(file, callback) {
+            // Si no es imagen, enviar tal cual
+            if (!file.type.startsWith('image/')) {
+                callback(file);
+                return;
+            }
+            const maxDim = 1200;
+            const quality = 0.7;
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                const img = new Image();
+                img.onload = function() {
+                    const canvas = document.createElement('canvas');
+                    let w = img.width, h = img.height;
+                    if (w > maxDim || h > maxDim) {
+                        if (w > h) { h = Math.round(h * maxDim / w); w = maxDim; }
+                        else { w = Math.round(w * maxDim / h); h = maxDim; }
+                    }
+                    canvas.width = w;
+                    canvas.height = h;
+                    canvas.getContext('2d').drawImage(img, 0, 0, w, h);
+                    canvas.toBlob(function(blob) {
+                        if (blob) {
+                            const compressed = new File([blob], file.name.replace(/\.\w+$/, '.webp'), { type: 'image/webp' });
+                            console.log('Comprimido: ' + (file.size/1024).toFixed(0) + 'KB -> ' + (compressed.size/1024).toFixed(0) + 'KB');
+                            callback(compressed);
+                        } else {
+                            callback(file);
+                        }
+                    }, 'image/webp', quality);
+                };
+                img.onerror = function() { callback(file); };
+                img.src = e.target.result;
+            };
+            reader.onerror = function() { callback(file); };
+            reader.readAsDataURL(file);
+        }
+
         // --- ACTUALIZACIÓN AJAX ---
 
         function updateDetalle(pk, field, value) {
@@ -302,39 +341,40 @@
             updateDetalle(pk, 'detalle', $(this).val());
         });
 
-        // 🛑 FIX: Subir Evidencia AUTOMÁTICA al cambiar el input
-        // Se cambió el selector de .btn-subir-evidencia a .input-archivo
+        // Subir Evidencia con compresion en cliente
         $('.input-archivo').on('change', function (event) {
             const fileInput = this;
-
-            // Si el usuario cancela la selección, no hacemos nada
-            if (fileInput.files.length === 0) {
-                return;
-            }
+            if (fileInput.files.length === 0) return;
 
             const pk = $(this).data('detalle-pk');
-            const formData = new FormData();
-            formData.append('idDetalleFK', pk);
-            formData.append('archivo', fileInput.files[0]);
-
             const msgEl = $('#evidencia-msg-' + pk);
-            msgEl.text('Subiendo...').css('color', 'orange');
+            msgEl.text('Comprimiendo...').css('color', 'orange');
 
-            $.ajax({
-                url: "{% url 'evidencia-create' %}",
-                type: 'POST',
-                contentType: false,
-                processData: false,
-                data: formData,
-                headers: { 'X-CSRFToken': csrftoken },
-                success: function () {
-                    msgEl.text('Imagen guardada').css('color', 'green');
-                    showToast('Imagen subida', 'success');
-                },
-                error: function () {
-                    msgEl.text('Error al subir').css('color', 'red');
-                    showToast('Error al subir imagen', 'error');
-                }
+            compressImage(fileInput.files[0], function(compressedFile) {
+                msgEl.text('Subiendo...').css('color', 'orange');
+                const formData = new FormData();
+                formData.append('idDetalleFK', pk);
+                formData.append('archivo', compressedFile);
+
+                $.ajax({
+                    url: "{% url 'evidencia-create' %}",
+                    type: 'POST',
+                    contentType: false,
+                    processData: false,
+                    data: formData,
+                    headers: { 'X-CSRFToken': csrftoken },
+                    timeout: 120000,
+                    success: function () {
+                        msgEl.text('Imagen guardada').css('color', 'green');
+                        showToast('Imagen subida', 'success');
+                    },
+                    error: function (xhr) {
+                        let errMsg = 'Error al subir';
+                        if (xhr.status === 0) errMsg = 'Sin conexion o timeout';
+                        msgEl.text(errMsg).css('color', 'red');
+                        showToast(errMsg, 'error');
+                    }
+                });
             });
         });
 
@@ -582,32 +622,42 @@
                 updateChecklistRespuesta(respPk, { fecha: fechaVal });
             });
 
-            // File upload
+            // File upload con compresion en cliente
             $('.checklist-file-input').off('change').on('change', function() {
                 if (this.files.length === 0) return;
                 const respPk = $(this).data('resp-pk');
-                const formData = new FormData();
-                formData.append('idChecklistRespuestaFK', respPk);
-                formData.append('archivo', this.files[0]);
-
+                const file = this.files[0];
                 const msgEl = $('#chk-ev-msg-' + respPk);
-                msgEl.html('<span class="text-orange-500 text-xs">Subiendo...</span>');
+                msgEl.html('<span class="text-orange-500 text-xs">Comprimiendo...</span>');
 
-                $.ajax({
-                    url: '/api/checklist/evidencia/',
-                    type: 'POST',
-                    contentType: false,
-                    processData: false,
-                    data: formData,
-                    headers: { 'X-CSRFToken': csrftoken },
-                    success: function() {
-                        msgEl.html('<span class="text-green-600 text-xs font-bold">Evidencia subida</span>');
-                        showToast('Imagen subida', 'success');
-                    },
-                    error: function() {
-                        msgEl.html('<span class="text-red-500 text-xs">Error al subir</span>');
-                        showToast('Error al subir imagen', 'error');
-                    }
+                compressImage(file, function(compressedFile) {
+                    msgEl.html('<span class="text-orange-500 text-xs">Subiendo...</span>');
+                    const formData = new FormData();
+                    formData.append('idChecklistRespuestaFK', respPk);
+                    formData.append('archivo', compressedFile);
+
+                    $.ajax({
+                        url: '/api/checklist/evidencia/',
+                        type: 'POST',
+                        contentType: false,
+                        processData: false,
+                        data: formData,
+                        headers: { 'X-CSRFToken': csrftoken },
+                        timeout: 120000,
+                        success: function() {
+                            msgEl.html('<span class="text-green-600 text-xs font-bold">Evidencia subida</span>');
+                            showToast('Imagen subida', 'success');
+                        },
+                        error: function(xhr) {
+                            let errMsg = 'Error al subir';
+                            if (xhr.status === 0) errMsg = 'Sin conexion o timeout';
+                            else if (xhr.responseJSON && xhr.responseJSON.error) errMsg = xhr.responseJSON.error;
+                            else if (xhr.responseJSON) errMsg = JSON.stringify(xhr.responseJSON).substring(0, 100);
+                            else if (xhr.statusText) errMsg = xhr.status + ': ' + xhr.statusText;
+                            msgEl.html('<span class="text-red-500 text-xs">' + errMsg + '</span>');
+                            showToast(errMsg, 'error');
+                        }
+                    });
                 });
             });
         }
