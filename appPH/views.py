@@ -896,9 +896,18 @@ def generar_reporte_pdf(request, pk):
             resultado__isnull=False
         )
 
-        # --- Si ya existe el PDF con URL válida, devolverlo ---
+        # --- Si ya existe el PDF con URL válida, descargarlo y servirlo ---
         if auditoria.rutaArchivo and auditoria.rutaArchivo.startswith('http') and '/reportes/20' in auditoria.rutaArchivo:
-            return JsonResponse({'url': auditoria.rutaArchivo})
+            try:
+                import urllib.request
+                pdf_remote = urllib.request.urlopen(auditoria.rutaArchivo, timeout=15)
+                pdf_bytes_cached = pdf_remote.read()
+                response = HttpResponse(pdf_bytes_cached, content_type='application/pdf')
+                response['Content-Disposition'] = f'attachment; filename="Reporte_{pk}.pdf"'
+                return response
+            except Exception:
+                # Si falla la descarga desde Cloudinary, regenerar el PDF
+                pass
 
         # --- Generar el PDF por primera vez ---
 
