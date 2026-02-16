@@ -18,9 +18,11 @@ from django.contrib import admin
 from django.urls import path
 from appPH.views import SignIn, home, signup, lobby
 from appPH.views import (
-    AuditoriaAPIView, AuditoriaFinalizarAPIView, EvidenciaCreateAPIView, 
+    AuditoriaAPIView, AuditoriaFinalizarAPIView, EvidenciaCreateAPIView,
     DetalleAuditoriaAPIView, AuditoriaCancelarAPIView, UsuarioEstadoUpdateAPIView,
-    CarnetListCreateAPIView, CarnetRetrieveUpdateAPIView)
+    CarnetListCreateAPIView, CarnetRetrieveUpdateAPIView,
+    ChecklistRespuestaListAPIView, ChecklistRespuestaUpdateAPIView,
+    EvidenciaChecklistCreateAPIView, CarnetsByTiendaAPIView)
 from appPH import views
 from django.conf import settings
 from django.conf.urls.static import static
@@ -63,6 +65,11 @@ urlpatterns = [
     path('api/tiendas/<int:pk>/deactivate/', views.TiendaDeactivateAPIView.as_view(), name='tienda_deactivate_api'),
     path('reporte-carnets-pdf/', views.generar_reporte_carnets_pdf, name='reporte_carnets_pdf'),
     path('api/consulta-dni/', views.ConsultaDNIView.as_view(), name='consulta_dni_api'),
+    # Checklist Municipal
+    path('api/checklist/<int:detalle_pk>/', ChecklistRespuestaListAPIView.as_view(), name='checklist-respuesta-list'),
+    path('api/checklist/respuesta/<int:pk>/', ChecklistRespuestaUpdateAPIView.as_view(), name='checklist-respuesta-update'),
+    path('api/checklist/evidencia/', EvidenciaChecklistCreateAPIView.as_view(), name='checklist-evidencia-create'),
+    path('api/carnets/tienda/<int:tienda_pk>/', CarnetsByTiendaAPIView.as_view(), name='carnets-by-tienda'),
 ]
 
 if settings.DEBUG:

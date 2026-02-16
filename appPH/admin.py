@@ -14,6 +14,9 @@ admin.site.register(Pregunta)
 admin.site.register(Permiso)
 admin.site.register(Evidencia)
 admin.site.register(TipoAuditoria)
+admin.site.register(ChecklistItem)
+admin.site.register(ChecklistRespuesta)
+admin.site.register(EvidenciaChecklist)
 
 @admin.register(Usuario)
 class UsuarioAdmin(admin.ModelAdmin):

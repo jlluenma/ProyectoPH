@@ -45,6 +45,31 @@ def evidencia_upload_path(instance, filename):
     
     return f"{marca_nombre}/{codigo_tienda}/evidencias/{ahora.year}/{ahora.month:02d}/{nuevo_nombre}"
 
+def checklist_evidencia_upload_path(instance, filename):
+    """
+    Ruta para Cloudinary: MARCA/CODIGO/checklist_evidencias/AAAA/MM/archivo.webp
+    Navegacion FK: EvidenciaChecklist -> ChecklistRespuesta -> DetalleAuditoria -> Auditoria -> Tienda
+    """
+    try:
+        respuesta = getattr(instance, 'idChecklistRespuestaFK', None)
+        detalle = getattr(respuesta, 'idDetalleFK', None)
+        auditoria = getattr(detalle, 'idAuditoriaFK', None)
+        tienda = getattr(auditoria, 'idTiendaFK', None)
+
+        marca_nombre, codigo_tienda = get_tienda_path_components(tienda)
+
+        respuesta_id = respuesta.idChecklistRespuestaPK if respuesta else 'temp'
+    except Exception:
+        marca_nombre = "SIN_MARCA"
+        codigo_tienda = "ERROR_RUTA"
+        respuesta_id = "temp"
+
+    ahora = datetime.now()
+    ext = filename.split('.')[-1]
+    nuevo_nombre = f"chk{respuesta_id}_{ahora.strftime('%d%H%M')}.{ext}"
+
+    return f"{marca_nombre}/{codigo_tienda}/checklist_evidencias/{ahora.year}/{ahora.month:02d}/{nuevo_nombre}"
+
 def carnet_upload_path(instance, filename):
     """ 
     Ruta para Cloudinary: MARCA/CODIGO/carnets/AAAA/MM/archivo.webp 

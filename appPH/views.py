@@ -12,7 +12,9 @@ from django.contrib import messages
 from django.utils import timezone
 from django.db.models import Q, Prefetch
 from django.conf import settings
-from .models import Usuario, Rol, Pregunta, Auditoria, DetalleAuditoria, Evidencia, TipoAuditoria, Tienda, Carnet, Empleado
+from .models import (Usuario, Rol, Pregunta, Auditoria, DetalleAuditoria, Evidencia,
+                      TipoAuditoria, Tienda, Carnet, Empleado,
+                      ChecklistItem, ChecklistRespuesta, EvidenciaChecklist)
 from .forms import RegistroUsuarioForm, UsuarioUpdateForm
 import logging
 
@@ -28,8 +30,9 @@ from django.views.generic.edit import UpdateView # Importamos UpdateView genéri
 from django.views.generic import ListView, View
 from django.urls import reverse_lazy
 
-from .serializers import ( EvidenciaSerializer, DetalleAuditoriaSerializer, 
-                          AuditoriaCreacionSerializer, UsuarioEstadoSerializer, CarnetSerializer)
+from .serializers import ( EvidenciaSerializer, DetalleAuditoriaSerializer,
+                          AuditoriaCreacionSerializer, UsuarioEstadoSerializer, CarnetSerializer,
+                          ChecklistRespuestaSerializer, EvidenciaChecklistSerializer)
 from .utils import get_tienda_path_components
 from django.core.files.storage import default_storage
 from django.core.files.base import ContentFile
@@ -378,6 +381,7 @@ def auditoriaResponder(request, pk):
         auditoria = Auditoria.objects.get(idAuditoriaPK=pk, estado=True)
         detalles_de_esta_auditoria = DetalleAuditoria.objects.filter(idAuditoriaFK=auditoria).select_related('idPreguntaFK','idPreguntaFK__idCategoriaFK').prefetch_related('archivos_adjuntos').order_by('idPreguntaFK__idCategoriaFK__orden', 'idPreguntaFK__orden')
         categorias_agrupadas_dict = {}
+        checklist_detalle_pk = None
         for detalle in detalles_de_esta_auditoria:
             if not detalle.idPreguntaFK: continue
             cat = detalle.idPreguntaFK.idCategoriaFK
@@ -385,11 +389,22 @@ def auditoriaResponder(request, pk):
             if cat_key not in categorias_agrupadas_dict:
                 categorias_agrupadas_dict[cat_key] = {'nombre': cat.nombreCategoria, 'orden': cat.orden, 'detalles': []}
             categorias_agrupadas_dict[cat_key]['detalles'].append(detalle)
+            # Detectar la pregunta "CheckList Municipal / Legal"
+            desc = (detalle.idPreguntaFK.descripcionPregunta or '').lower()
+            if 'checklist municipal' in desc or 'check list municipal' in desc:
+                checklist_detalle_pk = detalle.idDetallePK
         categorias_lista = sorted(list(categorias_agrupadas_dict.values()), key=lambda x: x['orden'])
     except Auditoria.DoesNotExist:
         messages.error(request, "La auditoría no existe o ya ha sido finalizada.")
-        return redirect('panelauditorias') 
-    return render(request, 'html/auditoria.html', {'auditoria': auditoria, 'categorias_agrupadas': categorias_lista})
+        return redirect('panelauditorias')
+
+    context = {
+        'auditoria': auditoria,
+        'categorias_agrupadas': categorias_lista,
+        'checklist_detalle_pk': checklist_detalle_pk,
+        'tienda_id_for_checklist': auditoria.idTiendaFK.idTiendaPK if checklist_detalle_pk else None,
+    }
+    return render(request, 'html/auditoria.html', context)
 
 @method_decorator(login_required, name='dispatch')
 class AuditoriaAPIView(APIView):
@@ -557,21 +572,45 @@ class AuditoriaFinalizarAPIView(APIView):
 
         try:
             with transaction.atomic():
-                detalles = DetalleAuditoria.objects.filter(idAuditoriaFK=auditoria).select_related('idPreguntaFK').prefetch_related('archivos_adjuntos')
-                
+                detalles = DetalleAuditoria.objects.filter(idAuditoriaFK=auditoria).select_related('idPreguntaFK').prefetch_related('archivos_adjuntos', 'checklist_respuestas', 'checklist_respuestas__idChecklistItemFK', 'checklist_respuestas__evidencias_checklist')
+
+                # Recalcular checklist municipal antes de validar
+                for detalle in detalles:
+                    if not detalle.idPreguntaFK:
+                        continue
+                    desc = (detalle.idPreguntaFK.descripcionPregunta or '').lower()
+                    if 'checklist municipal' in desc or 'check list municipal' in desc:
+                        respuestas_cl = detalle.checklist_respuestas.all()
+                        if respuestas_cl.exists():
+                            # Validar evidencias e items de fecha
+                            for resp in respuestas_cl:
+                                item = resp.idChecklistItemFK
+                                if item.requiereEvidencia and not resp.evidencias_checklist.exists():
+                                    raise ValidationError({"error": f"Falta evidencia en checklist: {item.descripcion}"})
+                                if item.requiereFecha and not resp.fecha:
+                                    raise ValidationError({"error": f"Falta fecha en checklist: {item.descripcion}"})
+                            # Recalcular padre
+                            todas_cumplen = all(r.cumple for r in respuestas_cl)
+                            detalle.verificacion = 1 if todas_cumplen else 2
+                            detalle.save(update_fields=['verificacion'])
+
                 # Validación estricta de modelo
                 for detalle in detalles:
-                    try: 
+                    try:
                         detalle.full_clean()
-                    except ValidationError as e: 
-                        # Si algo se escapó (aunque el 0 ya lo filtramos arriba), lo capturamos aquí
+                    except ValidationError as e:
                         print(f"Error validación detalle {detalle.idDetallePK}: {e}")
                         raise ValidationError(f"Error en pregunta '{detalle.idPreguntaFK.descripcionPregunta}': {e.message_dict if hasattr(e, 'message_dict') else e}")
 
                     requiere_foto = detalle.idPreguntaFK.requiereEvidencia
                     try: estado = int(detalle.verificacion) if detalle.verificacion else 0
                     except: estado = 0
-                    if requiere_foto and estado != 3: 
+
+                    # Para la pregunta checklist municipal, la evidencia esta en los sub-items
+                    desc_check = (detalle.idPreguntaFK.descripcionPregunta or '').lower()
+                    es_checklist = 'checklist municipal' in desc_check or 'check list municipal' in desc_check
+
+                    if requiere_foto and estado != 3 and not es_checklist:
                         if not detalle.archivos_adjuntos.exists():
                              raise ValidationError({"error": f"Falta foto en: {detalle.idPreguntaFK.descripcionPregunta}"})
                 
@@ -604,6 +643,154 @@ class DetalleAuditoriaAPIView(generics.RetrieveUpdateAPIView):
     queryset = DetalleAuditoria.objects.all()
     serializer_class = DetalleAuditoriaSerializer
     permission_classes = [permissions.IsAuthenticated]
+
+
+# ============================================================
+# CHECKLIST MUNICIPAL - API VIEWS
+# ============================================================
+
+@method_decorator(login_required, name='dispatch')
+class ChecklistRespuestaListAPIView(APIView):
+    """
+    GET /api/checklist/<detalle_pk>/
+    Lista (o crea lazy) las respuestas del checklist para un DetalleAuditoria padre.
+    """
+    permission_classes = [permissions.IsAuthenticated]
+
+    def get(self, request, detalle_pk):
+        detalle = get_object_or_404(DetalleAuditoria, pk=detalle_pk)
+
+        # Lazy-create: si no existen respuestas, crearlas a partir de items activos
+        if not detalle.checklist_respuestas.exists():
+            items_activos = ChecklistItem.objects.filter(estado=True).order_by('orden')
+            respuestas_a_crear = [
+                ChecklistRespuesta(
+                    idDetalleFK=detalle,
+                    idChecklistItemFK=item,
+                    cumple=False,
+                )
+                for item in items_activos
+            ]
+            ChecklistRespuesta.objects.bulk_create(respuestas_a_crear)
+
+        respuestas = ChecklistRespuesta.objects.filter(
+            idDetalleFK=detalle
+        ).select_related('idChecklistItemFK').prefetch_related(
+            'evidencias_checklist'
+        ).order_by('idChecklistItemFK__orden')
+
+        serializer = ChecklistRespuestaSerializer(respuestas, many=True)
+        return Response(serializer.data)
+
+
+@method_decorator(login_required, name='dispatch')
+class ChecklistRespuestaUpdateAPIView(APIView):
+    """
+    PATCH /api/checklist/respuesta/<pk>/
+    Actualiza cumple, fecha, observacion de una ChecklistRespuesta.
+    Auto-valida fechas y recalcula el estado del padre.
+    """
+    permission_classes = [permissions.IsAuthenticated]
+
+    def patch(self, request, pk):
+        respuesta = get_object_or_404(
+            ChecklistRespuesta.objects.select_related('idChecklistItemFK', 'idDetalleFK'),
+            pk=pk
+        )
+        item = respuesta.idChecklistItemFK
+
+        # Actualizar campos enviados
+        if 'cumple' in request.data:
+            respuesta.cumple = request.data['cumple']
+        if 'fecha' in request.data:
+            respuesta.fecha = request.data['fecha'] or None
+        if 'observacion' in request.data:
+            respuesta.observacion = request.data['observacion']
+
+        # Auto-validacion para items tipo 'fecha'
+        if item.tipo == 'fecha' and respuesta.fecha and item.diasValidezFecha:
+            from datetime import date as date_class
+            fecha_val = respuesta.fecha
+            if isinstance(fecha_val, str):
+                fecha_val = date_class.fromisoformat(fecha_val)
+            dias_transcurridos = (date.today() - fecha_val).days
+            respuesta.cumple = dias_transcurridos <= item.diasValidezFecha
+
+        respuesta.save()
+
+        # Recalcular verificacion del padre
+        self._recalcular_padre(respuesta.idDetalleFK)
+
+        serializer = ChecklistRespuestaSerializer(respuesta)
+        return Response(serializer.data)
+
+    def _recalcular_padre(self, detalle):
+        """Si TODAS las respuestas cumple=True -> padre verificacion=1, sino -> 2"""
+        todas = detalle.checklist_respuestas.all()
+        todas_cumplen = todas.exists() and all(r.cumple for r in todas)
+        nueva_verificacion = 1 if todas_cumplen else 2
+        if detalle.verificacion != nueva_verificacion:
+            detalle.verificacion = nueva_verificacion
+            detalle.save(update_fields=['verificacion'])
+
+
+@method_decorator(login_required, name='dispatch')
+class EvidenciaChecklistCreateAPIView(generics.CreateAPIView):
+    """
+    POST /api/checklist/evidencia/
+    Upload de archivo de evidencia para un item del checklist.
+    """
+    queryset = EvidenciaChecklist.objects.all()
+    serializer_class = EvidenciaChecklistSerializer
+    permission_classes = [permissions.IsAuthenticated]
+    parser_classes = (MultiPartParser, FormParser)
+
+    def perform_create(self, serializer):
+        serializer.save()
+
+
+@method_decorator(login_required, name='dispatch')
+class CarnetsByTiendaAPIView(APIView):
+    """
+    GET /api/carnets/tienda/<tienda_pk>/
+    Lista empleados de la tienda con estado de carnet para el checklist.
+    """
+    permission_classes = [permissions.IsAuthenticated]
+
+    def get(self, request, tienda_pk):
+        tienda = get_object_or_404(Tienda, pk=tienda_pk)
+        empleados = Empleado.objects.filter(
+            idTiendaFK=tienda, estado=True
+        ).select_related('documento_carnet')
+
+        resultados = []
+        todos_vigentes = True
+
+        for emp in empleados:
+            carnet = getattr(emp, 'documento_carnet', None)
+            if carnet and carnet.fechaVencimiento:
+                vigente = carnet.fechaVencimiento >= date.today()
+            else:
+                vigente = False
+
+            if not vigente:
+                todos_vigentes = False
+
+            resultados.append({
+                'idEmpleadoPK': emp.idEmpleadoPK,
+                'nombre': f"{emp.nombres} {emp.apellidosPater}",
+                'cargo': emp.cargo,
+                'tiene_carnet': carnet is not None,
+                'carnet_id': carnet.idCarnetPK if carnet else None,
+                'fecha_vencimiento': str(carnet.fechaVencimiento) if carnet and carnet.fechaVencimiento else None,
+                'vigente': vigente,
+            })
+
+        return Response({
+            'empleados': resultados,
+            'todos_vigentes': todos_vigentes,
+        })
+
 
 @login_required(login_url='signin')
 def historialAuditorias(request):
@@ -709,18 +896,9 @@ def generar_reporte_pdf(request, pk):
             resultado__isnull=False
         )
 
-        # --- Si ya existe el PDF con URL válida, verificar y devolver ---
-        if auditoria.rutaArchivo and auditoria.rutaArchivo.startswith('http') and auditoria.rutaArchivo.endswith('.pdf'):
-            try:
-                from urllib.request import urlopen, Request
-                req = Request(auditoria.rutaArchivo, method='HEAD')
-                resp = urlopen(req, timeout=5)
-                if resp.status == 200:
-                    return JsonResponse({'url': auditoria.rutaArchivo})
-                Auditoria.objects.filter(pk=pk).update(rutaArchivo=None)
-            except Exception:
-                # URL inválida o archivo borrado, limpiar y regenerar
-                Auditoria.objects.filter(pk=pk).update(rutaArchivo=None)
+        # --- Si ya existe el PDF con URL válida, devolverlo ---
+        if auditoria.rutaArchivo and auditoria.rutaArchivo.startswith('http') and '/reportes/20' in auditoria.rutaArchivo:
+            return JsonResponse({'url': auditoria.rutaArchivo})
 
         # --- Generar el PDF por primera vez ---
 

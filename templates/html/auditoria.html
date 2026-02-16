@@ -34,6 +34,42 @@
             {% for detalle in categoria.detalles %}
             {% with requiere_evidencia=detalle.idPreguntaFK.requiereEvidencia %}
 
+            {% if checklist_detalle_pk and detalle.idDetallePK == checklist_detalle_pk %}
+            <!-- CHECKLIST MUNICIPAL - Contenedor especial -->
+            <div id="detalle-{{ detalle.idDetallePK }}"
+                class="bg-white rounded-xl shadow-sm border border-gray-200 p-6 hover:shadow-md transition-shadow duration-200">
+
+                <div class="flex justify-between items-start gap-2 mb-4">
+                    <h3 class="text-base font-medium text-gray-900 leading-snug">
+                        {{ detalle.idPreguntaFK.descripcionPregunta }}
+                    </h3>
+                    <span id="checklist-parent-badge"
+                        class="shrink-0 inline-flex items-center px-2.5 py-0.5 rounded-md text-xs font-bold
+                        {% if detalle.verificacion == 1 %}bg-green-100 text-green-700 border border-green-200{% elif detalle.verificacion == 2 %}bg-red-100 text-red-700 border border-red-200{% else %}bg-gray-100 text-gray-700 border border-gray-200{% endif %}">
+                        {% if detalle.verificacion == 1 %}CUMPLE{% elif detalle.verificacion == 2 %}NO CUMPLE{% else %}PENDIENTE{% endif %}
+                    </span>
+                </div>
+
+                <!-- Toggle para expandir/colapsar -->
+                <button type="button" id="checklist-toggle-btn"
+                    class="w-full flex items-center justify-between px-4 py-3 bg-gray-50 rounded-lg border border-gray-200 hover:bg-gray-100 transition mb-3">
+                    <span class="text-sm font-medium text-gray-700">Ver checklist de documentos</span>
+                    <svg id="checklist-toggle-icon" xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 text-gray-500 transition-transform" fill="none"
+                        viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />
+                    </svg>
+                </button>
+
+                <!-- Contenedor de items del checklist (cargados via AJAX) -->
+                <div id="checklist-items-container" class="hidden space-y-3"
+                    data-detalle-pk="{{ checklist_detalle_pk }}"
+                    data-tienda-pk="{{ tienda_id_for_checklist }}">
+                    <div class="text-center py-4 text-gray-400 text-sm">Cargando items...</div>
+                </div>
+            </div>
+
+            {% else %}
+            <!-- PREGUNTA NORMAL -->
             <div id="detalle-{{ detalle.idDetallePK }}"
                 class="bg-white rounded-xl shadow-sm border border-gray-200 p-6 hover:shadow-md transition-shadow duration-200">
 
@@ -53,7 +89,6 @@
                             {% endif %}
                         </div>
 
-                        <!-- 🟢 NUEVOS CONTROLES: ÍCONOS SVG GRIS OSCURO -->
                         <div class="flex flex-wrap gap-2">
 
                             <!-- Opción 1: CUMPLE (Check) -->
@@ -64,7 +99,6 @@
                                 <div
                                     class="px-4 py-2 rounded-lg border border-gray-200 bg-white text-gray-700 text-sm font-medium transition-all flex items-center gap-2
                                             peer-checked:bg-green-50 peer-checked:text-green-800 peer-checked:border-green-500 hover:bg-gray-50">
-                                    <!-- Ícono Check SVG Gris Oscuro -->
                                     <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 text-gray-600" fill="none"
                                         viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
                                         <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
@@ -81,7 +115,6 @@
                                 <div
                                     class="px-4 py-2 rounded-lg border border-gray-200 bg-white text-gray-700 text-sm font-medium transition-all flex items-center gap-2
                                             peer-checked:bg-red-50 peer-checked:text-red-800 peer-checked:border-red-500 hover:bg-gray-50">
-                                    <!-- Ícono X SVG Gris Oscuro -->
                                     <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 text-gray-600" fill="none"
                                         viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
                                         <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
@@ -98,7 +131,6 @@
                                 <div
                                     class="px-4 py-2 rounded-lg border border-gray-200 bg-white text-gray-700 text-sm font-medium transition-all flex items-center gap-2
                                             peer-checked:bg-gray-100 peer-checked:text-gray-900 peer-checked:border-gray-500 hover:bg-gray-50">
-                                    <!-- Ícono Guión SVG Gris Oscuro -->
                                     <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 text-gray-600" fill="none"
                                         viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
                                         <path stroke-linecap="round" stroke-linejoin="round" d="M20 12H4" />
@@ -122,16 +154,11 @@
                         <div class="form-evidencia bg-orange-50 rounded-lg p-3 border border-orange-100"
                             data-detalle-pk="{{ detalle.idDetallePK }}">
                             <div class="flex items-center gap-2">
-                                <!-- 
-                                    🛑 FIX: Se eliminó el botón manual. 
-                                    El input ahora ocupa todo el ancho y se ve más limpio.
-                                -->
-                                <input type="file" class="input-archivo block w-full text-xs text-gray-500 
-                                       file:mr-2 file:py-2 file:px-4 file:rounded-md file:border-0 
-                                       file:text-xs file:font-bold file:bg-white file:text-orange-700 
+                                <input type="file" class="input-archivo block w-full text-xs text-gray-500
+                                       file:mr-2 file:py-2 file:px-4 file:rounded-md file:border-0
+                                       file:text-xs file:font-bold file:bg-white file:text-orange-700
                                        hover:file:bg-orange-50 cursor-pointer"
                                     data-detalle-pk="{{ detalle.idDetallePK }}" accept="image/*" capture="environment">
-                                <!-- 'capture' optimiza para cámara móvil -->
                             </div>
                             <p class="evidencia-mensaje text-[10px] mt-1 font-semibold h-3"
                                 id="evidencia-msg-{{ detalle.idDetallePK }}"></p>
@@ -141,6 +168,7 @@
 
                 </div>
             </div>
+            {% endif %}
             {% endwith %}
             {% endfor %}
         </div>
@@ -158,6 +186,53 @@
         class="bg-pizza-red hover:bg-red-700 text-white text-lg font-bold py-3 px-8 rounded-xl shadow-lg transition flex items-center gap-2">
         Finalizar Auditoría
     </button>
+</div>
+
+<!-- Modal Carnet (Registrar / Renovar) -->
+<div id="carnetFormModal" class="fixed inset-0 z-[100] hidden bg-black bg-opacity-75 overflow-y-auto">
+    <div class="flex items-center justify-center min-h-screen p-4">
+        <div class="relative w-full max-w-lg bg-white rounded-lg shadow-2xl p-6">
+
+            <h2 id="carnetModalTitle" class="text-2xl font-bold text-gray-900 mb-4"></h2>
+            <p id="carnetModalEmployeeName" class="text-sm text-gray-600 mb-6"></p>
+
+            <form id="carnetModalForm" enctype="multipart/form-data">
+                {% csrf_token %}
+                <input type="hidden" id="carnetModalPk" name="idCarnetPK">
+                <input type="hidden" id="carnetModalEmployeePk" name="idEmpleadoFK">
+
+                <div class="space-y-4">
+                    <div>
+                        <label for="carnetModalCodigo" class="block text-sm font-medium text-gray-700">Codigo del Carnet (Opcional)</label>
+                        <input type="text" id="carnetModalCodigo" name="codigo" placeholder="Ej: -2509046-2025"
+                            class="mt-1 block w-full p-2 border border-gray-300 rounded-md">
+                    </div>
+
+                    <div>
+                        <label for="carnetModalFecha" class="block text-sm font-medium text-gray-700">Fecha de Vencimiento</label>
+                        <input type="date" id="carnetModalFecha" name="fechaVencimiento" required
+                            class="mt-1 block w-full p-2 border border-gray-300 rounded-md">
+                    </div>
+
+                    <div>
+                        <label for="carnetModalArchivo" class="block text-sm font-medium text-gray-700">Archivo del Carnet (PDF/Imagen)</label>
+                        <input type="file" id="carnetModalArchivo" name="archivo"
+                            class="mt-1 block w-full text-sm text-gray-500 file:mr-4 file:py-2 file:px-4 file:rounded-md file:border-0 file:bg-blue-50 hover:file:bg-blue-100">
+                        <small class="text-red-500 mt-1 hidden" id="carnetModalFileWarning">Si estas renovando, el archivo actual sera reemplazado.</small>
+                    </div>
+
+                    <div id="carnetModalErrors" class="text-red-600 text-sm mt-3"></div>
+
+                    <div class="flex justify-end pt-4 gap-3">
+                        <button type="button" id="carnetModalCloseBtn"
+                            class="bg-gray-200 hover:bg-gray-300 text-gray-800 py-2 px-4 rounded-lg">Cancelar</button>
+                        <button type="submit" id="carnetModalSaveBtn"
+                            class="bg-blue-600 hover:bg-blue-700 text-white py-2 px-4 rounded-lg">Guardar Carnet</button>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
 </div>
 
 <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
@@ -296,6 +371,416 @@
                 }
             });
         });
+
+        // ============================================================
+        // CHECKLIST MUNICIPAL MODULE
+        // ============================================================
+        const checklistContainer = $('#checklist-items-container');
+        const checklistDetallePk = checklistContainer.data('detalle-pk');
+        const checklistTiendaPk = checklistContainer.data('tienda-pk');
+
+        if (checklistDetallePk) {
+            // Toggle expand/collapse
+            $('#checklist-toggle-btn').on('click', function() {
+                checklistContainer.toggleClass('hidden');
+                $('#checklist-toggle-icon').toggleClass('rotate-180');
+                // Load items on first expand
+                if (!checklistContainer.data('loaded')) {
+                    loadChecklistItems();
+                    checklistContainer.data('loaded', true);
+                }
+            });
+        }
+
+        function loadChecklistItems() {
+            $.ajax({
+                url: '/api/checklist/' + checklistDetallePk + '/',
+                type: 'GET',
+                headers: { 'X-CSRFToken': csrftoken },
+                success: function(data) {
+                    renderChecklistItems(data);
+                },
+                error: function() {
+                    checklistContainer.html('<p class="text-red-500 text-sm p-4">Error al cargar checklist.</p>');
+                }
+            });
+        }
+
+        function renderChecklistItems(items) {
+            let html = '';
+            items.forEach(function(item) {
+                const cumpleClass = item.cumple ? 'bg-green-50 border-green-300' : 'bg-white border-gray-200';
+                const badgeHtml = item.cumple
+                    ? '<span class="text-xs font-bold text-green-700 bg-green-100 px-2 py-0.5 rounded">CUMPLE</span>'
+                    : '<span class="text-xs font-bold text-red-700 bg-red-100 px-2 py-0.5 rounded">NO CUMPLE</span>';
+
+                html += '<div class="checklist-item rounded-lg border p-4 ' + cumpleClass + '" data-resp-pk="' + item.idChecklistRespuestaPK + '">';
+                html += '<div class="flex justify-between items-start gap-2 mb-3">';
+                html += '<p class="text-sm font-medium text-gray-800">' + item.item_orden + '. ' + item.item_descripcion + '</p>';
+                html += '<div class="checklist-badge">' + badgeHtml + '</div>';
+                html += '</div>';
+
+                if (item.item_tipo === 'normal') {
+                    html += renderNormalItem(item);
+                } else if (item.item_tipo === 'fecha') {
+                    html += renderFechaItem(item);
+                } else if (item.item_tipo === 'carnet') {
+                    html += renderCarnetItem(item);
+                }
+
+                html += '</div>';
+            });
+            checklistContainer.html(html);
+
+            // Bind events after render
+            bindChecklistEvents();
+
+            // Load carnets if needed
+            if (checklistTiendaPk) {
+                loadCarnets();
+            }
+        }
+
+        function renderNormalItem(item) {
+            let html = '<div class="flex flex-wrap items-center gap-2">';
+            // Cumple / No Cumple buttons
+            html += '<button type="button" class="checklist-cumple-btn px-3 py-1.5 rounded-md text-xs font-bold border transition '
+                + (item.cumple ? 'bg-green-100 text-green-800 border-green-400' : 'bg-white text-gray-600 border-gray-300 hover:bg-green-50')
+                + '" data-resp-pk="' + item.idChecklistRespuestaPK + '" data-value="true">Cumple</button>';
+            html += '<button type="button" class="checklist-nocumple-btn px-3 py-1.5 rounded-md text-xs font-bold border transition '
+                + (!item.cumple ? 'bg-red-100 text-red-800 border-red-400' : 'bg-white text-gray-600 border-gray-300 hover:bg-red-50')
+                + '" data-resp-pk="' + item.idChecklistRespuestaPK + '" data-value="false">No Cumple</button>';
+
+            // Evidence upload
+            if (item.item_requiereEvidencia) {
+                const evidMsg = item.tiene_evidencia ? '<span class="text-green-600 text-xs font-bold">Evidencia subida</span>' : '';
+                html += '<div class="ml-auto flex items-center gap-2">';
+                html += '<label class="cursor-pointer px-3 py-1.5 rounded-md text-xs font-bold border border-orange-300 bg-orange-50 text-orange-700 hover:bg-orange-100 transition">';
+                html += 'Subir foto <input type="file" class="checklist-file-input hidden" data-resp-pk="' + item.idChecklistRespuestaPK + '" accept="image/*" capture="environment">';
+                html += '</label>';
+                html += '<span class="checklist-ev-msg" id="chk-ev-msg-' + item.idChecklistRespuestaPK + '">' + evidMsg + '</span>';
+                html += '</div>';
+            }
+            html += '</div>';
+            return html;
+        }
+
+        function renderFechaItem(item) {
+            let html = '<div class="flex flex-wrap items-center gap-3">';
+            const fechaVal = item.fecha || '';
+            html += '<div class="flex items-center gap-2">';
+            html += '<label class="text-xs text-gray-500">Fecha documento:</label>';
+            html += '<input type="date" class="checklist-fecha-input px-3 py-1.5 border border-gray-300 rounded-md text-sm" data-resp-pk="' + item.idChecklistRespuestaPK + '" value="' + fechaVal + '">';
+            if (item.item_diasValidez) {
+                html += '<span class="text-xs text-gray-400">(validez: ' + item.item_diasValidez + ' dias)</span>';
+            }
+            html += '</div>';
+
+            // Evidence upload
+            if (item.item_requiereEvidencia) {
+                const evidMsg = item.tiene_evidencia ? '<span class="text-green-600 text-xs font-bold">Evidencia subida</span>' : '';
+                html += '<div class="ml-auto flex items-center gap-2">';
+                html += '<label class="cursor-pointer px-3 py-1.5 rounded-md text-xs font-bold border border-orange-300 bg-orange-50 text-orange-700 hover:bg-orange-100 transition">';
+                html += 'Subir foto <input type="file" class="checklist-file-input hidden" data-resp-pk="' + item.idChecklistRespuestaPK + '" accept="image/*" capture="environment">';
+                html += '</label>';
+                html += '<span class="checklist-ev-msg" id="chk-ev-msg-' + item.idChecklistRespuestaPK + '">' + evidMsg + '</span>';
+                html += '</div>';
+            }
+            html += '</div>';
+            return html;
+        }
+
+        function renderCarnetItem(item) {
+            let html = '<div id="carnet-section" class="space-y-2">';
+            html += '<p class="text-xs text-gray-500">Cargando carnets de empleados...</p>';
+            html += '</div>';
+            return html;
+        }
+
+        function loadCarnets() {
+            const carnetSection = $('#carnet-section');
+            if (!carnetSection.length) return;
+
+            // Find the carnet respuesta PK
+            const carnetItem = carnetSection.closest('.checklist-item');
+            const carnetRespPk = carnetItem.data('resp-pk');
+
+            $.ajax({
+                url: '/api/carnets/tienda/' + checklistTiendaPk + '/',
+                type: 'GET',
+                headers: { 'X-CSRFToken': csrftoken },
+                success: function(data) {
+                    let html = '';
+                    if (data.empleados.length === 0) {
+                        html = '<p class="text-xs text-gray-400">No hay empleados registrados en esta tienda.</p>';
+                    } else {
+                        // Summary
+                        const totalEmps = data.empleados.length;
+                        const vigentes = data.empleados.filter(e => e.vigente).length;
+                        const badgeColor = data.todos_vigentes ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-700';
+                        html += '<div class="flex items-center gap-2 mb-2">';
+                        html += '<span class="text-xs font-bold ' + badgeColor + ' px-2 py-0.5 rounded">' + vigentes + '/' + totalEmps + ' vigentes</span>';
+                        if (data.todos_vigentes) {
+                            html += '<span class="text-xs text-green-600 font-medium">Todos los carnets vigentes</span>';
+                        }
+                        html += '</div>';
+
+                        html += '<div class="max-h-48 overflow-y-auto space-y-1">';
+                        data.empleados.forEach(function(emp) {
+                            const statusIcon = emp.vigente
+                                ? '<svg class="h-4 w-4 text-green-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>'
+                                : '<svg class="h-4 w-4 text-red-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>';
+                            const vencText = emp.fecha_vencimiento ? ('Vence: ' + emp.fecha_vencimiento) : 'Sin carnet';
+                            const rowClass = emp.vigente ? 'bg-green-50' : 'bg-red-50';
+
+                            html += '<div class="flex items-center justify-between px-3 py-2 rounded ' + rowClass + ' text-xs">';
+                            html += '<div class="flex items-center gap-2">' + statusIcon + '<span class="font-medium">' + emp.nombre + '</span>';
+                            if (emp.cargo) html += ' <span class="text-gray-400">(' + emp.cargo + ')</span>';
+                            html += '</div>';
+                            html += '<div class="flex items-center gap-2">';
+                            html += '<span class="text-gray-500">' + vencText + '</span>';
+                            if (!emp.vigente && emp.tiene_carnet) {
+                                html += '<button type="button" class="carnet-renovar-btn px-2 py-1 bg-blue-100 text-blue-700 rounded font-bold hover:bg-blue-200 transition" data-carnet-id="' + emp.carnet_id + '" data-emp-nombre="' + emp.nombre + '">Renovar</button>';
+                            } else if (!emp.tiene_carnet) {
+                                html += '<button type="button" class="carnet-registrar-btn px-2 py-1 bg-purple-100 text-purple-700 rounded font-bold hover:bg-purple-200 transition" data-emp-id="' + emp.idEmpleadoPK + '" data-emp-nombre="' + emp.nombre + '">Registrar</button>';
+                            }
+                            html += '</div></div>';
+                        });
+                        html += '</div>';
+
+                        // Auto-mark cumple if all vigentes
+                        if (data.todos_vigentes && carnetRespPk) {
+                            updateChecklistRespuesta(carnetRespPk, { cumple: true });
+                        }
+                    }
+                    carnetSection.html(html);
+                    bindCarnetEvents();
+                },
+                error: function() {
+                    carnetSection.html('<p class="text-xs text-red-500">Error al cargar carnets.</p>');
+                }
+            });
+        }
+
+        function bindChecklistEvents() {
+            // Cumple button
+            $('.checklist-cumple-btn').off('click').on('click', function() {
+                const respPk = $(this).data('resp-pk');
+                updateChecklistRespuesta(respPk, { cumple: true });
+            });
+
+            // No Cumple button
+            $('.checklist-nocumple-btn').off('click').on('click', function() {
+                const respPk = $(this).data('resp-pk');
+                updateChecklistRespuesta(respPk, { cumple: false });
+            });
+
+            // Fecha input
+            $('.checklist-fecha-input').off('change').on('change', function() {
+                const respPk = $(this).data('resp-pk');
+                const fechaVal = $(this).val();
+                updateChecklistRespuesta(respPk, { fecha: fechaVal });
+            });
+
+            // File upload
+            $('.checklist-file-input').off('change').on('change', function() {
+                if (this.files.length === 0) return;
+                const respPk = $(this).data('resp-pk');
+                const formData = new FormData();
+                formData.append('idChecklistRespuestaFK', respPk);
+                formData.append('archivo', this.files[0]);
+
+                const msgEl = $('#chk-ev-msg-' + respPk);
+                msgEl.html('<span class="text-orange-500 text-xs">Subiendo...</span>');
+
+                $.ajax({
+                    url: '/api/checklist/evidencia/',
+                    type: 'POST',
+                    contentType: false,
+                    processData: false,
+                    data: formData,
+                    headers: { 'X-CSRFToken': csrftoken },
+                    success: function() {
+                        msgEl.html('<span class="text-green-600 text-xs font-bold">Evidencia subida</span>');
+                        showToast('Imagen subida', 'success');
+                    },
+                    error: function() {
+                        msgEl.html('<span class="text-red-500 text-xs">Error al subir</span>');
+                        showToast('Error al subir imagen', 'error');
+                    }
+                });
+            });
+        }
+
+        function bindCarnetEvents() {
+            // Renovar carnet -> abrir modal
+            $('.carnet-renovar-btn').off('click').on('click', function() {
+                const carnetId = $(this).data('carnet-id');
+                const empNombre = $(this).data('emp-nombre');
+                openCarnetModal(null, carnetId, empNombre);
+            });
+
+            // Registrar carnet -> abrir modal
+            $('.carnet-registrar-btn').off('click').on('click', function() {
+                const empId = $(this).data('emp-id');
+                const empNombre = $(this).data('emp-nombre');
+                openCarnetModal(empId, null, empNombre);
+            });
+        }
+
+        // ============================================================
+        // MODAL CARNET - Abrir / Cerrar / Submit
+        // ============================================================
+
+        function openCarnetModal(employeePk, carnetPk, employeeName) {
+            const modal = $('#carnetFormModal');
+            const form = $('#carnetModalForm')[0];
+            form.reset();
+            $('#carnetModalErrors').empty();
+            $('#carnetModalEmployeePk').val(employeePk || '');
+            $('#carnetModalPk').val(carnetPk || '');
+            $('#carnetModalEmployeeName').text('Empleado: ' + employeeName);
+
+            if (carnetPk) {
+                // MODO RENOVAR
+                $('#carnetModalTitle').text('Renovar Carnet');
+                $('#carnetModalSaveBtn').text('Renovar y Guardar');
+                $('#carnetModalArchivo').prop('required', false);
+                $('#carnetModalFileWarning').removeClass('hidden');
+                // Cargar datos existentes
+                $('#carnetModalFecha').prop('disabled', true);
+                $.ajax({
+                    url: '/api/carnets/' + carnetPk + '/',
+                    type: 'GET',
+                    success: function(data) {
+                        $('#carnetModalFecha').val(data.fechaVencimiento).prop('disabled', false);
+                        $('#carnetModalCodigo').val(data.codigo || '');
+                        if (data.archivo) {
+                            $('#carnetModalFileWarning').html('Archivo actual: <a href="' + data.archivo + '" target="_blank" class="text-blue-600 hover:underline">Ver</a>. Subir uno nuevo lo reemplazara.').removeClass('hidden');
+                        }
+                    },
+                    error: function() {
+                        showToast('Error al cargar datos del carnet', 'error');
+                        modal.addClass('hidden');
+                    }
+                });
+            } else {
+                // MODO CREAR
+                $('#carnetModalTitle').text('Registrar Nuevo Carnet');
+                $('#carnetModalSaveBtn').text('Guardar Carnet');
+                $('#carnetModalArchivo').prop('required', false);
+                $('#carnetModalFileWarning').addClass('hidden');
+                $('#carnetModalFecha').prop('disabled', false);
+            }
+
+            modal.removeClass('hidden');
+        }
+
+        // Cerrar modal
+        $('#carnetModalCloseBtn').on('click', function() {
+            $('#carnetFormModal').addClass('hidden');
+        });
+        // Cerrar al hacer click fuera
+        $('#carnetFormModal').on('click', function(e) {
+            if (e.target === this) $(this).addClass('hidden');
+        });
+
+        // Submit del formulario
+        $('#carnetModalForm').on('submit', function(e) {
+            e.preventDefault();
+
+            const carnetPk = $('#carnetModalPk').val();
+            const url = carnetPk ? '/api/carnets/' + carnetPk + '/' : '/api/carnets/';
+            const method = carnetPk ? 'PATCH' : 'POST';
+
+            const btn = $('#carnetModalSaveBtn');
+            btn.prop('disabled', true).text('Guardando...');
+
+            const formData = new FormData(this);
+            // Si estamos editando, eliminamos idEmpleadoFK para evitar error de validacion DRF
+            if (carnetPk) {
+                formData.delete('idEmpleadoFK');
+            }
+
+            $.ajax({
+                url: url,
+                type: method,
+                data: formData,
+                headers: { 'X-CSRFToken': csrftoken },
+                processData: false,
+                contentType: false,
+                success: function() {
+                    $('#carnetFormModal').addClass('hidden');
+                    showToast(carnetPk ? 'Carnet renovado' : 'Carnet registrado', 'success');
+                    loadCarnets(); // Refrescar lista de carnets
+                },
+                error: function(xhr) {
+                    btn.prop('disabled', false).text('Intentar de nuevo');
+                    const errors = xhr.responseJSON;
+                    $('#carnetModalErrors').html('<p class="font-bold text-red-600">Errores:</p>');
+                    if (errors) {
+                        for (let key in errors) {
+                            let msg = Array.isArray(errors[key]) ? errors[key][0] : errors[key];
+                            $('#carnetModalErrors').append('<p class="text-sm text-red-600">- ' + key + ': ' + msg + '</p>');
+                        }
+                    } else {
+                        $('#carnetModalErrors').append('<p>Error desconocido.</p>');
+                    }
+                }
+            });
+        });
+
+        function updateChecklistRespuesta(respPk, data) {
+            $.ajax({
+                url: '/api/checklist/respuesta/' + respPk + '/',
+                type: 'PATCH',
+                contentType: 'application/json',
+                data: JSON.stringify(data),
+                headers: { 'X-CSRFToken': csrftoken },
+                success: function(response) {
+                    // Refresh the item UI
+                    const itemDiv = $('.checklist-item[data-resp-pk="' + respPk + '"]');
+                    const badge = itemDiv.find('.checklist-badge');
+                    if (response.cumple) {
+                        badge.html('<span class="text-xs font-bold text-green-700 bg-green-100 px-2 py-0.5 rounded">CUMPLE</span>');
+                        itemDiv.removeClass('bg-white border-gray-200').addClass('bg-green-50 border-green-300');
+                        // Update buttons
+                        itemDiv.find('.checklist-cumple-btn').removeClass('bg-white text-gray-600 border-gray-300').addClass('bg-green-100 text-green-800 border-green-400');
+                        itemDiv.find('.checklist-nocumple-btn').removeClass('bg-red-100 text-red-800 border-red-400').addClass('bg-white text-gray-600 border-gray-300');
+                    } else {
+                        badge.html('<span class="text-xs font-bold text-red-700 bg-red-100 px-2 py-0.5 rounded">NO CUMPLE</span>');
+                        itemDiv.removeClass('bg-green-50 border-green-300').addClass('bg-white border-gray-200');
+                        itemDiv.find('.checklist-nocumple-btn').removeClass('bg-white text-gray-600 border-gray-300').addClass('bg-red-100 text-red-800 border-red-400');
+                        itemDiv.find('.checklist-cumple-btn').removeClass('bg-green-100 text-green-800 border-green-400').addClass('bg-white text-gray-600 border-gray-300');
+                    }
+                    // Update parent badge
+                    updateParentStatus();
+                },
+                error: function() {
+                    showToast('Error al guardar', 'error');
+                }
+            });
+        }
+
+        function updateParentStatus() {
+            // Check all checklist items
+            $.ajax({
+                url: '/api/checklist/' + checklistDetallePk + '/',
+                type: 'GET',
+                headers: { 'X-CSRFToken': csrftoken },
+                success: function(data) {
+                    const allCumple = data.length > 0 && data.every(item => item.cumple);
+                    const parentBadge = $('#checklist-parent-badge');
+                    if (allCumple) {
+                        parentBadge.removeClass('bg-red-100 text-red-700 border-red-200 bg-gray-100 text-gray-700 border-gray-200')
+                            .addClass('bg-green-100 text-green-700 border-green-200').text('CUMPLE');
+                    } else {
+                        parentBadge.removeClass('bg-green-100 text-green-700 border-green-200 bg-gray-100 text-gray-700 border-gray-200')
+                            .addClass('bg-red-100 text-red-700 border-red-200').text('NO CUMPLE');
+                    }
+                }
+            });
+        }
 
         // Cancelar Auditoría
         $('#cancelarAuditoriaBtn').click(function () {

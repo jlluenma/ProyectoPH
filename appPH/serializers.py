@@ -1,7 +1,8 @@
 from datetime import date
 from rest_framework import serializers
 from django.db import transaction
-from .models import Auditoria, Evidencia, DetalleAuditoria, Pregunta, TipoAuditoria, Usuario, Carnet
+from .models import (Auditoria, Evidencia, DetalleAuditoria, Pregunta, TipoAuditoria,
+                      Usuario, Carnet, ChecklistItem, ChecklistRespuesta, EvidenciaChecklist)
 
 class AuditoriaCreacionSerializer(serializers.ModelSerializer):
 
@@ -148,4 +149,38 @@ class CarnetSerializer(serializers.ModelSerializer):
         return data
 
 
-        
+class ChecklistItemSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = ChecklistItem
+        fields = ('idChecklistItemPK', 'descripcion', 'requiereEvidencia',
+                  'requiereFecha', 'diasValidezFecha', 'tipo', 'orden')
+        read_only_fields = fields
+
+
+class ChecklistRespuestaSerializer(serializers.ModelSerializer):
+    item_descripcion = serializers.ReadOnlyField(source='idChecklistItemFK.descripcion')
+    item_tipo = serializers.ReadOnlyField(source='idChecklistItemFK.tipo')
+    item_requiereEvidencia = serializers.ReadOnlyField(source='idChecklistItemFK.requiereEvidencia')
+    item_requiereFecha = serializers.ReadOnlyField(source='idChecklistItemFK.requiereFecha')
+    item_diasValidez = serializers.ReadOnlyField(source='idChecklistItemFK.diasValidezFecha')
+    item_orden = serializers.ReadOnlyField(source='idChecklistItemFK.orden')
+    tiene_evidencia = serializers.SerializerMethodField()
+
+    class Meta:
+        model = ChecklistRespuesta
+        fields = ('idChecklistRespuestaPK', 'idDetalleFK', 'idChecklistItemFK',
+                  'cumple', 'fecha', 'observacion',
+                  'item_descripcion', 'item_tipo', 'item_requiereEvidencia',
+                  'item_requiereFecha', 'item_diasValidez', 'item_orden',
+                  'tiene_evidencia')
+        read_only_fields = ('idChecklistRespuestaPK', 'idDetalleFK', 'idChecklistItemFK')
+
+    def get_tiene_evidencia(self, obj):
+        return obj.evidencias_checklist.exists()
+
+
+class EvidenciaChecklistSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = EvidenciaChecklist
+        fields = ('idEvidenciaChecklistPK', 'idChecklistRespuestaFK', 'archivo', 'fechaSubido')
+        read_only_fields = ('idEvidenciaChecklistPK', 'fechaSubido')
