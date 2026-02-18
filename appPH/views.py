@@ -1484,8 +1484,20 @@ def run_migrations(request):
             except Exception as e:
                 out.write(f"\nError verificando seed data: {e}\n")
         else:
-            out.write("\nTodas las tablas existen. Ejecutando migrate normal...\n\n")
+            out.write("\nTodas las tablas existen.\n\n")
             call_command('showmigrations', 'appPH', stdout=out)
+
+            # Fake-apply migración 0037 (schema) si no está marcada, porque las tablas ya existen
+            from django.db.migrations.recorder import MigrationRecorder
+            recorder = MigrationRecorder(connection)
+            applied = {m.name for m in recorder.applied_migrations() if m.app == 'appPH'}
+
+            if '0037_checklistitem_remove_usuario_ultimo_acceso_and_more' not in applied:
+                out.write("\n0037 no está aplicada pero las tablas existen. Fake-apply...\n")
+                call_command('migrate', 'appPH', '0037', '--fake', stdout=out)
+                out.write("Fake-apply 0037 OK\n")
+
+            # Ahora ejecutar migrate normal (0038, 0039, etc. son data migrations)
             out.write("\n--- INICIANDO MIGRATE ---\n")
             call_command('migrate', interactive=False, stdout=out)
 
@@ -1494,6 +1506,36 @@ def run_migrations(request):
                 from appPH.models import ChecklistItem
                 count = ChecklistItem.objects.count()
                 out.write(f"\nChecklistItem registros: {count}\n")
+                if count < 17:
+                    out.write(f"Solo {count}/17 items. Ejecutando seed inline...\n")
+                    items_seed = [
+                        {'descripcion': 'Licencia de funcionamiento y certificado de defensa civil visible', 'requiereEvidencia': True, 'requiereFecha': False, 'diasValidezFecha': None, 'tipo': 'normal', 'orden': 1, 'estado': True},
+                        {'descripcion': 'Correcta manipulacion de residuos solidos', 'requiereEvidencia': True, 'requiereFecha': False, 'diasValidezFecha': None, 'tipo': 'normal', 'orden': 2, 'estado': True},
+                        {'descripcion': 'Capacitacion sanitaria a manipuladores de alimentos', 'requiereEvidencia': True, 'requiereFecha': False, 'diasValidezFecha': None, 'tipo': 'normal', 'orden': 3, 'estado': True},
+                        {'descripcion': 'Licencia de horario extendido', 'requiereEvidencia': True, 'requiereFecha': False, 'diasValidezFecha': None, 'tipo': 'normal', 'orden': 4, 'estado': True},
+                        {'descripcion': 'Certificado de fumigacion', 'requiereEvidencia': True, 'requiereFecha': True, 'diasValidezFecha': 30, 'tipo': 'fecha', 'orden': 5, 'estado': True},
+                        {'descripcion': 'Carnet de sanidad', 'requiereEvidencia': False, 'requiereFecha': False, 'diasValidezFecha': None, 'tipo': 'carnet', 'orden': 6, 'estado': True},
+                        {'descripcion': 'Certificado de desinfeccion de cisterna', 'requiereEvidencia': True, 'requiereFecha': True, 'diasValidezFecha': 180, 'tipo': 'fecha', 'orden': 7, 'estado': True},
+                        {'descripcion': 'Cartilla de extintores y protocolos de pruebas de extintores vigente', 'requiereEvidencia': True, 'requiereFecha': False, 'diasValidezFecha': None, 'tipo': 'normal', 'orden': 8, 'estado': True},
+                        {'descripcion': 'Certificado de medicion - Resistencia de pozo a tierra', 'requiereEvidencia': True, 'requiereFecha': False, 'diasValidezFecha': None, 'tipo': 'normal', 'orden': 9, 'estado': True},
+                        {'descripcion': 'Certificado de limpieza de trampa de grasa', 'requiereEvidencia': True, 'requiereFecha': False, 'diasValidezFecha': None, 'tipo': 'normal', 'orden': 10, 'estado': True},
+                        {'descripcion': 'Checklist o cronograma de limpieza de campanas', 'requiereEvidencia': True, 'requiereFecha': False, 'diasValidezFecha': None, 'tipo': 'normal', 'orden': 11, 'estado': True},
+                        {'descripcion': 'Plan de seguridad actualizado', 'requiereEvidencia': True, 'requiereFecha': False, 'diasValidezFecha': None, 'tipo': 'normal', 'orden': 12, 'estado': True},
+                        {'descripcion': 'Certificado de capacitaciones en el manejo de extintores y primeros auxilios', 'requiereEvidencia': True, 'requiereFecha': False, 'diasValidezFecha': None, 'tipo': 'normal', 'orden': 13, 'estado': True},
+                        {'descripcion': 'Plano de senalizacion', 'requiereEvidencia': True, 'requiereFecha': False, 'diasValidezFecha': None, 'tipo': 'normal', 'orden': 14, 'estado': True},
+                        {'descripcion': 'Plano de evacuacion (SE/EV)', 'requiereEvidencia': True, 'requiereFecha': False, 'diasValidezFecha': None, 'tipo': 'normal', 'orden': 15, 'estado': True},
+                        {'descripcion': 'Certificado de mantenimiento del sistema de aire acondicionado (firmado por un profesional)', 'requiereEvidencia': True, 'requiereFecha': False, 'diasValidezFecha': None, 'tipo': 'normal', 'orden': 16, 'estado': True},
+                        {'descripcion': 'Cronograma de limpieza y desinfeccion de ductos y componentes del sistema de ventilacion (aire acondicionado)', 'requiereEvidencia': True, 'requiereFecha': False, 'diasValidezFecha': None, 'tipo': 'normal', 'orden': 17, 'estado': True},
+                    ]
+                    for item in items_seed:
+                        obj, created = ChecklistItem.objects.get_or_create(orden=item['orden'], defaults=item)
+                        if created:
+                            out.write(f"  + Item {item['orden']}: {item['descripcion'][:50]}...\n")
+                        elif obj.descripcion != item['descripcion']:
+                            obj.descripcion = item['descripcion']
+                            obj.save()
+                            out.write(f"  ~ Item {item['orden']} actualizado\n")
+                    out.write(f"Total: {ChecklistItem.objects.count()} items\n")
             except Exception as e:
                 out.write(f"\nError: {e}\n")
 
