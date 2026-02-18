@@ -5,24 +5,24 @@
 
 <div class="min-h-[80vh] flex flex-col justify-center items-center">
 
-    <div class="w-full max-w-md bg-white rounded-2xl shadow-xl border border-gray-100 overflow-hidden">
+    <div class="w-full max-w-md bg-white dark:bg-gray-800 rounded-2xl shadow-xl border border-gray-100 dark:border-gray-700 overflow-hidden">
 
-        <div class="bg-gray-50 px-8 py-6 border-b border-gray-100 text-center">
-            <div class="inline-flex items-center justify-center w-12 h-12 rounded-full bg-red-100 text-pizza-red mb-3">
+        <div class="bg-gray-50 dark:bg-gray-700 px-8 py-6 border-b border-gray-100 dark:border-gray-600 text-center">
+            <div class="inline-flex items-center justify-center w-12 h-12 rounded-full bg-red-100 dark:bg-red-900/40 text-pizza-red mb-3">
                 <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24"
                     stroke="currentColor">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                         d="M11 16l-4-4m0 0l4-4m-4 4h14m-5 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h7a3 3 0 013 3v1" />
                 </svg>
             </div>
-            <h1 class="text-2xl font-extrabold text-gray-900">Iniciar Sesión</h1>
-            <p class="text-sm text-gray-500 mt-1">Accede al sistema de auditoría</p>
+            <h1 class="text-2xl font-extrabold text-gray-900 dark:text-white">Iniciar Sesión</h1>
+            <p class="text-sm text-gray-500 dark:text-gray-400 mt-1">Accede al sistema de auditoría</p>
         </div>
 
         <div class="px-8 py-6">
             {% if messages %}
             {% for message in messages %}
-            <div class="mb-4 p-3 bg-yellow-50 text-yellow-800 text-sm rounded-lg border border-yellow-200">
+            <div class="mb-4 p-3 bg-yellow-50 dark:bg-yellow-900/30 text-yellow-800 dark:text-yellow-300 text-sm rounded-lg border border-yellow-200 dark:border-yellow-700">
                 {{ message }}
             </div>
             {% endfor %}
@@ -32,10 +32,10 @@
                 {% csrf_token %}
 
                 <div class="
-                    [&_p]:mb-4 
-                    [&_label]:block [&_label]:mb-1.5 [&_label]:text-sm [&_label]:font-medium [&_label]:text-gray-700 
-                    [&_input]:block [&_input]:w-full [&_input]:px-4 [&_input]:py-3 [&_input]:bg-gray-50 [&_input]:border [&_input]:border-gray-300 [&_input]:rounded-lg [&_input]:text-gray-900 [&_input]:text-base [&_input]:transition 
-                    [&_input:focus]:ring-2 [&_input:focus]:ring-pizza-red [&_input:focus]:border-pizza-red [&_input:focus]:bg-white [&_input:focus]:outline-none
+                    [&_p]:mb-4
+                    [&_label]:block [&_label]:mb-1.5 [&_label]:text-sm [&_label]:font-medium [&_label]:text-gray-700 dark:[&_label]:text-gray-300
+                    [&_input]:block [&_input]:w-full [&_input]:px-4 [&_input]:py-3 [&_input]:bg-gray-50 dark:[&_input]:bg-gray-700 [&_input]:border [&_input]:border-gray-300 dark:[&_input]:border-gray-600 [&_input]:rounded-lg [&_input]:text-gray-900 dark:[&_input]:text-gray-100 [&_input]:text-base [&_input]:transition
+                    [&_input:focus]:ring-2 [&_input:focus]:ring-pizza-red [&_input:focus]:border-pizza-red [&_input:focus]:bg-white dark:[&_input:focus]:bg-gray-600 [&_input:focus]:outline-none
                     [&_ul]:text-red-600 [&_ul]:text-sm [&_ul]:mt-1 [&_li]:list-disc [&_li]:ml-4
                     ">
 
@@ -43,7 +43,7 @@
                 </div>
 
                 {% if form.non_field_errors %}
-                <div class="p-3 bg-red-50 text-red-700 text-sm rounded-lg border border-red-100">
+                <div class="p-3 bg-red-50 dark:bg-red-900/30 text-red-700 dark:text-red-400 text-sm rounded-lg border border-red-100 dark:border-red-800">
                     {% for error in form.non_field_errors %}
                     <p>{{ error }}</p>
                     {% endfor %}
@@ -57,8 +57,8 @@
             </form>
         </div>
 
-        <div class="px-8 py-4 bg-gray-50 border-t border-gray-100 text-center">
-            <p class="text-sm text-gray-600">
+        <div class="px-8 py-4 bg-gray-50 dark:bg-gray-700 border-t border-gray-100 dark:border-gray-600 text-center">
+            <p class="text-sm text-gray-600 dark:text-gray-300">
                 ¿Aún no tienes cuenta?
                 <a href="{% url 'signup' %}"
                     class="font-bold text-pizza-red hover:text-red-800 hover:underline transition">

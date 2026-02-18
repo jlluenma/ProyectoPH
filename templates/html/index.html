@@ -11,15 +11,15 @@
         <p class="text-gray-500 dark:text-gray-400 mt-1 text-sm">Bienvenido al Sistema de Gestión de Auditorías.</p>
     </div>
 
-    <div class="flex items-center gap-2 bg-white px-4 py-2 rounded-full shadow-sm border border-gray-200">
-        <div class="p-1.5 bg-red-100 rounded-full">
+    <div class="flex items-center gap-2 bg-white dark:bg-gray-800 px-4 py-2 rounded-full shadow-sm border border-gray-200 dark:border-gray-700">
+        <div class="p-1.5 bg-red-100 dark:bg-red-900/40 rounded-full">
             <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 text-pizza-red" fill="none" viewBox="0 0 24 24"
                 stroke="currentColor">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                     d="M21 13.255A23.931 23.931 0 0112 15c-3.183 0-6.22-.62-9-1.745M16 6V4a2 2 0 00-2-2h-4a2 2 0 00-2 2v2m4 6h.01M5 20h14a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
             </svg>
         </div>
-        <span class="font-bold text-gray-700 text-sm uppercase tracking-wide">{{ rol }}</span>
+        <span class="font-bold text-gray-700 dark:text-gray-200 text-sm uppercase tracking-wide">{{ rol }}</span>
     </div>
 </div>
 
@@ -27,23 +27,23 @@
 
     <div class="lg:col-span-1 space-y-6">
 
-        <div class="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden">
-            <div class="bg-gray-50 px-6 py-4 border-b border-gray-200">
-                <h2 class="text-sm font-bold text-gray-500 uppercase tracking-wider">Tu Información</h2>
+        <div class="bg-white dark:bg-gray-800 rounded-xl shadow-sm border border-gray-200 dark:border-gray-700 overflow-hidden">
+            <div class="bg-gray-50 dark:bg-gray-700 px-6 py-4 border-b border-gray-200 dark:border-gray-600">
+                <h2 class="text-sm font-bold text-gray-500 dark:text-gray-400 uppercase tracking-wider">Tu Información</h2>
             </div>
             <div class="p-6">
 
                 <div class="flex items-center gap-4 mb-6">
                     <div
-                        class="h-16 w-16 rounded-full bg-gray-100 flex items-center justify-center text-2xl font-bold text-gray-400 border-2 border-white shadow-sm flex-shrink-0">
+                        class="h-16 w-16 rounded-full bg-gray-100 dark:bg-gray-700 flex items-center justify-center text-2xl font-bold text-gray-400 dark:text-gray-300 border-2 border-white dark:border-gray-600 shadow-sm flex-shrink-0">
                         {{ usuario.nombreUsuario|slice:":1"|upper }}
                     </div>
 
                     <div class="overflow-hidden">
-                        <p class="text-lg font-bold text-gray-900 truncate">
+                        <p class="text-lg font-bold text-gray-900 dark:text-gray-100 truncate">
                             {{ usuario.idEmpleadoFK.nombres }} {{ usuario.idEmpleadoFK.apellidosPater }}
                         </p>
-                        <p class="text-sm text-gray-500 truncate">{{ usuario.email|default:"Sin correo registrado" }}
+                        <p class="text-sm text-gray-500 dark:text-gray-400 truncate">{{ usuario.email|default:"Sin correo registrado" }}
                         </p>
                     </div>
                 </div>
@@ -120,9 +120,9 @@
         </div>
 
         {% if notificaciones %}
-        <div class="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden">
-            <div class="bg-gray-50 px-6 py-3 border-b border-gray-200 flex justify-between items-center">
-                <h2 class="text-sm font-bold text-gray-500 uppercase tracking-wider flex items-center gap-2">
+        <div class="bg-white dark:bg-gray-800 rounded-xl shadow-sm border border-gray-200 dark:border-gray-700 overflow-hidden">
+            <div class="bg-gray-50 dark:bg-gray-700 px-6 py-3 border-b border-gray-200 dark:border-gray-600 flex justify-between items-center">
+                <h2 class="text-sm font-bold text-gray-500 dark:text-gray-400 uppercase tracking-wider flex items-center gap-2">
                     <span class="relative flex h-2 w-2">
                         <span
                             class="animate-ping absolute inline-flex h-full w-full rounded-full bg-red-400 opacity-75"></span>
@@ -132,27 +132,27 @@
                 </h2>
             </div>
 
-            <div class="divide-y divide-gray-100 max-h-[24rem] overflow-y-auto custom-scrollbar">
+            <div class="divide-y divide-gray-100 dark:divide-gray-700 max-h-[24rem] overflow-y-auto custom-scrollbar">
                 {% for noti in notificaciones %}
-                <div class="p-4 hover:bg-gray-50 transition">
+                <div class="p-4 hover:bg-gray-50 dark:hover:bg-gray-700 transition">
                     <div class="flex justify-between items-start">
                         <div class="pr-4">
                             <div class="flex items-center gap-2 mb-1">
                                 {% if noti.tipo == 'urgente' %}
                                 <span
-                                    class="text-[10px] font-bold bg-red-100 text-red-700 px-1.5 py-0.5 rounded uppercase">Urgente</span>
+                                    class="text-[10px] font-bold bg-red-100 dark:bg-red-900/40 text-red-700 dark:text-red-400 px-1.5 py-0.5 rounded uppercase">Urgente</span>
                                 {% else %}
                                 <span
-                                    class="text-[10px] font-bold bg-yellow-100 text-yellow-700 px-1.5 py-0.5 rounded uppercase">Aviso</span>
+                                    class="text-[10px] font-bold bg-yellow-100 dark:bg-yellow-900/40 text-yellow-700 dark:text-yellow-400 px-1.5 py-0.5 rounded uppercase">Aviso</span>
                                 {% endif %}
-                                <span class="text-xs text-gray-400">{{ noti.fecha|date:"d M" }}</span>
+                                <span class="text-xs text-gray-400 dark:text-gray-500">{{ noti.fecha|date:"d M" }}</span>
                             </div>
-                            <p class="text-sm text-gray-700 leading-snug">
+                            <p class="text-sm text-gray-700 dark:text-gray-300 leading-snug">
                                 {{ noti.mensaje|safe }}
                             </p>
                         </div>
 
-                        <a href="{% url noti.url %}" class="text-gray-300 hover:text-pizza-red transition mt-1">
+                        <a href="{% url noti.url %}" class="text-gray-300 dark:text-gray-600 hover:text-pizza-red transition mt-1">
                             <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" viewBox="0 0 20 20"
                                 fill="currentColor">
                                 <path fill-rule="evenodd"
@@ -170,15 +170,15 @@
     </div>
 
     <div class="lg:col-span-2">
-        <h2 class="text-xl font-bold text-gray-800 mb-6">Módulos Disponibles</h2>
+        <h2 class="text-xl font-bold text-gray-800 dark:text-gray-100 mb-6">Módulos Disponibles</h2>
 
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-6">
 
             <a href="{% url 'panelauditorias' %}" class="group block">
                 <div
-                    class="bg-white rounded-xl shadow-sm border border-gray-200 p-6 h-full transition transform hover:-translate-y-1 hover:shadow-md hover:border-pizza-red/30">
+                    class="bg-white dark:bg-gray-800 rounded-xl shadow-sm border border-gray-200 dark:border-gray-700 p-6 h-full transition transform hover:-translate-y-1 hover:shadow-md hover:border-pizza-red/30">
                     <div class="flex items-start justify-between mb-4">
-                        <div class="p-3 bg-red-50 rounded-lg group-hover:bg-pizza-red transition-colors">
+                        <div class="p-3 bg-red-50 dark:bg-red-900/30 rounded-lg group-hover:bg-pizza-red transition-colors">
                             <svg xmlns="http://www.w3.org/2000/svg"
                                 class="h-8 w-8 text-pizza-red group-hover:text-white transition-colors" fill="none"
                                 viewBox="0 0 24 24" stroke="currentColor">
@@ -186,14 +186,14 @@
                                     d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4" />
                             </svg>
                         </div>
-                        <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 text-gray-300 group-hover:text-pizza-red"
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 text-gray-300 dark:text-gray-600 group-hover:text-pizza-red"
                             fill="none" viewBox="0 0 24 24" stroke="currentColor">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                                 d="M14 5l7 7m0 0l-7 7m7-7H3" />
                         </svg>
                     </div>
-                    <h3 class="text-lg font-bold text-gray-900 mb-2">Auditorías y Reportes</h3>
-                    <p class="text-sm text-gray-500">Realiza nuevas evaluaciones, consulta el historial de cumplimiento
+                    <h3 class="text-lg font-bold text-gray-900 dark:text-gray-100 mb-2">Auditorías y Reportes</h3>
+                    <p class="text-sm text-gray-500 dark:text-gray-400">Realiza nuevas evaluaciones, consulta el historial de cumplimiento
                         y genera reportes PDF.</p>
                 </div>
             </a>
@@ -201,25 +201,25 @@
             {% if puede_aprobar_usuarios %}
             <a href="{% url 'panel_aprobacion' %}" class="group block">
                 <div
-                    class="bg-white rounded-xl shadow-sm border border-gray-200 p-6 h-full transition transform hover:-translate-y-1 hover:shadow-md hover:border-purple-400">
+                    class="bg-white dark:bg-gray-800 rounded-xl shadow-sm border border-gray-200 dark:border-gray-700 p-6 h-full transition transform hover:-translate-y-1 hover:shadow-md hover:border-purple-400">
                     <div class="flex items-start justify-between mb-4">
-                        <div class="p-3 bg-purple-100 rounded-lg group-hover:bg-purple-600 transition-colors">
+                        <div class="p-3 bg-purple-100 dark:bg-purple-900/30 rounded-lg group-hover:bg-purple-600 transition-colors">
                             <svg xmlns="http://www.w3.org/2000/svg"
-                                class="h-8 w-8 text-purple-600 group-hover:text-white transition-colors" fill="none"
+                                class="h-8 w-8 text-purple-600 dark:text-purple-400 group-hover:text-white transition-colors" fill="none"
                                 viewBox="0 0 24 24" stroke="currentColor">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                                     d="M12 4.354a4 4 0 110 5.292m0 0a4 4 0 100 5.292M10 16.38a3 3 0 01-3 3h4a3 3 0 013-3m-6 0h.01M5 19.38a3 3 0 00-3 3h4a3 3 0 003-3m-4 0h.01" />
                             </svg>
                         </div>
                         <svg xmlns="http://www.w3.org/2000/svg"
-                            class="h-5 w-5 text-gray-300 group-hover:text-purple-600" fill="none" viewBox="0 0 24 24"
+                            class="h-5 w-5 text-gray-300 dark:text-gray-600 group-hover:text-purple-600" fill="none" viewBox="0 0 24 24"
                             stroke="currentColor">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                                 d="M14 5l7 7m0 0l-7 7m7-7H3" />
                         </svg>
                     </div>
-                    <h3 class="text-lg font-bold text-gray-900 mb-2">Solicitudes de Acceso</h3>
-                    <p class="text-sm text-gray-500">Activa o ignora nuevos usuarios registrados y pendientes de
+                    <h3 class="text-lg font-bold text-gray-900 dark:text-gray-100 mb-2">Solicitudes de Acceso</h3>
+                    <p class="text-sm text-gray-500 dark:text-gray-400">Activa o ignora nuevos usuarios registrados y pendientes de
                         validación de rol.</p>
                 </div>
             </a>
@@ -229,27 +229,27 @@
 
             <a href="{% url 'gestion_tiendas' %}" class="group block">
                 <div
-                    class="bg-white rounded-xl shadow-sm border border-gray-200 p-6 h-full transition transform hover:-translate-y-1 hover:shadow-md hover:border-blue-400">
+                    class="bg-white dark:bg-gray-800 rounded-xl shadow-sm border border-gray-200 dark:border-gray-700 p-6 h-full transition transform hover:-translate-y-1 hover:shadow-md hover:border-blue-400">
 
                     <div class="flex items-start justify-between mb-4">
-                        <div class="p-3 bg-blue-50 rounded-lg group-hover:bg-blue-600 transition-colors">
+                        <div class="p-3 bg-blue-50 dark:bg-blue-900/30 rounded-lg group-hover:bg-blue-600 transition-colors">
                             <svg xmlns="http://www.w3.org/2000/svg"
-                                class="h-8 w-8 text-blue-600 group-hover:text-white transition-colors" fill="none"
+                                class="h-8 w-8 text-blue-600 dark:text-blue-400 group-hover:text-white transition-colors" fill="none"
                                 viewBox="0 0 24 24" stroke="currentColor">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                                     d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4" />
                             </svg>
                         </div>
 
-                        <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 text-gray-300 group-hover:text-blue-600"
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 text-gray-300 dark:text-gray-600 group-hover:text-blue-600"
                             fill="none" viewBox="0 0 24 24" stroke="currentColor">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                                 d="M14 5l7 7m0 0l-7 7m7-7H3" />
                         </svg>
                     </div>
 
-                    <h3 class="text-lg font-bold text-gray-900 mb-2">Gestión de Tiendas</h3>
-                    <p class="text-sm text-gray-500">Asigna gerentes, actualiza ubicaciones y gestiona la estructura
+                    <h3 class="text-lg font-bold text-gray-900 dark:text-gray-100 mb-2">Gestión de Tiendas</h3>
+                    <p class="text-sm text-gray-500 dark:text-gray-400">Asigna gerentes, actualiza ubicaciones y gestiona la estructura
                         operativa.</p>
                 </div>
             </a>
@@ -261,26 +261,26 @@
 
             <a href="{% url 'panel_carnets' %}" class="group block">
                 <div
-                    class="bg-white rounded-xl shadow-sm border border-gray-200 p-6 h-full transition transform hover:-translate-y-1 hover:shadow-md hover:border-green-400">
+                    class="bg-white dark:bg-gray-800 rounded-xl shadow-sm border border-gray-200 dark:border-gray-700 p-6 h-full transition transform hover:-translate-y-1 hover:shadow-md hover:border-green-400">
 
                     <div class="flex items-start justify-between mb-4">
-                        <div class="p-3 bg-green-100 rounded-lg group-hover:bg-green-600 transition-colors">
+                        <div class="p-3 bg-green-100 dark:bg-green-900/30 rounded-lg group-hover:bg-green-600 transition-colors">
                             <svg xmlns="http://www.w3.org/2000/svg"
-                                class="h-8 w-8 text-green-600 group-hover:text-white transition-colors" fill="none"
+                                class="h-8 w-8 text-green-600 dark:text-green-400 group-hover:text-white transition-colors" fill="none"
                                 viewBox="0 0 24 24" stroke="currentColor">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                                     d="M10 6H5a2 2 0 00-2 2v9a2 2 0 002 2h14a2 2 0 002-2V8a2 2 0 00-2-2h-5m-4 0V5a2 2 0 114 0v1m-4 0a2 2 0 104 0m-5 8a2 2 0 100-4 2 2 0 000 4zm0 0c1.306 0 2.417.835 2.83 2M9 14a3.001 3.001 0 00-2.83 2M15 11h3m-3 4h2" />
                             </svg>
                         </div>
-                        <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 text-gray-300 group-hover:text-green-600"
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 text-gray-300 dark:text-gray-600 group-hover:text-green-600"
                             fill="none" viewBox="0 0 24 24" stroke="currentColor">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                                 d="M14 5l7 7m0 0l-7 7m7-7H3" />
                         </svg>
                     </div>
 
-                    <h3 class="text-lg font-bold text-gray-900 mb-2">Carnets de Sanidad</h3>
-                    <p class="text-sm text-gray-500">Gestión de documentos y alertas de vencimiento.</p>
+                    <h3 class="text-lg font-bold text-gray-900 dark:text-gray-100 mb-2">Carnets de Sanidad</h3>
+                    <p class="text-sm text-gray-500 dark:text-gray-400">Gestión de documentos y alertas de vencimiento.</p>
                 </div>
             </a>
 

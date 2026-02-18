@@ -162,14 +162,14 @@
         {% endif %}
         -->
 
-        <div class="bg-white rounded-xl shadow-sm border border-gray-200 p-6 mb-6">
-            <h3 class="text-gray-500 text-xs font-bold uppercase tracking-wider mb-4">Reportes</h3>
-            <p class="text-sm text-gray-600 mb-6">Consulta las auditorías pasadas, revisa resultados y descarga los
+        <div class="bg-white dark:bg-gray-800 rounded-xl shadow-sm border border-gray-200 dark:border-gray-700 p-6 mb-6">
+            <h3 class="text-gray-500 dark:text-gray-400 text-xs font-bold uppercase tracking-wider mb-4">Reportes</h3>
+            <p class="text-sm text-gray-600 dark:text-gray-400 mb-6">Consulta las auditorías pasadas, revisa resultados y descarga los
                 reportes en PDF.</p>
             <a href="{% url 'historial_auditorias' %}" class="block w-full">
                 <button
-                    class="w-full bg-white border-2 border-gray-200 hover:border-gray-300 text-gray-700 hover:text-gray-900 font-bold py-2.5 px-4 rounded-lg transition flex items-center justify-center gap-2">
-                    <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 text-gray-400" fill="none"
+                    class="w-full bg-white dark:bg-gray-700 border-2 border-gray-200 dark:border-gray-600 hover:border-gray-300 dark:hover:border-gray-500 text-gray-700 dark:text-gray-200 hover:text-gray-900 dark:hover:text-white font-bold py-2.5 px-4 rounded-lg transition flex items-center justify-center gap-2">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 text-gray-400 dark:text-gray-500" fill="none"
                         viewBox="0 0 24 24" stroke="currentColor">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                             d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
@@ -180,31 +180,31 @@
         </div>
 
         {% if auditorias %}
-        <div class="bg-gray-50 px-4 py-3 border-b border-gray-200">
-            <h3 class="text-xs font-bold text-gray-500 uppercase">Últimas Actividades</h3>
+        <div class="bg-gray-50 dark:bg-gray-700 px-4 py-3 border-b border-gray-200 dark:border-gray-600">
+            <h3 class="text-xs font-bold text-gray-500 dark:text-gray-400 uppercase">Últimas Actividades</h3>
         </div>
-        <ul class="divide-y divide-gray-200">
+        <ul class="divide-y divide-gray-200 dark:divide-gray-700">
             {% for aud in auditorias|slice:":5" %}
-            <li class="p-4 hover:bg-gray-50 transition group">
+            <li class="p-4 hover:bg-gray-50 dark:hover:bg-gray-700 transition group">
                 <div class="flex justify-between items-center">
                     <div>
-                        <p class="text-sm font-bold text-gray-800">{{ aud.idTiendaFK.codigoTienda }}</p>
-                        <p class="text-xs text-gray-500 flex items-center gap-1">
+                        <p class="text-sm font-bold text-gray-800 dark:text-gray-200">{{ aud.idTiendaFK.codigoTienda }}</p>
+                        <p class="text-xs text-gray-500 dark:text-gray-400 flex items-center gap-1">
                             {{ aud.fechaHora|date:"d/m/Y" }}
-                            <span class="bg-gray-100 px-1 rounded">{{ aud.fechaHora|time:"H:i" }}</span>
+                            <span class="bg-gray-100 dark:bg-gray-600 px-1 rounded">{{ aud.fechaHora|time:"H:i" }}</span>
                         </p>
                     </div>
 
                     <div class="flex items-center gap-2">
                         <span
-                            class="text-xs font-bold px-2 py-1 rounded-full 
-                                    {% if aud.estado %}bg-blue-100 text-blue-800{% else %}bg-green-100 text-green-800{% endif %}">
+                            class="text-xs font-bold px-2 py-1 rounded-full
+                                    {% if aud.estado %}bg-blue-100 dark:bg-blue-900/40 text-blue-800 dark:text-blue-300{% else %}bg-green-100 dark:bg-green-900/40 text-green-800 dark:text-green-300{% endif %}">
                             {% if aud.estado %}En curso{% else %}{{ aud.resultado }}%{% endif %}
                         </span>
 
                         {% if aud.estado %}
                         <button onclick="cancelarAuditoriaDesdePanel('{{ aud.idAuditoriaPK }}')"
-                            class="text-gray-400 hover:text-red-600 hover:bg-red-50 p-1.5 rounded-full transition-colors opacity-0 group-hover:opacity-100"
+                            class="text-gray-400 hover:text-red-600 hover:bg-red-50 dark:hover:bg-red-900/30 p-1.5 rounded-full transition-colors opacity-0 group-hover:opacity-100"
                             title="Cancelar Auditoría">
                             <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24"
                                 stroke="currentColor">

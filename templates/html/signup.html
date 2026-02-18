@@ -5,7 +5,7 @@
 
 <div class="min-h-[80vh] flex flex-col justify-center items-center py-10">
 
-    <div class="w-full max-w-lg bg-white rounded-2xl shadow-xl border border-gray-100 overflow-hidden">
+    <div class="w-full max-w-lg bg-white dark:bg-gray-800 rounded-2xl shadow-xl border border-gray-100 dark:border-gray-700 overflow-hidden">
 
         <div class="bg-pizza-red px-8 py-6 text-center">
             <h1 class="text-2xl font-extrabold text-white">Crear Nueva Cuenta</h1>
@@ -18,10 +18,10 @@
 
                 <div class="
                     [&_p]:mb-5
-                    [&_label]:block [&_label]:mb-1.5 [&_label]:text-sm [&_label]:font-semibold [&_label]:text-gray-700 
-                    [&_input]:block [&_input]:w-full [&_input]:px-4 [&_input]:py-3 [&_input]:bg-gray-50 [&_input]:border [&_input]:border-gray-300 [&_input]:rounded-lg [&_input]:text-gray-900 [&_input]:text-base 
-                    [&_input:focus]:ring-2 [&_input:focus]:ring-pizza-red [&_input:focus]:border-pizza-red [&_input:focus]:bg-white
-                    [&_span.helptext]:block [&_span.helptext]:text-xs [&_span.helptext]:text-gray-400 [&_span.helptext]:mt-1
+                    [&_label]:block [&_label]:mb-1.5 [&_label]:text-sm [&_label]:font-semibold [&_label]:text-gray-700 dark:[&_label]:text-gray-300
+                    [&_input]:block [&_input]:w-full [&_input]:px-4 [&_input]:py-3 [&_input]:bg-gray-50 dark:[&_input]:bg-gray-700 [&_input]:border [&_input]:border-gray-300 dark:[&_input]:border-gray-600 [&_input]:rounded-lg [&_input]:text-gray-900 dark:[&_input]:text-gray-100 [&_input]:text-base
+                    [&_input:focus]:ring-2 [&_input:focus]:ring-pizza-red [&_input:focus]:border-pizza-red [&_input:focus]:bg-white dark:[&_input:focus]:bg-gray-600
+                    [&_span.helptext]:block [&_span.helptext]:text-xs [&_span.helptext]:text-gray-400 dark:[&_span.helptext]:text-gray-500 [&_span.helptext]:mt-1
                     [&_ul.errorlist]:text-red-600 [&_ul.errorlist]:text-xs [&_ul.errorlist]:mt-1 [&_li]:list-none
                     ">
 
@@ -29,14 +29,14 @@
                 </div>
 
                 <button type="submit"
-                    class="w-full flex justify-center py-3 px-4 border border-transparent rounded-lg shadow-md text-sm font-bold text-white bg-gray-900 hover:bg-black focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-gray-900 transition-transform duration-200 hover:-translate-y-0.5">
+                    class="w-full flex justify-center py-3 px-4 border border-transparent rounded-lg shadow-md text-sm font-bold text-white bg-gray-900 dark:bg-gray-600 hover:bg-black dark:hover:bg-gray-500 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-gray-900 transition-transform duration-200 hover:-translate-y-0.5">
                     Registrarse
                 </button>
             </form>
         </div>
 
-        <div class="px-8 py-4 bg-gray-50 border-t border-gray-100 text-center">
-            <p class="text-sm text-gray-600">
+        <div class="px-8 py-4 bg-gray-50 dark:bg-gray-700 border-t border-gray-100 dark:border-gray-600 text-center">
+            <p class="text-sm text-gray-600 dark:text-gray-300">
                 ¿Ya tienes una cuenta?
                 <a href="{% url 'signin' %}"
                     class="font-bold text-pizza-red hover:text-red-800 hover:underline transition">

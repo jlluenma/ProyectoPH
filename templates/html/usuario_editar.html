@@ -5,8 +5,8 @@
 
     <div class="mb-6 flex items-center justify-between">
         <div>
-            <h1 class="text-3xl font-extrabold text-gray-900">Mis Datos</h1>
-            <p class="text-gray-500 mt-1">Actualiza tu información personal.</p>
+            <h1 class="text-3xl font-extrabold text-gray-900 dark:text-gray-100">Mis Datos</h1>
+            <p class="text-gray-500 dark:text-gray-400 mt-1">Actualiza tu información personal.</p>
         </div>
         <a href="{% url 'home' %}"
             class="text-sm text-gray-500 hover:text-pizza-red flex items-center gap-1 transition-colors">
@@ -18,13 +18,13 @@
         </a>
     </div>
 
-    <div class="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden">
+    <div class="bg-white dark:bg-gray-800 rounded-xl shadow-sm border border-gray-200 dark:border-gray-700 overflow-hidden">
         <div class="p-8">
             <form method="post" class="space-y-6">
                 {% csrf_token %}
 
                 {% if form.errors %}
-                <div class="bg-red-50 border-l-4 border-pizza-red p-4 mb-6">
+                <div class="bg-red-50 dark:bg-red-900/20 border-l-4 border-pizza-red p-4 mb-6">
                     <div class="flex">
                         <div class="flex-shrink-0">
                             <svg class="h-5 w-5 text-red-500" viewBox="0 0 20 20" fill="currentColor">
@@ -34,8 +34,8 @@
                             </svg>
                         </div>
                         <div class="ml-3">
-                            <p class="text-sm text-red-700 font-bold">Por favor corrige los siguientes errores:</p>
-                            <ul class="list-disc list-inside text-sm text-red-600 mt-1">
+                            <p class="text-sm text-red-700 dark:text-red-400 font-bold">Por favor corrige los siguientes errores:</p>
+                            <ul class="list-disc list-inside text-sm text-red-600 dark:text-red-400 mt-1">
                                 {% for field in form %}
                                 {% for error in field.errors %}
                                 <li>{{ error }}</li>
@@ -51,63 +51,74 @@
                     <!-- Nombre -->
                     <div>
                         <label for="{{ form.first_name.id_for_label }}"
-                            class="block text-sm font-semibold text-gray-700 mb-1">
+                            class="block text-sm font-semibold text-gray-700 dark:text-gray-300 mb-1">
                             Nombre
                         </label>
                         {{ form.first_name }}
                         {% if form.first_name.errors %}
-                        <p class="text-red-500 text-xs mt-1">{{ form.first_name.errors.0 }}</p>
+                        <p class="text-red-500 dark:text-red-400 text-xs mt-1">{{ form.first_name.errors.0 }}</p>
                         {% endif %}
-                        <!-- Tailwind class injection via widget tweaks or JS is handled globally or we rely on simple styling -->
                         <script>
-                            document.getElementById('{{ form.first_name.id_for_label }}').className += " appearance-none block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm placeholder-gray-400 focus:outline-none focus:ring-pizza-red focus:border-pizza-red sm:text-sm";
+                            (function() {
+                                var el = document.getElementById('{{ form.first_name.id_for_label }}');
+                                if (el) el.className += " appearance-none block w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md shadow-sm placeholder-gray-400 dark:placeholder-gray-500 focus:outline-none focus:ring-pizza-red focus:border-pizza-red sm:text-sm bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100";
+                            })();
                         </script>
                     </div>
 
                     <!-- Apellidos -->
                     <div>
                         <label for="{{ form.last_name.id_for_label }}"
-                            class="block text-sm font-semibold text-gray-700 mb-1">
+                            class="block text-sm font-semibold text-gray-700 dark:text-gray-300 mb-1">
                             Apellidos
                         </label>
                         {{ form.last_name }}
                         <script>
-                            document.getElementById('{{ form.last_name.id_for_label }}').className += " appearance-none block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm placeholder-gray-400 focus:outline-none focus:ring-pizza-red focus:border-pizza-red sm:text-sm";
+                            (function() {
+                                var el = document.getElementById('{{ form.last_name.id_for_label }}');
+                                if (el) el.className += " appearance-none block w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md shadow-sm placeholder-gray-400 dark:placeholder-gray-500 focus:outline-none focus:ring-pizza-red focus:border-pizza-red sm:text-sm bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100";
+                            })();
                         </script>
                     </div>
 
                     <!-- Email -->
                     <div class="md:col-span-2">
                         <label for="{{ form.email.id_for_label }}"
-                            class="block text-sm font-semibold text-gray-700 mb-1">
+                            class="block text-sm font-semibold text-gray-700 dark:text-gray-300 mb-1">
                             Correo Electrónico
                         </label>
                         {{ form.email }}
                         <script>
-                            document.getElementById('{{ form.email.id_for_label }}').className += " appearance-none block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm placeholder-gray-400 focus:outline-none focus:ring-pizza-red focus:border-pizza-red sm:text-sm";
+                            (function() {
+                                var el = document.getElementById('{{ form.email.id_for_label }}');
+                                if (el) el.className += " appearance-none block w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md shadow-sm placeholder-gray-400 dark:placeholder-gray-500 focus:outline-none focus:ring-pizza-red focus:border-pizza-red sm:text-sm bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100";
+                            })();
                         </script>
-                        <p class="mt-1 text-xs text-gray-500">Este correo será usado para notificaciones importantes.
+                        <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">Este correo será usado para notificaciones importantes.
                         </p>
                     </div>
 
                     <!-- Usuario (Solo lectura o editable según form) -->
                     <div class="md:col-span-2">
                         <label for="{{ form.nombreUsuario.id_for_label }}"
-                            class="block text-sm font-semibold text-gray-700 mb-1">
+                            class="block text-sm font-semibold text-gray-700 dark:text-gray-300 mb-1">
                             Nombre de Usuario (Login)
                         </label>
                         {{ form.nombreUsuario }}
                         <script>
-                            document.getElementById('{{ form.nombreUsuario.id_for_label }}').className += " appearance-none block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm placeholder-gray-400 focus:outline-none focus:ring-pizza-red focus:border-pizza-red sm:text-sm";
+                            (function() {
+                                var el = document.getElementById('{{ form.nombreUsuario.id_for_label }}');
+                                if (el) el.className += " appearance-none block w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md shadow-sm placeholder-gray-400 dark:placeholder-gray-500 focus:outline-none focus:ring-pizza-red focus:border-pizza-red sm:text-sm bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100";
+                            })();
                         </script>
-                        <p class="mt-1 text-xs text-gray-500">Puedes cambiar tu nombre de usuario para iniciar sesión.
+                        <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">Puedes cambiar tu nombre de usuario para iniciar sesión.
                         </p>
                     </div>
                 </div>
 
-                <div class="pt-4 flex items-center justify-end gap-3 border-t border-gray-100 mt-6">
+                <div class="pt-4 flex items-center justify-end gap-3 border-t border-gray-100 dark:border-gray-700 mt-6">
                     <a href="{% url 'home' %}"
-                        class="bg-white py-2 px-4 border border-gray-300 rounded-md shadow-sm text-sm font-medium text-gray-700 hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-pizza-red">
+                        class="bg-white dark:bg-gray-700 py-2 px-4 border border-gray-300 dark:border-gray-600 rounded-md shadow-sm text-sm font-medium text-gray-700 dark:text-gray-200 hover:bg-gray-50 dark:hover:bg-gray-600 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-pizza-red transition-colors">
                         Cancelar
                     </a>
                     <button type="submit"
@@ -118,11 +129,11 @@
 
             </form>
         </div>
-        <div class="bg-gray-50 px-8 py-4 border-t border-gray-200">
+        <div class="bg-gray-50 dark:bg-gray-700 px-8 py-4 border-t border-gray-200 dark:border-gray-600">
             <div class="flex items-center justify-between">
                 <div>
-                    <h4 class="text-sm font-bold text-gray-900">Seguridad</h4>
-                    <p class="text-xs text-gray-500">¿Necesitas actualizar tu contraseña?</p>
+                    <h4 class="text-sm font-bold text-gray-900 dark:text-gray-100">Seguridad</h4>
+                    <p class="text-xs text-gray-500 dark:text-gray-400">¿Necesitas actualizar tu contraseña?</p>
                 </div>
                 <a href="{% url 'password_change' %}" class="text-sm text-pizza-red font-semibold hover:text-red-700">
                     Cambiar Contraseña &rarr;
