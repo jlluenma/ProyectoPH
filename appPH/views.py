@@ -1490,7 +1490,7 @@ def run_migrations(request):
             # Fake-apply migración 0037 (schema) si no está marcada, porque las tablas ya existen
             from django.db.migrations.recorder import MigrationRecorder
             recorder = MigrationRecorder(connection)
-            applied = {m.name for m in recorder.applied_migrations() if m.app == 'appPH'}
+            applied = {name for app, name in recorder.applied_migrations() if app == 'appPH'}
 
             if '0037_checklistitem_remove_usuario_ultimo_acceso_and_more' not in applied:
                 out.write("\n0037 no está aplicada pero las tablas existen. Fake-apply...\n")
