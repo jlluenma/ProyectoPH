@@ -660,18 +660,21 @@ class ChecklistRespuestaListAPIView(APIView):
     def get(self, request, detalle_pk):
         detalle = get_object_or_404(DetalleAuditoria, pk=detalle_pk)
 
-        # Lazy-create: si no existen respuestas, crearlas a partir de items activos
-        if not detalle.checklist_respuestas.exists():
-            items_activos = ChecklistItem.objects.filter(estado=True).order_by('orden')
-            respuestas_a_crear = [
+        # Lazy-create: crear respuestas faltantes a partir de items activos
+        items_activos = ChecklistItem.objects.filter(estado=True).order_by('orden')
+        items_existentes = set(
+            detalle.checklist_respuestas.values_list('idChecklistItemFK_id', flat=True)
+        )
+        items_faltantes = [i for i in items_activos if i.pk not in items_existentes]
+        if items_faltantes:
+            ChecklistRespuesta.objects.bulk_create([
                 ChecklistRespuesta(
                     idDetalleFK=detalle,
                     idChecklistItemFK=item,
                     cumple=False,
                 )
-                for item in items_activos
-            ]
-            ChecklistRespuesta.objects.bulk_create(respuestas_a_crear)
+                for item in items_faltantes
+            ], ignore_conflicts=True)
 
         respuestas = ChecklistRespuesta.objects.filter(
             idDetalleFK=detalle
@@ -1448,8 +1451,8 @@ def run_migrations(request):
                 from appPH.models import ChecklistItem
                 count = ChecklistItem.objects.count()
                 out.write(f"\nChecklistItem registros: {count}\n")
-                if count == 0:
-                    out.write("Seed data faltante. Insertando 7 items...\n")
+                if count < 17:
+                    out.write(f"Seed data incompleta ({count}/17). Insertando faltantes...\n")
                     items_seed = [
                         {'descripcion': 'Licencia de funcionamiento y certificado de defensa civil visible', 'requiereEvidencia': True, 'requiereFecha': False, 'diasValidezFecha': None, 'tipo': 'normal', 'orden': 1, 'estado': True},
                         {'descripcion': 'Correcta manipulacion de residuos solidos', 'requiereEvidencia': True, 'requiereFecha': False, 'diasValidezFecha': None, 'tipo': 'normal', 'orden': 2, 'estado': True},
@@ -1457,11 +1460,27 @@ def run_migrations(request):
                         {'descripcion': 'Licencia de horario extendido', 'requiereEvidencia': True, 'requiereFecha': False, 'diasValidezFecha': None, 'tipo': 'normal', 'orden': 4, 'estado': True},
                         {'descripcion': 'Certificado de fumigacion', 'requiereEvidencia': True, 'requiereFecha': True, 'diasValidezFecha': 30, 'tipo': 'fecha', 'orden': 5, 'estado': True},
                         {'descripcion': 'Carnet de sanidad', 'requiereEvidencia': False, 'requiereFecha': False, 'diasValidezFecha': None, 'tipo': 'carnet', 'orden': 6, 'estado': True},
-                        {'descripcion': 'Certificado desinfeccion de cisterna y cartilla de extintores', 'requiereEvidencia': True, 'requiereFecha': True, 'diasValidezFecha': 180, 'tipo': 'fecha', 'orden': 7, 'estado': True},
+                        {'descripcion': 'Certificado de desinfeccion de cisterna', 'requiereEvidencia': True, 'requiereFecha': True, 'diasValidezFecha': 180, 'tipo': 'fecha', 'orden': 7, 'estado': True},
+                        {'descripcion': 'Cartilla de extintores y protocolos de pruebas de extintores vigente', 'requiereEvidencia': True, 'requiereFecha': False, 'diasValidezFecha': None, 'tipo': 'normal', 'orden': 8, 'estado': True},
+                        {'descripcion': 'Certificado de medicion - Resistencia de pozo a tierra', 'requiereEvidencia': True, 'requiereFecha': False, 'diasValidezFecha': None, 'tipo': 'normal', 'orden': 9, 'estado': True},
+                        {'descripcion': 'Certificado de limpieza de trampa de grasa', 'requiereEvidencia': True, 'requiereFecha': False, 'diasValidezFecha': None, 'tipo': 'normal', 'orden': 10, 'estado': True},
+                        {'descripcion': 'Checklist o cronograma de limpieza de campanas', 'requiereEvidencia': True, 'requiereFecha': False, 'diasValidezFecha': None, 'tipo': 'normal', 'orden': 11, 'estado': True},
+                        {'descripcion': 'Plan de seguridad actualizado', 'requiereEvidencia': True, 'requiereFecha': False, 'diasValidezFecha': None, 'tipo': 'normal', 'orden': 12, 'estado': True},
+                        {'descripcion': 'Certificado de capacitaciones en el manejo de extintores y primeros auxilios', 'requiereEvidencia': True, 'requiereFecha': False, 'diasValidezFecha': None, 'tipo': 'normal', 'orden': 13, 'estado': True},
+                        {'descripcion': 'Plano de senalizacion', 'requiereEvidencia': True, 'requiereFecha': False, 'diasValidezFecha': None, 'tipo': 'normal', 'orden': 14, 'estado': True},
+                        {'descripcion': 'Plano de evacuacion (SE/EV)', 'requiereEvidencia': True, 'requiereFecha': False, 'diasValidezFecha': None, 'tipo': 'normal', 'orden': 15, 'estado': True},
+                        {'descripcion': 'Certificado de mantenimiento del sistema de aire acondicionado (firmado por un profesional)', 'requiereEvidencia': True, 'requiereFecha': False, 'diasValidezFecha': None, 'tipo': 'normal', 'orden': 16, 'estado': True},
+                        {'descripcion': 'Cronograma de limpieza y desinfeccion de ductos y componentes del sistema de ventilacion (aire acondicionado)', 'requiereEvidencia': True, 'requiereFecha': False, 'diasValidezFecha': None, 'tipo': 'normal', 'orden': 17, 'estado': True},
                     ]
                     for item in items_seed:
-                        ChecklistItem.objects.create(**item)
-                    out.write(f"Seed data insertada: {ChecklistItem.objects.count()} items\n")
+                        obj, created = ChecklistItem.objects.get_or_create(orden=item['orden'], defaults=item)
+                        if created:
+                            out.write(f"  + Item {item['orden']}: {item['descripcion'][:50]}...\n")
+                        elif obj.descripcion != item['descripcion']:
+                            obj.descripcion = item['descripcion']
+                            obj.save()
+                            out.write(f"  ~ Item {item['orden']} actualizado\n")
+                    out.write(f"Total ChecklistItem: {ChecklistItem.objects.count()}\n")
             except Exception as e:
                 out.write(f"\nError verificando seed data: {e}\n")
         else:
