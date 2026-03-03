@@ -1031,9 +1031,15 @@ def generar_reporte_pdf(request, pk):
 
         # --- 3. GENERAR PDF ---
         html_content = render_to_string('html/reporte_auditoria.html', context)
-        pdf_bytes = HTML(string=html_content, base_url=request.build_absolute_uri()).write_pdf()
+        pdf_bytes = HTML(string=html_content, base_url=request.build_absolute_uri()).write_pdf(
+            optimize_size=('fonts', 'images'),
+        )
+
+        logger.info(f"PDF auditoría {pk} generado: {len(pdf_bytes)} bytes ({len(pdf_bytes) / 1024 / 1024:.1f} MB)")
 
         # --- 4. SUBIR A CLOUDINARY ---
+        CLOUDINARY_MAX_SIZE = 10 * 1024 * 1024  # 10 MB
+
         tienda = auditoria.idTiendaFK
         from .utils import get_tienda_path_components
         marca, codigo = get_tienda_path_components(tienda)
@@ -1045,21 +1051,27 @@ def generar_reporte_pdf(request, pk):
         cloud_name = getattr(app_settings, 'CLOUDINARY_CLOUD_NAME', None)
 
         if cloud_name and cloud_name != 'dummy':
-            import cloudinary.uploader
-            result = cloudinary.uploader.upload(
-                io.BytesIO(pdf_bytes),
-                resource_type='raw',
-                public_id=public_id,
-                overwrite=True,
-            )
-            url_publica = result['secure_url']
+            if len(pdf_bytes) <= CLOUDINARY_MAX_SIZE:
+                import cloudinary.uploader
+                result = cloudinary.uploader.upload(
+                    io.BytesIO(pdf_bytes),
+                    resource_type='raw',
+                    public_id=public_id,
+                    overwrite=True,
+                )
+                url_publica = result['secure_url']
+                Auditoria.objects.filter(pk=pk).update(rutaArchivo=url_publica)
+            else:
+                logger.warning(
+                    f"PDF auditoría {pk} excede límite de Cloudinary "
+                    f"({len(pdf_bytes) / 1024 / 1024:.1f} MB > 10 MB). "
+                    f"Se sirve sin cache."
+                )
         else:
             # Desarrollo local: usar FileSystem
             default_storage.save(public_id, ContentFile(pdf_bytes))
             url_publica = request.build_absolute_uri(f'{app_settings.MEDIA_URL}{public_id}')
-
-        # --- 5. GUARDAR LA URL COMPLETA EN EL MODELO ---
-        Auditoria.objects.filter(pk=pk).update(rutaArchivo=url_publica)
+            Auditoria.objects.filter(pk=pk).update(rutaArchivo=url_publica)
 
         response = HttpResponse(pdf_bytes, content_type='application/pdf')
         response['Content-Disposition'] = f'attachment; filename="Reporte_{pk}.pdf"'

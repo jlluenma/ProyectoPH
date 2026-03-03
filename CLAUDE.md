@@ -1,0 +1,97 @@
+# CLAUDE.md
+
+This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+
+## Project Overview
+
+Sistema de Auditorias Pizza Hut — a web-based audit management system for Pizza Hut stores in Peru. Django 5.2 backend, Tailwind CSS v4 (CDN) frontend, deployed on Railway with PostgreSQL. Uses SQLite locally.
+
+## Development Commands
+
+```bash
+# Start dev server (runs at http://127.0.0.1:8000/)
+python manage.py runserver
+
+# Run migrations
+python manage.py makemigrations
+python manage.py migrate
+
+# Collect static files
+python manage.py collectstatic --noinput
+
+# Compile Tailwind CSS (local binary, Windows)
+./tailwindcss.exe -i appPH/css_input/styles.css -o static/css/output.css --watch
+
+# Run tests
+python manage.py test
+
+# Remote migration (Railway)
+railway run python manage.py migrate
+```
+
+## Architecture
+
+### Django Structure
+- **`ProyectoPH/`** — Django project package (settings, urls, wsgi)
+- **`appPH/`** — Single Django app containing all business logic
+- **`templates/`** — All HTML templates (`base.html` is the master layout)
+- **`static/`** — CSS output, JSON geo-data (departamentos, provincias, distritos)
+
+### Models (`appPH/models/`)
+Models are split into individual files (one per model), re-exported via `__init__.py` star imports. Key naming convention:
+- **PKs:** `idModelNamePK` (e.g., `idAuditoriaPK`)
+- **FKs:** `idRelatedModelFK` (e.g., `idTiendaFK`)
+
+Core domain: `Marca` > `Tienda` > `Empleado`. Audits flow: `TipoAuditoria` > `Categoria` > `Pregunta` > `Auditoria` > `DetalleAuditoria` > `Evidencia`. Municipality checklist: `ChecklistItem` > `ChecklistRespuesta` > `EvidenciaChecklist`. Auth: Django `User` ↔ `Usuario` (OneToOne) ↔ `Rol` ↔ `Permiso`.
+
+### Views (`appPH/views.py`)
+Single ~2155-line views file. Mix of function-based views (camelCase) and class-based DRF API views (PascalCase). All protected with `@login_required` or `permission_classes = [IsAuthenticated]`.
+
+### Frontend
+- Tailwind CSS v4 loaded via CDN in `base.html` (not built/bundled)
+- Vanilla JavaScript inline in templates, no framework
+- AJAX via Fetch API for all REST endpoints
+- Dark mode: class-based (`dark` on `<html>`), toggled via JS, stored in `localStorage`
+
+### Custom Tailwind Colors (defined inline in `base.html`)
+- `pizza-red: #D7000F`, `pizza-dark: #2d2d2d`, `pizza-bg: #f3f4f6`
+
+## Key Business Rules
+
+- **Audit scoring:** `resultado = (cumple / total) * 100`. For "Tolerancia Cero" type, any "No Cumple" answer sets score to 0
+- **Audit versioning:** `Auditoria.save()` auto-assigns version and deactivates duplicate active audits for the same store+version
+- **Audit expiry:** Active audits expire after 24 hours (checked via `check_and_expire_audit()`)
+- **DetalleAuditoria.verificacion:** Integer field — 1=Cumple, 2=No Cumple, 3=No Aplica
+- **Image uploads:** All images auto-compressed to WebP (max 1000px, quality 75) via `comprimir_imagen_webp()` in `utils.py`
+- **User registration:** New users get "Pendiente" role, must be approved via panel before accessing the system
+
+## Auth & Roles
+
+Users start as "Pendiente" after signup (redirected to `/lobby/`). Roles: `administrador`, `gerente regional`, `gerente de area`, `gerente de tienda`, `asistente gerencial`, `pendiente`. Permissions checked via `usuario.tiene_permiso('nombre')` querying `Rol.permisos` ManyToMany.
+
+## Database
+
+- **Local:** SQLite (`db.sqlite3`) — used when `DATABASE_URL` env var is absent
+- **Production:** PostgreSQL via `DATABASE_URL` with SSL
+- **Media storage:** Cloudinary when credentials are set, otherwise local `media/` directory
+
+## Environment Variables (`.env`, never committed)
+
+Required: `SECRET_KEY`, `DEBUG`, `ALLOWED_HOSTS`. Optional: `DATABASE_URL`, `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET`.
+
+## Deployment
+
+Railway via `Procfile` (Gunicorn). `entrypoint.sh` runs collectstatic + migrate before server start. Docker available (`Dockerfile` uses Python 3.11-slim).
+
+## Conventions
+
+- Templates use kebab-case filenames (`panel-auditorias.html`)
+- Model files use PascalCase matching the class (`Auditoria.py`)
+- `full_clean()` called in model `save()` for validation
+- `transaction.atomic()` for multi-step operations
+- `select_related()` / `prefetch_related()` used to avoid N+1 queries
+- Signals in `signals.py` registered via `AppConfig.ready()`
+- Logger name: `appPH`
+- PDF templates (`reporte_auditoria.html`, `reporte_carnets_pdf.html`) use hardcoded CSS — never apply dark mode classes to them
+- Dark mode pattern: `bg-white dark:bg-gray-800` for cards, `text-gray-900 dark:text-gray-100` for primary text
+- Language: Spanish for UI, variable names, and comments throughout the codebase

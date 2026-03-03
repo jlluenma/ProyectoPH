@@ -2,6 +2,7 @@
 <html lang="es">
 <head>
     <meta charset="UTF-8">
+    {% load pdf_filters %}
     <title>Reporte Auditoría #{{ auditoria.idAuditoriaPK }}</title>
 
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap" rel="stylesheet">
@@ -307,7 +308,7 @@
                 <div class="image-grid">
                     {% for ev in resp.evidencias_checklist.all %}
                     <div class="image-container">
-                        <img src="{{ ev.archivo.url }}" class="evidence-img" alt="Evidencia checklist">
+                        <img src="{{ ev.archivo.url|pdf_thumbnail }}" class="evidence-img" alt="Evidencia checklist">
                         <p class="evidence-id">Checklist Ev. #{{ ev.idEvidenciaChecklistPK }}</p>
                     </div>
                     {% endfor %}
@@ -350,7 +351,7 @@
         <div class="image-grid">
             {% for evidencia in detalle.archivos_adjuntos.all %}
             <div class="image-container">
-                <img src="{{ evidencia.archivo.url }}" class="evidence-img" alt="Evidencia">
+                <img src="{{ evidencia.archivo.url|pdf_thumbnail }}" class="evidence-img" alt="Evidencia">
                 <p class="evidence-id">ID: {{ evidencia.idEvidenciaPK }}</p>
             </div>
             {% endfor %}
