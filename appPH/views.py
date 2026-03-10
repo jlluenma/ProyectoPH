@@ -626,7 +626,7 @@ class AuditoriaFinalizarAPIView(APIView):
 
                 Auditoria.objects.filter(pk=pk).update(resultado=puntaje, estado=False)
             
-            return Response({"id": auditoria.idAuditoriaPK, "resultado_final": puntaje, "mensaje": "Finalizada"}, status=status.HTTP_200_OK)
+            return Response({"id": auditoria.idAuditoriaPK, "resultado_final": puntaje, "tipo_auditoria": auditoria.idTipoFK.nombreTipo, "mensaje": "Finalizada"}, status=status.HTTP_200_OK)
         except ValidationError as e:
             return Response(e.message_dict if hasattr(e, 'message_dict') else {"error": str(e)}, status=status.HTTP_400_BAD_REQUEST)
         except Exception as e:

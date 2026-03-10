@@ -188,6 +188,42 @@
     </button>
 </div>
 
+<!-- Modal Resultado Auditoría -->
+<div id="resultadoModal" class="fixed inset-0 z-[100] hidden bg-black/60 backdrop-blur-sm overflow-y-auto">
+    <div class="flex items-center justify-center min-h-screen p-4">
+        <div class="relative w-full max-w-md bg-white dark:bg-gray-800 rounded-2xl shadow-2xl p-8 text-center transform transition-all">
+            <!-- Icono -->
+            <div id="resultadoIcono" class="mx-auto mb-5 w-20 h-20 rounded-full flex items-center justify-center text-4xl"></div>
+
+            <!-- Tipo de Auditoría -->
+            <p id="resultadoTipo" class="text-sm font-semibold uppercase tracking-wider text-pizza-red mb-2"></p>
+
+            <!-- Título -->
+            <h2 class="text-2xl font-bold text-gray-900 dark:text-gray-100 mb-6">Auditoría Finalizada</h2>
+
+            <!-- Puntaje -->
+            <div class="mb-6">
+                <p class="text-sm text-gray-500 dark:text-gray-400 mb-1">Resultado obtenido</p>
+                <p id="resultadoPuntaje" class="text-6xl font-extrabold"></p>
+            </div>
+
+            <!-- Barra de progreso -->
+            <div class="w-full bg-gray-200 dark:bg-gray-700 rounded-full h-3 mb-6 overflow-hidden">
+                <div id="resultadoBarra" class="h-3 rounded-full transition-all duration-1000 ease-out" style="width: 0%"></div>
+            </div>
+
+            <!-- Mensaje -->
+            <p id="resultadoMensaje" class="text-sm text-gray-600 dark:text-gray-400 mb-8"></p>
+
+            <!-- Botón -->
+            <button id="resultadoCerrarBtn"
+                class="w-full bg-pizza-red hover:bg-red-700 text-white font-bold py-3 px-6 rounded-xl shadow-lg transition">
+                Ir al Panel de Auditorías
+            </button>
+        </div>
+    </div>
+</div>
+
 <!-- Modal Carnet (Registrar / Renovar) -->
 <div id="carnetFormModal" class="fixed inset-0 z-[100] hidden bg-black bg-opacity-75 overflow-y-auto">
     <div class="flex items-center justify-center min-h-screen p-4">
@@ -388,8 +424,48 @@
                 type: 'POST',
                 headers: { 'X-CSRFToken': csrftoken },
                 success: function (response) {
-                    showToast(`Finalizada! Resultado: ${response.resultado_final}%`, 'success');
-                    setTimeout(() => window.location.href = "{% url 'panelauditorias' %}", 2000);
+                    const puntaje = parseFloat(response.resultado_final);
+                    const tipo = response.tipo_auditoria || '';
+
+                    // Determinar color y mensaje según puntaje
+                    let color, bgIcon, icono, mensaje;
+                    if (puntaje >= 90) {
+                        color = 'text-green-500';
+                        bgIcon = 'bg-green-100 dark:bg-green-900/30';
+                        icono = '&#10004;';
+                        mensaje = 'Excelente resultado. La tienda cumple con los estándares.';
+                    } else if (puntaje >= 70) {
+                        color = 'text-yellow-500';
+                        bgIcon = 'bg-yellow-100 dark:bg-yellow-900/30';
+                        icono = '&#9888;';
+                        mensaje = 'Resultado aceptable. Se recomienda revisar las observaciones.';
+                    } else {
+                        color = 'text-red-500';
+                        bgIcon = 'bg-red-100 dark:bg-red-900/30';
+                        icono = '&#10008;';
+                        mensaje = 'Resultado por debajo del estándar. Requiere atención inmediata.';
+                    }
+
+                    // Poblar modal
+                    $('#resultadoTipo').text(tipo);
+                    $('#resultadoPuntaje').html(puntaje + '%').removeClass().addClass('text-6xl font-extrabold ' + color);
+                    $('#resultadoIcono').html(icono).removeClass('bg-green-100 bg-yellow-100 bg-red-100 dark:bg-green-900/30 dark:bg-yellow-900/30 dark:bg-red-900/30').addClass(bgIcon + ' ' + color);
+                    $('#resultadoBarra').removeClass('bg-green-500 bg-yellow-500 bg-red-500').addClass(color.replace('text-', 'bg-'));
+                    $('#resultadoMensaje').text(mensaje);
+
+                    // Mostrar modal
+                    $('#resultadoModal').removeClass('hidden');
+                    // Animar barra después de mostrar
+                    setTimeout(() => { $('#resultadoBarra').css('width', puntaje + '%'); }, 100);
+
+                    // Deshabilitar controles
+                    $('.respuesta-check, .respuesta-detalle').prop('disabled', true);
+                    $('#finalizarAuditoriaBtn').prop('disabled', true);
+
+                    // Botón cierre
+                    $('#resultadoCerrarBtn').off('click').on('click', function() {
+                        window.location.href = "{% url 'panelauditorias' %}";
+                    });
                 },
                 error: function (xhr) {
                     let msg = 'Error al finalizar';
