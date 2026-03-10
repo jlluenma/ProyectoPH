@@ -525,14 +525,14 @@
         function renderChecklistItems(items) {
             let html = '';
             items.forEach(function(item) {
-                const cumpleClass = item.cumple ? 'bg-green-50 border-green-300' : 'bg-white border-gray-200';
+                const cumpleClass = item.cumple ? 'bg-green-50 dark:bg-green-900/20 border-green-300 dark:border-green-700' : 'bg-white dark:bg-gray-800 border-gray-200 dark:border-gray-600';
                 const badgeHtml = item.cumple
-                    ? '<span class="text-xs font-bold text-green-700 bg-green-100 px-2 py-0.5 rounded">CUMPLE</span>'
-                    : '<span class="text-xs font-bold text-red-700 bg-red-100 px-2 py-0.5 rounded">NO CUMPLE</span>';
+                    ? '<span class="text-xs font-bold text-green-700 dark:text-green-400 bg-green-100 dark:bg-green-900/40 px-2 py-0.5 rounded">CUMPLE</span>'
+                    : '<span class="text-xs font-bold text-red-700 dark:text-red-400 bg-red-100 dark:bg-red-900/40 px-2 py-0.5 rounded">NO CUMPLE</span>';
 
                 html += '<div class="checklist-item rounded-lg border p-4 ' + cumpleClass + '" data-resp-pk="' + item.idChecklistRespuestaPK + '">';
                 html += '<div class="flex justify-between items-start gap-2 mb-3">';
-                html += '<p class="text-sm font-medium text-gray-800">' + item.item_orden + '. ' + item.item_descripcion + '</p>';
+                html += '<p class="text-sm font-medium text-gray-800 dark:text-gray-100">' + item.item_orden + '. ' + item.item_descripcion + '</p>';
                 html += '<div class="checklist-badge">' + badgeHtml + '</div>';
                 html += '</div>';
 
@@ -561,10 +561,10 @@
             let html = '<div class="flex flex-wrap items-center gap-2">';
             // Cumple / No Cumple buttons
             html += '<button type="button" class="checklist-cumple-btn px-3 py-1.5 rounded-md text-xs font-bold border transition '
-                + (item.cumple ? 'bg-green-100 text-green-800 border-green-400' : 'bg-white text-gray-600 border-gray-300 hover:bg-green-50')
+                + (item.cumple ? 'bg-green-100 dark:bg-green-900/40 text-green-800 dark:text-green-400 border-green-400 dark:border-green-600' : 'bg-white dark:bg-gray-700 text-gray-600 dark:text-gray-300 border-gray-300 dark:border-gray-500 hover:bg-green-50 dark:hover:bg-green-900/20')
                 + '" data-resp-pk="' + item.idChecklistRespuestaPK + '" data-value="true">Cumple</button>';
             html += '<button type="button" class="checklist-nocumple-btn px-3 py-1.5 rounded-md text-xs font-bold border transition '
-                + (!item.cumple ? 'bg-red-100 text-red-800 border-red-400' : 'bg-white text-gray-600 border-gray-300 hover:bg-red-50')
+                + (!item.cumple ? 'bg-red-100 dark:bg-red-900/40 text-red-800 dark:text-red-400 border-red-400 dark:border-red-600' : 'bg-white dark:bg-gray-700 text-gray-600 dark:text-gray-300 border-gray-300 dark:border-gray-500 hover:bg-red-50 dark:hover:bg-red-900/20')
                 + '" data-resp-pk="' + item.idChecklistRespuestaPK + '" data-value="false">No Cumple</button>';
 
             // Evidence upload
@@ -585,10 +585,10 @@
             let html = '<div class="flex flex-wrap items-center gap-3">';
             const fechaVal = item.fecha || '';
             html += '<div class="flex items-center gap-2">';
-            html += '<label class="text-xs text-gray-500">Fecha documento:</label>';
-            html += '<input type="date" class="checklist-fecha-input px-3 py-1.5 border border-gray-300 rounded-md text-sm" data-resp-pk="' + item.idChecklistRespuestaPK + '" value="' + fechaVal + '">';
+            html += '<label class="text-xs text-gray-500 dark:text-gray-400">Fecha documento:</label>';
+            html += '<input type="date" class="checklist-fecha-input px-3 py-1.5 border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-100 rounded-md text-sm" data-resp-pk="' + item.idChecklistRespuestaPK + '" value="' + fechaVal + '">';
             if (item.item_diasValidez) {
-                html += '<span class="text-xs text-gray-400">(validez: ' + item.item_diasValidez + ' dias)</span>';
+                html += '<span class="text-xs text-gray-400 dark:text-gray-500">(validez: ' + item.item_diasValidez + ' dias)</span>';
             }
             html += '</div>';
 
@@ -608,7 +608,7 @@
 
         function renderCarnetItem(item) {
             let html = '<div id="carnet-section" class="space-y-2">';
-            html += '<p class="text-xs text-gray-500">Cargando carnets de empleados...</p>';
+            html += '<p class="text-xs text-gray-500 dark:text-gray-400">Cargando carnets de empleados...</p>';
             html += '</div>';
             return html;
         }
@@ -628,37 +628,37 @@
                 success: function(data) {
                     let html = '';
                     if (data.empleados.length === 0) {
-                        html = '<p class="text-xs text-gray-400">No hay empleados registrados en esta tienda.</p>';
+                        html = '<p class="text-xs text-gray-400 dark:text-gray-500">No hay empleados registrados en esta tienda.</p>';
                     } else {
                         // Summary
                         const totalEmps = data.empleados.length;
                         const vigentes = data.empleados.filter(e => e.vigente).length;
-                        const badgeColor = data.todos_vigentes ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-700';
+                        const badgeColor = data.todos_vigentes ? 'bg-green-100 dark:bg-green-900/40 text-green-700 dark:text-green-400' : 'bg-red-100 dark:bg-red-900/40 text-red-700 dark:text-red-400';
                         html += '<div class="flex items-center gap-2 mb-2">';
                         html += '<span class="text-xs font-bold ' + badgeColor + ' px-2 py-0.5 rounded">' + vigentes + '/' + totalEmps + ' vigentes</span>';
                         if (data.todos_vigentes) {
-                            html += '<span class="text-xs text-green-600 font-medium">Todos los carnets vigentes</span>';
+                            html += '<span class="text-xs text-green-600 dark:text-green-400 font-medium">Todos los carnets vigentes</span>';
                         }
                         html += '</div>';
 
-                        html += '<div class="max-h-48 overflow-y-auto space-y-1">';
+                        html += '<div class="max-h-56 overflow-y-auto space-y-1 border border-gray-200 dark:border-gray-600 rounded-lg p-2 scrollbar-thin">';
                         data.empleados.forEach(function(emp) {
                             const statusIcon = emp.vigente
-                                ? '<svg class="h-4 w-4 text-green-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>'
-                                : '<svg class="h-4 w-4 text-red-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>';
+                                ? '<svg class="h-4 w-4 text-green-500 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>'
+                                : '<svg class="h-4 w-4 text-red-500 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>';
                             const vencText = emp.fecha_vencimiento ? ('Vence: ' + emp.fecha_vencimiento) : 'Sin carnet';
-                            const rowClass = emp.vigente ? 'bg-green-50' : 'bg-red-50';
+                            const rowClass = emp.vigente ? 'bg-green-50 dark:bg-green-900/20' : 'bg-red-50 dark:bg-red-900/20';
 
                             html += '<div class="flex items-center justify-between px-3 py-2 rounded ' + rowClass + ' text-xs">';
-                            html += '<div class="flex items-center gap-2">' + statusIcon + '<span class="font-medium">' + emp.nombre + '</span>';
-                            if (emp.cargo) html += ' <span class="text-gray-400">(' + emp.cargo + ')</span>';
+                            html += '<div class="flex items-center gap-2">' + statusIcon + '<span class="font-medium text-gray-800 dark:text-gray-100">' + emp.nombre + '</span>';
+                            if (emp.cargo) html += ' <span class="text-gray-400 dark:text-gray-500">(' + emp.cargo + ')</span>';
                             html += '</div>';
                             html += '<div class="flex items-center gap-2">';
-                            html += '<span class="text-gray-500">' + vencText + '</span>';
+                            html += '<span class="text-gray-500 dark:text-gray-400">' + vencText + '</span>';
                             if (!emp.vigente && emp.tiene_carnet) {
-                                html += '<button type="button" class="carnet-renovar-btn px-2 py-1 bg-blue-100 text-blue-700 rounded font-bold hover:bg-blue-200 transition" data-carnet-id="' + emp.carnet_id + '" data-emp-nombre="' + emp.nombre + '">Renovar</button>';
+                                html += '<button type="button" class="carnet-renovar-btn px-2 py-1 bg-blue-100 dark:bg-blue-900/40 text-blue-700 dark:text-blue-400 rounded font-bold hover:bg-blue-200 dark:hover:bg-blue-900/60 transition" data-carnet-id="' + emp.carnet_id + '" data-emp-nombre="' + emp.nombre + '">Renovar</button>';
                             } else if (!emp.tiene_carnet) {
-                                html += '<button type="button" class="carnet-registrar-btn px-2 py-1 bg-purple-100 text-purple-700 rounded font-bold hover:bg-purple-200 transition" data-emp-id="' + emp.idEmpleadoPK + '" data-emp-nombre="' + emp.nombre + '">Registrar</button>';
+                                html += '<button type="button" class="carnet-registrar-btn px-2 py-1 bg-purple-100 dark:bg-purple-900/40 text-purple-700 dark:text-purple-400 rounded font-bold hover:bg-purple-200 dark:hover:bg-purple-900/60 transition" data-emp-id="' + emp.idEmpleadoPK + '" data-emp-nombre="' + emp.nombre + '">Registrar</button>';
                             }
                             html += '</div></div>';
                         });
@@ -673,7 +673,7 @@
                     bindCarnetEvents();
                 },
                 error: function() {
-                    carnetSection.html('<p class="text-xs text-red-500">Error al cargar carnets.</p>');
+                    carnetSection.html('<p class="text-xs text-red-500 dark:text-red-400">Error al cargar carnets.</p>');
                 }
             });
         }
@@ -868,16 +868,16 @@
                     const itemDiv = $('.checklist-item[data-resp-pk="' + respPk + '"]');
                     const badge = itemDiv.find('.checklist-badge');
                     if (response.cumple) {
-                        badge.html('<span class="text-xs font-bold text-green-700 bg-green-100 px-2 py-0.5 rounded">CUMPLE</span>');
-                        itemDiv.removeClass('bg-white border-gray-200').addClass('bg-green-50 border-green-300');
+                        badge.html('<span class="text-xs font-bold text-green-700 dark:text-green-400 bg-green-100 dark:bg-green-900/40 px-2 py-0.5 rounded">CUMPLE</span>');
+                        itemDiv.removeClass('bg-white dark:bg-gray-800 border-gray-200 dark:border-gray-600').addClass('bg-green-50 dark:bg-green-900/20 border-green-300 dark:border-green-700');
                         // Update buttons
-                        itemDiv.find('.checklist-cumple-btn').removeClass('bg-white text-gray-600 border-gray-300').addClass('bg-green-100 text-green-800 border-green-400');
-                        itemDiv.find('.checklist-nocumple-btn').removeClass('bg-red-100 text-red-800 border-red-400').addClass('bg-white text-gray-600 border-gray-300');
+                        itemDiv.find('.checklist-cumple-btn').removeClass('bg-white dark:bg-gray-700 text-gray-600 dark:text-gray-300 border-gray-300 dark:border-gray-500').addClass('bg-green-100 dark:bg-green-900/40 text-green-800 dark:text-green-400 border-green-400 dark:border-green-600');
+                        itemDiv.find('.checklist-nocumple-btn').removeClass('bg-red-100 dark:bg-red-900/40 text-red-800 dark:text-red-400 border-red-400 dark:border-red-600').addClass('bg-white dark:bg-gray-700 text-gray-600 dark:text-gray-300 border-gray-300 dark:border-gray-500');
                     } else {
-                        badge.html('<span class="text-xs font-bold text-red-700 bg-red-100 px-2 py-0.5 rounded">NO CUMPLE</span>');
-                        itemDiv.removeClass('bg-green-50 border-green-300').addClass('bg-white border-gray-200');
-                        itemDiv.find('.checklist-nocumple-btn').removeClass('bg-white text-gray-600 border-gray-300').addClass('bg-red-100 text-red-800 border-red-400');
-                        itemDiv.find('.checklist-cumple-btn').removeClass('bg-green-100 text-green-800 border-green-400').addClass('bg-white text-gray-600 border-gray-300');
+                        badge.html('<span class="text-xs font-bold text-red-700 dark:text-red-400 bg-red-100 dark:bg-red-900/40 px-2 py-0.5 rounded">NO CUMPLE</span>');
+                        itemDiv.removeClass('bg-green-50 dark:bg-green-900/20 border-green-300 dark:border-green-700').addClass('bg-white dark:bg-gray-800 border-gray-200 dark:border-gray-600');
+                        itemDiv.find('.checklist-nocumple-btn').removeClass('bg-white dark:bg-gray-700 text-gray-600 dark:text-gray-300 border-gray-300 dark:border-gray-500').addClass('bg-red-100 dark:bg-red-900/40 text-red-800 dark:text-red-400 border-red-400 dark:border-red-600');
+                        itemDiv.find('.checklist-cumple-btn').removeClass('bg-green-100 dark:bg-green-900/40 text-green-800 dark:text-green-400 border-green-400 dark:border-green-600').addClass('bg-white dark:bg-gray-700 text-gray-600 dark:text-gray-300 border-gray-300 dark:border-gray-500');
                     }
                     // Update parent badge
                     updateParentStatus();
@@ -898,11 +898,11 @@
                     const allCumple = data.length > 0 && data.every(item => item.cumple);
                     const parentBadge = $('#checklist-parent-badge');
                     if (allCumple) {
-                        parentBadge.removeClass('bg-red-100 text-red-700 border-red-200 bg-gray-100 text-gray-700 border-gray-200')
-                            .addClass('bg-green-100 text-green-700 border-green-200').text('CUMPLE');
+                        parentBadge.removeClass('bg-red-100 dark:bg-red-900/40 text-red-700 dark:text-red-400 border-red-200 bg-gray-100 text-gray-700 border-gray-200')
+                            .addClass('bg-green-100 dark:bg-green-900/40 text-green-700 dark:text-green-400 border-green-200').text('CUMPLE');
                     } else {
-                        parentBadge.removeClass('bg-green-100 text-green-700 border-green-200 bg-gray-100 text-gray-700 border-gray-200')
-                            .addClass('bg-red-100 text-red-700 border-red-200').text('NO CUMPLE');
+                        parentBadge.removeClass('bg-green-100 dark:bg-green-900/40 text-green-700 dark:text-green-400 border-green-200 bg-gray-100 text-gray-700 border-gray-200')
+                            .addClass('bg-red-100 dark:bg-red-900/40 text-red-700 dark:text-red-400 border-red-200').text('NO CUMPLE');
                     }
                 }
             });

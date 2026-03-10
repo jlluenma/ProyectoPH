@@ -769,11 +769,12 @@ class CarnetsByTiendaAPIView(APIView):
 
         resultados = []
         todos_vigentes = True
+        hoy = date.today()
 
         for emp in empleados:
             carnet = getattr(emp, 'documento_carnet', None)
             if carnet and carnet.fechaVencimiento:
-                vigente = carnet.fechaVencimiento >= date.today()
+                vigente = carnet.fechaVencimiento >= hoy
             else:
                 vigente = False
 
@@ -789,6 +790,13 @@ class CarnetsByTiendaAPIView(APIView):
                 'fecha_vencimiento': str(carnet.fechaVencimiento) if carnet and carnet.fechaVencimiento else None,
                 'vigente': vigente,
             })
+
+        # Ordenar: sin carnet primero, luego vencidos, luego por vencer (fecha ascendente)
+        resultados.sort(key=lambda e: (
+            e['vigente'],                                           # False (no vigente) antes que True
+            0 if not e['tiene_carnet'] else 1,                      # Sin carnet primero entre no vigentes
+            e['fecha_vencimiento'] or '0000-00-00',                 # Por fecha ascendente
+        ))
 
         return Response({
             'empleados': resultados,
