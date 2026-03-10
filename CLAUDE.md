@@ -25,6 +25,9 @@ python manage.py collectstatic --noinput
 # Run tests
 python manage.py test
 
+# Run a single test
+python manage.py test appPH.tests.TestClassName.test_method_name
+
 # Remote migration (Railway)
 railway run python manage.py migrate
 ```
@@ -37,15 +40,38 @@ railway run python manage.py migrate
 - **`templates/`** — All HTML templates (`base.html` is the master layout)
 - **`static/`** — CSS output, JSON geo-data (departamentos, provincias, distritos)
 
+### URL Routing
+All routes are centralized in `ProyectoPH/urls.py` (~73 patterns). There is **no** app-level `appPH/urls.py`. API endpoints are prefixed with `/api/` (audits, evidence, users, carnets, checklist, admin utilities). Page views use flat paths (`/panel-auditorias/`, `/historial-auditorias/`, etc.).
+
 ### Models (`appPH/models/`)
-Models are split into individual files (one per model), re-exported via `__init__.py` star imports. Key naming convention:
+Models are split into individual files (one per model, 14 total), re-exported via `__init__.py` star imports. Key naming convention:
 - **PKs:** `idModelNamePK` (e.g., `idAuditoriaPK`)
 - **FKs:** `idRelatedModelFK` (e.g., `idTiendaFK`)
 
 Core domain: `Marca` > `Tienda` > `Empleado`. Audits flow: `TipoAuditoria` > `Categoria` > `Pregunta` > `Auditoria` > `DetalleAuditoria` > `Evidencia`. Municipality checklist: `ChecklistItem` > `ChecklistRespuesta` > `EvidenciaChecklist`. Auth: Django `User` ↔ `Usuario` (OneToOne) ↔ `Rol` ↔ `Permiso`.
 
+`Usuario.idJefeFK` is a self-referential FK (related_name `subordinados`) enabling org hierarchy — Area Managers oversee Store Managers.
+
 ### Views (`appPH/views.py`)
-Single ~2155-line views file. Mix of function-based views (camelCase) and class-based DRF API views (PascalCase). All protected with `@login_required` or `permission_classes = [IsAuthenticated]`.
+Single ~2155-line views file. Function-based views (camelCase) render pages; class-based DRF views (PascalCase, using `APIView` and `generics`) handle API endpoints. All protected with `@login_required` or `permission_classes = [IsAuthenticated]`.
+
+Key helper functions: `check_and_expire_audit()` (auto-closes after 24h), `csrf_failure_view()` (redirects with warning), `generate_pie_chart_svg()` (SVG charts for PDF reports).
+
+### Serializers (`appPH/serializers.py`)
+DRF serializers handle validation and atomic creation: `AuditoriaCreacionSerializer` (bulk-creates DetalleAuditoria), `EvidenciaSerializer`, `DetalleAuditoriaSerializer` (blocks changes to finalized audits), `CarnetSerializer` (date validation), `ChecklistRespuestaSerializer` (8 read-only fields from related ChecklistItem).
+
+### Forms (`appPH/forms.py`)
+- **`RegistroUsuarioForm`** — Validates DNI against `Empleado` table, auto-assigns role based on cargo, atomically creates both `User` and `Usuario`
+- **`UsuarioUpdateForm`** — Syncs `User.username` with `Usuario.nombreUsuario`, prevents duplication
+
+### Signals (`appPH/signals.py`)
+Registered via `AppConfig.ready()`:
+- `post_save(User)` → Creates default `Usuario` with "Pendiente" role
+- `post_delete(Evidencia/Carnet)` → Cleans up files from Cloudinary/storage
+- Django auth signals → Log login/logout/failure with IP addresses
+
+### Middleware (`appPH/middleware.py`)
+Custom `AccessLogMiddleware` logs all requests (excluding `/static/` and `/media/`) with user, method, path, status, and duration.
 
 ### Frontend
 - Tailwind CSS v4 loaded via CDN in `base.html` (not built/bundled)
@@ -60,28 +86,38 @@ Single ~2155-line views file. Mix of function-based views (camelCase) and class-
 
 - **Audit scoring:** `resultado = (cumple / total) * 100`. For "Tolerancia Cero" type, any "No Cumple" answer sets score to 0
 - **Audit versioning:** `Auditoria.save()` auto-assigns version and deactivates duplicate active audits for the same store+version
-- **Audit expiry:** Active audits expire after 24 hours (checked via `check_and_expire_audit()`)
+- **Audit expiry:** Active audits expire after 24 hours (checked via `check_and_expire_audit()`). Uses `update()` (not `save()`) to bypass validation on force-close
+- **Audit closure validation:** On finalization, `Auditoria.clean()` validates all questions requiring evidence have evidence OR a detalle comment
 - **DetalleAuditoria.verificacion:** Integer field — 1=Cumple, 2=No Cumple, 3=No Aplica
-- **Image uploads:** All images auto-compressed to WebP (max 1000px, quality 75) via `comprimir_imagen_webp()` in `utils.py`
-- **User registration:** New users get "Pendiente" role, must be approved via panel before accessing the system
+- **Image uploads:** All images auto-compressed to WebP (max 1000px, quality 75) via `comprimir_imagen_webp()` in `utils.py`. EXIF rotation applied. Names truncated to 30 chars
+- **User registration:** New users get "Pendiente" role, must be approved via panel before accessing the system. Registration validates DNI against active employees with gerencial/assistant cargo
+- **DNI lookup:** `ConsultaDNIView` calls external API (`apiperu.dev`) to auto-populate employee data from Peru's national ID database
 
 ## Auth & Roles
 
 Users start as "Pendiente" after signup (redirected to `/lobby/`). Roles: `administrador`, `gerente regional`, `gerente de area`, `gerente de tienda`, `asistente gerencial`, `pendiente`. Permissions checked via `usuario.tiene_permiso('nombre')` querying `Rol.permisos` ManyToMany.
 
+Multi-tenancy: role-based tienda access — store managers see their store, area/regional managers see multiple stores via `idJefeFK` hierarchy.
+
 ## Database
 
 - **Local:** SQLite (`db.sqlite3`) — used when `DATABASE_URL` env var is absent
-- **Production:** PostgreSQL via `DATABASE_URL` with SSL
+- **Production:** PostgreSQL via `DATABASE_URL` with SSL (`conn_max_age=600`)
 - **Media storage:** Cloudinary when credentials are set, otherwise local `media/` directory
 
 ## Environment Variables (`.env`, never committed)
 
 Required: `SECRET_KEY`, `DEBUG`, `ALLOWED_HOSTS`. Optional: `DATABASE_URL`, `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET`.
 
+## Key Dependencies
+
+Django 5.2, djangorestframework, Pillow (image processing), WeasyPrint (PDF generation — requires Cairo/Pango system deps), dj-database-url, cloudinary + django-cloudinary-storage, whitenoise (static serving), gunicorn, python-decouple.
+
 ## Deployment
 
-Railway via `Procfile` (Gunicorn). `entrypoint.sh` runs collectstatic + migrate before server start. Docker available (`Dockerfile` uses Python 3.11-slim).
+Railway via `Procfile` (Gunicorn). `entrypoint.sh` runs collectstatic + migrate before server start. Docker available (`Dockerfile` uses Python 3.11-slim, installs WeasyPrint system deps). `IN_DOCKER_BUILD=True` env var skips DB-dependent steps during Docker build.
+
+CSRF trusted origin: `https://proyecto-ph-production.up.railway.app`. WhiteNoise serves static files with 1-year cache (`WHITENOISE_MANIFEST_STRICT = False`). Timezone: `America/Lima`, language: `es-pe`.
 
 ## Conventions
 
@@ -95,3 +131,5 @@ Railway via `Procfile` (Gunicorn). `entrypoint.sh` runs collectstatic + migrate 
 - PDF templates (`reporte_auditoria.html`, `reporte_carnets_pdf.html`) use hardcoded CSS — never apply dark mode classes to them
 - Dark mode pattern: `bg-white dark:bg-gray-800` for cards, `text-gray-900 dark:text-gray-100` for primary text
 - Language: Spanish for UI, variable names, and comments throughout the codebase
+- Upload paths follow pattern: `{MARCA}/{CODIGO}/evidencias/{YYYY}/{MM}/{filename}.webp`
+- Constants in `appPH/constantes.py` (e.g., `ROLES_GERENCIALES` list)

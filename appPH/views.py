@@ -138,7 +138,8 @@ def home(request):
         
         carnets_proximos = Carnet.objects.filter(
             idEmpleadoFK__idTiendaFK__in=tiendas_ids_jurisdiccion,
-            fechaVencimiento__lte=fecha_limite 
+            idEmpleadoFK__estado=True,
+            fechaVencimiento__lte=fecha_limite
         ).select_related('idEmpleadoFK', 'idEmpleadoFK__idTiendaFK').order_by('fechaVencimiento')
 
         # 2.3. Formatear
