@@ -1244,17 +1244,20 @@ def panelCarnets(request):
     
     # 4. CONSULTAS DE DATOS (Se mantienen correctas)
     carnets_vigentes = Carnet.objects.filter(
-        idEmpleadoFK__idTiendaFK__idTiendaPK__in=tiendas_ids_list, 
+        idEmpleadoFK__idTiendaFK__idTiendaPK__in=tiendas_ids_list,
+        idEmpleadoFK__estado=True,
         fechaVencimiento__gte=date.today()
     ).select_related('idEmpleadoFK', 'idEmpleadoFK__idTiendaFK').order_by('fechaVencimiento')
 
     empleados_con_carnet_vigente_ids = Carnet.objects.filter(
         idEmpleadoFK__idTiendaFK__idTiendaPK__in=tiendas_ids_list,
+        idEmpleadoFK__estado=True,
         fechaVencimiento__gte=date.today()
     ).values_list('idEmpleadoFK_id', flat=True).distinct()
 
     empleados_faltantes = Empleado.objects.filter(
-    idTiendaFK_id__in=tiendas_ids_list
+        idTiendaFK_id__in=tiendas_ids_list,
+        estado=True
     ).exclude(
         idEmpleadoPK__in=empleados_con_carnet_vigente_ids
     ).select_related('idTiendaFK', 'documento_carnet').order_by('nombres')
