@@ -131,6 +131,7 @@
         <div>
             <h1>{{ auditoria.idTiendaFK.codigoTienda | upper }} / {{ auditoria.idTiendaFK.distrito | upper }}</h1>
             <div class="info-box">
+                Tipo de Auditoría: <strong>{{ auditoria.idTipoFK.nombreTipo | upper }}</strong><br>
                 Gerente de área: <strong>{{ gerente_area_nombre | upper }}</strong><br>
                 Encargado de turno: <strong>{{ encargado_turno | upper }}</strong><br>
                 Fecha de Evaluación: <strong>{{ auditoria.fechaHora|date:"d/m/Y" }}</strong>

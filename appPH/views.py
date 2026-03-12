@@ -887,9 +887,15 @@ def historialAuditorias(request):
             'auditorias': page_obj
         })
 
+    # Obtener códigos de tienda en lugar de PKs
+    tiendas_codigos = list(
+        Tienda.objects.filter(idTiendaPK__in=tiendas_permitidas_ids)
+        .values_list('codigoTienda', flat=True)
+    )
+
     return render(request, 'html/historial-auditorias.html', {
         'auditorias': page_obj,
-        'tiendas_ids': list(tiendas_permitidas_ids),
+        'tiendas_codigos': tiendas_codigos,
         'total_pages': paginator.num_pages
     })
 
