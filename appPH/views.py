@@ -783,7 +783,7 @@ class CarnetsByTiendaAPIView(APIView):
 
             resultados.append({
                 'idEmpleadoPK': emp.idEmpleadoPK,
-                'nombre': f"{emp.nombres} {emp.apellidosPater}",
+                'nombre': f"{emp.nombres.split()[0]} {emp.apellidosPater}",
                 'cargo': emp.cargo,
                 'tiene_carnet': carnet is not None,
                 'carnet_id': carnet.idCarnetPK if carnet else None,
