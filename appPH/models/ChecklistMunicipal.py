@@ -43,7 +43,7 @@ class ChecklistRespuesta(models.Model):
         on_delete=models.CASCADE,
         related_name='respuestas'
     )
-    cumple = models.BooleanField(default=False)
+    cumple = models.BooleanField(default=False, null=True, blank=True)
     fecha = models.DateField(null=True, blank=True)
     observacion = models.TextField(null=True, blank=True)
 

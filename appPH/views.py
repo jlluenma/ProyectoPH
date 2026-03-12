@@ -583,15 +583,18 @@ class AuditoriaFinalizarAPIView(APIView):
                     if 'checklist municipal' in desc or 'check list municipal' in desc:
                         respuestas_cl = detalle.checklist_respuestas.all()
                         if respuestas_cl.exists():
-                            # Validar evidencias e items de fecha
+                            # Validar evidencias e items de fecha (excluir "No Aplica")
                             for resp in respuestas_cl:
+                                if resp.cumple is None:  # No Aplica — se salta validación
+                                    continue
                                 item = resp.idChecklistItemFK
                                 if item.requiereEvidencia and not resp.evidencias_checklist.exists():
                                     raise ValidationError({"error": f"Falta evidencia en checklist: {item.descripcion}"})
                                 if item.requiereFecha and not resp.fecha:
                                     raise ValidationError({"error": f"Falta fecha en checklist: {item.descripcion}"})
-                            # Recalcular padre
-                            todas_cumplen = all(r.cumple for r in respuestas_cl)
+                            # Recalcular padre (No Aplica no cuenta como fallo)
+                            respuestas_aplicables = [r for r in respuestas_cl if r.cumple is not None]
+                            todas_cumplen = all(r.cumple for r in respuestas_aplicables) if respuestas_aplicables else True
                             detalle.verificacion = 1 if todas_cumplen else 2
                             detalle.save(update_fields=['verificacion'])
 
