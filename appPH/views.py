@@ -127,15 +127,10 @@ def home(request):
 
     # 2.2. Buscar Carnets por Vencer (O Vencidos recientemente)
     if tiendas_ids_jurisdiccion:
+        from django.utils.html import escape as html_escape
         hoy = date.today()
-        # Ampliamos rango para incluir vencidos no renovados (historia reciente)
-        # Nota: Si expiró hace mucho y no se renovó, sigue siendo un carnet "existente" pero vencido.
         fecha_limite = hoy + timedelta(days=30)
-        
-        # Incluimos carnets vencidos también (fechaVencimiento < hoy)
-        # Para evitar saturar, digamos vencidos en el último año o simplemente todos los activos vencidos.
-        # Mejor: filter(fechaVencimiento__lte=fecha_limite) y ordenamos por vencimiento.
-        
+
         carnets_proximos = Carnet.objects.filter(
             idEmpleadoFK__idTiendaFK__in=tiendas_ids_jurisdiccion,
             idEmpleadoFK__estado=True,
@@ -145,16 +140,17 @@ def home(request):
         # 2.3. Formatear
         for carnet in carnets_proximos:
             dias_restantes = (carnet.fechaVencimiento - hoy).days
-            
+            nombre_safe = html_escape(carnet.idEmpleadoFK.nombres)
+
             if dias_restantes < 0:
                  titulo = "Carnet Vencido"
-                 mensaje = f"El carnet de <strong>{carnet.idEmpleadoFK.nombres}</strong> venció hace {abs(dias_restantes)} días."
+                 mensaje = f"El carnet de <strong>{nombre_safe}</strong> venció hace {abs(dias_restantes)} días."
                  tipo_alerta = 'urgente'
             else:
                  titulo = "Vencimiento Próximo"
-                 mensaje = f"El carnet de <strong>{carnet.idEmpleadoFK.nombres}</strong> vence en {dias_restantes} días."
+                 mensaje = f"El carnet de <strong>{nombre_safe}</strong> vence en {dias_restantes} días."
                  tipo_alerta = 'urgente' if dias_restantes <= 7 else 'aviso'
-            
+
             notificaciones.append({
                 'titulo': titulo,
                 'mensaje': mensaje,
@@ -164,7 +160,6 @@ def home(request):
             })
 
         # 2.4 Buscar Empleados SIN Carnet (Prioridad Alta)
-        # Explicitamente: Empleados activos que NO tienen registro en Carnet
         empleados_sin_carnet = Empleado.objects.filter(
             idTiendaFK__in=tiendas_ids_jurisdiccion,
             estado=True,
@@ -172,9 +167,10 @@ def home(request):
         ).select_related('idTiendaFK')
 
         for emp in empleados_sin_carnet:
+             nombre_safe = html_escape(f"{emp.nombres} {emp.apellidosPater}")
              notificaciones.append({
                 'titulo': 'Falta Carnet',
-                'mensaje': f"El empleado <strong>{emp.nombres} {emp.apellidosPater}</strong> no tiene carnet registrado.",
+                'mensaje': f"El empleado <strong>{nombre_safe}</strong> no tiene carnet registrado.",
                 'fecha': hoy,
                 'tipo': 'urgente',
                 'url': 'panel_carnets'
@@ -545,8 +541,8 @@ class AuditoriaAPIView(APIView):
                 }, status=status.HTTP_201_CREATED)
 
         except Exception as e:
-            print(f"RROR CRÍTICO TRANSACCIÓN: {e}")
-            return Response({"error": f"Error al iniciar: {str(e)}"}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+            logger.error(f"Error creando auditoría: {e}")
+            return Response({"error": "Error interno al iniciar la auditoría."}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
 
 @method_decorator(login_required, name='dispatch')
 class AuditoriaFinalizarAPIView(APIView):
@@ -1161,7 +1157,8 @@ class AuditoriaCancelarAPIView(APIView):
             print(f"ERROR CRÍTICO EN CANCELACIÓN: {str(e)}")
             import traceback
             traceback.print_exc()
-            return Response({"error": f"Error interno del servidor: {str(e)}"}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+            logger.error(f"Error cancelando auditoría {pk}: {e}")
+            return Response({"error": "Error interno del servidor."}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
 
 @login_required(login_url='signin')
 def panelAprobacion(request):
@@ -1370,213 +1367,7 @@ class UsuarioUpdateView(UpdateView):
         return super().form_valid(form)
 
 
-# --- FUNCIONES DE MANTENIMIENTO (Emergencia) ---
-from django.core.management import call_command
-from django.http import HttpResponse
-
-from io import StringIO
-
-def run_migrations(request):
-    """
-    Vista de emergencia mejorada para diagnóstico remoto.
-    Muestra el estado de las migraciones y el resultado del comando migrate.
-    Si detecta que las tablas del checklist no existen, fuerza su creación.
-    """
-    out = StringIO()
-    try:
-        # 1. Diagnostico: verificar si las tablas existen
-        from django.db import connection
-        tablas_esperadas = ['"appPH_checklistitem"', '"appPH_checklistrespuesta"', '"appPH_evidenciachecklist"']
-        tablas_checklist = []
-        with connection.cursor() as cursor:
-            for t in tablas_esperadas:
-                t_sin_comillas = t.strip('"')
-                try:
-                    cursor.execute(f"SELECT 1 FROM {t} LIMIT 0;")
-                    tablas_checklist.append(t_sin_comillas)
-                except Exception:
-                    connection.ensure_connection()  # reset after error
-
-        out.write("=== DIAGNOSTICO TABLAS CHECKLIST ===\n")
-        tablas_esperadas_clean = [t.strip('"') for t in tablas_esperadas]
-        for t in tablas_esperadas_clean:
-            existe = t in tablas_checklist
-            out.write(f"  {t}: {'EXISTE' if existe else 'NO EXISTE'}\n")
-
-        tablas_faltantes = [t for t in tablas_esperadas_clean if t not in tablas_checklist]
-
-        if tablas_faltantes:
-            out.write(f"\n TABLAS FALTANTES: {tablas_faltantes}\n")
-
-            # Crear tablas faltantes via SQL directo (manejo de estado parcial)
-            tablas_existentes = [t for t in tablas_esperadas if t in tablas_checklist]
-            out.write(f"Tablas que YA existen: {tablas_existentes}\n")
-            out.write("Creando tablas faltantes via SQL directo...\n\n")
-
-            with connection.cursor() as cursor:
-                if 'appPH_checklistitem' in tablas_faltantes:
-                    out.write("Creando appPH_checklistitem...\n")
-                    cursor.execute("""
-                        CREATE TABLE IF NOT EXISTS "appPH_checklistitem" (
-                            "idChecklistItemPK" SERIAL PRIMARY KEY,
-                            "descripcion" VARCHAR(500) NOT NULL,
-                            "requiereEvidencia" BOOLEAN NOT NULL DEFAULT TRUE,
-                            "requiereFecha" BOOLEAN NOT NULL DEFAULT FALSE,
-                            "diasValidezFecha" INTEGER NULL,
-                            "tipo" VARCHAR(10) NOT NULL DEFAULT 'normal',
-                            "orden" INTEGER NOT NULL DEFAULT 0,
-                            "estado" BOOLEAN NOT NULL DEFAULT TRUE
-                        );
-                    """)
-                    out.write("  OK\n")
-
-                if 'appPH_checklistrespuesta' in tablas_faltantes:
-                    out.write("Creando appPH_checklistrespuesta...\n")
-                    cursor.execute("""
-                        CREATE TABLE IF NOT EXISTS "appPH_checklistrespuesta" (
-                            "idChecklistRespuestaPK" SERIAL PRIMARY KEY,
-                            "idDetalleFK_id" INTEGER NOT NULL REFERENCES "appPH_detalleauditoria"("idDetallePK") ON DELETE CASCADE DEFERRABLE INITIALLY DEFERRED,
-                            "idChecklistItemFK_id" INTEGER NOT NULL REFERENCES "appPH_checklistitem"("idChecklistItemPK") ON DELETE CASCADE DEFERRABLE INITIALLY DEFERRED,
-                            "cumple" BOOLEAN NOT NULL DEFAULT FALSE,
-                            "fecha" DATE NULL,
-                            "observacion" TEXT NULL,
-                            CONSTRAINT "unique_checklist_respuesta_por_detalle" UNIQUE ("idDetalleFK_id", "idChecklistItemFK_id")
-                        );
-                    """)
-                    out.write("  OK\n")
-
-                if 'appPH_evidenciachecklist' in tablas_faltantes:
-                    out.write("Creando appPH_evidenciachecklist...\n")
-                    cursor.execute("""
-                        CREATE TABLE IF NOT EXISTS "appPH_evidenciachecklist" (
-                            "idEvidenciaChecklistPK" SERIAL PRIMARY KEY,
-                            "idChecklistRespuestaFK_id" INTEGER NOT NULL REFERENCES "appPH_checklistrespuesta"("idChecklistRespuestaPK") ON DELETE CASCADE DEFERRABLE INITIALLY DEFERRED,
-                            "archivo" VARCHAR(100) NOT NULL,
-                            "fechaSubido" TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT NOW()
-                        );
-                    """)
-                    out.write("  OK\n")
-
-            # Marcar migraciones 0037 y 0038 como aplicadas si no lo están
-            out.write("\nMarcando migraciones como aplicadas (fake)...\n")
-            try:
-                call_command('migrate', 'appPH', '0038', '--fake', stdout=out)
-                out.write("Fake-apply OK\n")
-            except Exception as e:
-                out.write(f"Nota fake-apply: {e}\n")
-
-            # Verificar de nuevo
-            with connection.cursor() as cursor:
-                cursor.execute("""
-                    SELECT table_name FROM information_schema.tables
-                    WHERE table_schema = 'public' AND table_name LIKE 'appPH_checklist%'
-                    ORDER BY table_name;
-                """)
-                tablas_post = [row[0] for row in cursor.fetchall()]
-
-            out.write("\n=== VERIFICACION POST-CREACION ===\n")
-            for t in tablas_esperadas:
-                existe = t in tablas_post
-                out.write(f"  {t}: {'EXISTE' if existe else 'SIGUE FALTANDO'}\n")
-
-            # Verificar y crear seed data
-            try:
-                from appPH.models import ChecklistItem
-                count = ChecklistItem.objects.count()
-                out.write(f"\nChecklistItem registros: {count}\n")
-                if count < 17:
-                    out.write(f"Seed data incompleta ({count}/17). Insertando faltantes...\n")
-                    items_seed = [
-                        {'descripcion': 'Licencia de funcionamiento y certificado de defensa civil visible', 'requiereEvidencia': True, 'requiereFecha': False, 'diasValidezFecha': None, 'tipo': 'normal', 'orden': 1, 'estado': True},
-                        {'descripcion': 'Correcta manipulacion de residuos solidos', 'requiereEvidencia': True, 'requiereFecha': False, 'diasValidezFecha': None, 'tipo': 'normal', 'orden': 2, 'estado': True},
-                        {'descripcion': 'Capacitacion sanitaria a manipuladores de alimentos', 'requiereEvidencia': True, 'requiereFecha': False, 'diasValidezFecha': None, 'tipo': 'normal', 'orden': 3, 'estado': True},
-                        {'descripcion': 'Licencia de horario extendido', 'requiereEvidencia': True, 'requiereFecha': False, 'diasValidezFecha': None, 'tipo': 'normal', 'orden': 4, 'estado': True},
-                        {'descripcion': 'Certificado de fumigacion', 'requiereEvidencia': True, 'requiereFecha': True, 'diasValidezFecha': 30, 'tipo': 'fecha', 'orden': 5, 'estado': True},
-                        {'descripcion': 'Carnet de sanidad', 'requiereEvidencia': False, 'requiereFecha': False, 'diasValidezFecha': None, 'tipo': 'carnet', 'orden': 6, 'estado': True},
-                        {'descripcion': 'Certificado de desinfeccion de cisterna', 'requiereEvidencia': True, 'requiereFecha': True, 'diasValidezFecha': 180, 'tipo': 'fecha', 'orden': 7, 'estado': True},
-                        {'descripcion': 'Cartilla de extintores y protocolos de pruebas de extintores vigente', 'requiereEvidencia': True, 'requiereFecha': False, 'diasValidezFecha': None, 'tipo': 'normal', 'orden': 8, 'estado': True},
-                        {'descripcion': 'Certificado de medicion - Resistencia de pozo a tierra', 'requiereEvidencia': True, 'requiereFecha': False, 'diasValidezFecha': None, 'tipo': 'normal', 'orden': 9, 'estado': True},
-                        {'descripcion': 'Certificado de limpieza de trampa de grasa', 'requiereEvidencia': True, 'requiereFecha': False, 'diasValidezFecha': None, 'tipo': 'normal', 'orden': 10, 'estado': True},
-                        {'descripcion': 'Checklist o cronograma de limpieza de campanas', 'requiereEvidencia': True, 'requiereFecha': False, 'diasValidezFecha': None, 'tipo': 'normal', 'orden': 11, 'estado': True},
-                        {'descripcion': 'Plan de seguridad actualizado', 'requiereEvidencia': True, 'requiereFecha': False, 'diasValidezFecha': None, 'tipo': 'normal', 'orden': 12, 'estado': True},
-                        {'descripcion': 'Certificado de capacitaciones en el manejo de extintores y primeros auxilios', 'requiereEvidencia': True, 'requiereFecha': False, 'diasValidezFecha': None, 'tipo': 'normal', 'orden': 13, 'estado': True},
-                        {'descripcion': 'Plano de senalizacion', 'requiereEvidencia': True, 'requiereFecha': False, 'diasValidezFecha': None, 'tipo': 'normal', 'orden': 14, 'estado': True},
-                        {'descripcion': 'Plano de evacuacion (SE/EV)', 'requiereEvidencia': True, 'requiereFecha': False, 'diasValidezFecha': None, 'tipo': 'normal', 'orden': 15, 'estado': True},
-                        {'descripcion': 'Certificado de mantenimiento del sistema de aire acondicionado (firmado por un profesional)', 'requiereEvidencia': True, 'requiereFecha': False, 'diasValidezFecha': None, 'tipo': 'normal', 'orden': 16, 'estado': True},
-                        {'descripcion': 'Cronograma de limpieza y desinfeccion de ductos y componentes del sistema de ventilacion (aire acondicionado)', 'requiereEvidencia': True, 'requiereFecha': False, 'diasValidezFecha': None, 'tipo': 'normal', 'orden': 17, 'estado': True},
-                    ]
-                    for item in items_seed:
-                        obj, created = ChecklistItem.objects.get_or_create(orden=item['orden'], defaults=item)
-                        if created:
-                            out.write(f"  + Item {item['orden']}: {item['descripcion'][:50]}...\n")
-                        elif obj.descripcion != item['descripcion']:
-                            obj.descripcion = item['descripcion']
-                            obj.save()
-                            out.write(f"  ~ Item {item['orden']} actualizado\n")
-                    out.write(f"Total ChecklistItem: {ChecklistItem.objects.count()}\n")
-            except Exception as e:
-                out.write(f"\nError verificando seed data: {e}\n")
-        else:
-            out.write("\nTodas las tablas existen.\n\n")
-            call_command('showmigrations', 'appPH', stdout=out)
-
-            # Fake-apply migración 0037 (schema) si no está marcada, porque las tablas ya existen
-            from django.db.migrations.recorder import MigrationRecorder
-            recorder = MigrationRecorder(connection)
-            applied = {name for app, name in recorder.applied_migrations() if app == 'appPH'}
-
-            if '0037_checklistitem_remove_usuario_ultimo_acceso_and_more' not in applied:
-                out.write("\n0037 no está aplicada pero las tablas existen. Fake-apply...\n")
-                call_command('migrate', 'appPH', '0037', '--fake', stdout=out)
-                out.write("Fake-apply 0037 OK\n")
-
-            # Ahora ejecutar migrate normal (0038, 0039, etc. son data migrations)
-            out.write("\n--- INICIANDO MIGRATE ---\n")
-            call_command('migrate', interactive=False, stdout=out)
-
-            # Verificar seed data
-            try:
-                from appPH.models import ChecklistItem
-                count = ChecklistItem.objects.count()
-                out.write(f"\nChecklistItem registros: {count}\n")
-                if count < 17:
-                    out.write(f"Solo {count}/17 items. Ejecutando seed inline...\n")
-                    items_seed = [
-                        {'descripcion': 'Licencia de funcionamiento y certificado de defensa civil visible', 'requiereEvidencia': True, 'requiereFecha': False, 'diasValidezFecha': None, 'tipo': 'normal', 'orden': 1, 'estado': True},
-                        {'descripcion': 'Correcta manipulacion de residuos solidos', 'requiereEvidencia': True, 'requiereFecha': False, 'diasValidezFecha': None, 'tipo': 'normal', 'orden': 2, 'estado': True},
-                        {'descripcion': 'Capacitacion sanitaria a manipuladores de alimentos', 'requiereEvidencia': True, 'requiereFecha': False, 'diasValidezFecha': None, 'tipo': 'normal', 'orden': 3, 'estado': True},
-                        {'descripcion': 'Licencia de horario extendido', 'requiereEvidencia': True, 'requiereFecha': False, 'diasValidezFecha': None, 'tipo': 'normal', 'orden': 4, 'estado': True},
-                        {'descripcion': 'Certificado de fumigacion', 'requiereEvidencia': True, 'requiereFecha': True, 'diasValidezFecha': 30, 'tipo': 'fecha', 'orden': 5, 'estado': True},
-                        {'descripcion': 'Carnet de sanidad', 'requiereEvidencia': False, 'requiereFecha': False, 'diasValidezFecha': None, 'tipo': 'carnet', 'orden': 6, 'estado': True},
-                        {'descripcion': 'Certificado de desinfeccion de cisterna', 'requiereEvidencia': True, 'requiereFecha': True, 'diasValidezFecha': 180, 'tipo': 'fecha', 'orden': 7, 'estado': True},
-                        {'descripcion': 'Cartilla de extintores y protocolos de pruebas de extintores vigente', 'requiereEvidencia': True, 'requiereFecha': False, 'diasValidezFecha': None, 'tipo': 'normal', 'orden': 8, 'estado': True},
-                        {'descripcion': 'Certificado de medicion - Resistencia de pozo a tierra', 'requiereEvidencia': True, 'requiereFecha': False, 'diasValidezFecha': None, 'tipo': 'normal', 'orden': 9, 'estado': True},
-                        {'descripcion': 'Certificado de limpieza de trampa de grasa', 'requiereEvidencia': True, 'requiereFecha': False, 'diasValidezFecha': None, 'tipo': 'normal', 'orden': 10, 'estado': True},
-                        {'descripcion': 'Checklist o cronograma de limpieza de campanas', 'requiereEvidencia': True, 'requiereFecha': False, 'diasValidezFecha': None, 'tipo': 'normal', 'orden': 11, 'estado': True},
-                        {'descripcion': 'Plan de seguridad actualizado', 'requiereEvidencia': True, 'requiereFecha': False, 'diasValidezFecha': None, 'tipo': 'normal', 'orden': 12, 'estado': True},
-                        {'descripcion': 'Certificado de capacitaciones en el manejo de extintores y primeros auxilios', 'requiereEvidencia': True, 'requiereFecha': False, 'diasValidezFecha': None, 'tipo': 'normal', 'orden': 13, 'estado': True},
-                        {'descripcion': 'Plano de senalizacion', 'requiereEvidencia': True, 'requiereFecha': False, 'diasValidezFecha': None, 'tipo': 'normal', 'orden': 14, 'estado': True},
-                        {'descripcion': 'Plano de evacuacion (SE/EV)', 'requiereEvidencia': True, 'requiereFecha': False, 'diasValidezFecha': None, 'tipo': 'normal', 'orden': 15, 'estado': True},
-                        {'descripcion': 'Certificado de mantenimiento del sistema de aire acondicionado (firmado por un profesional)', 'requiereEvidencia': True, 'requiereFecha': False, 'diasValidezFecha': None, 'tipo': 'normal', 'orden': 16, 'estado': True},
-                        {'descripcion': 'Cronograma de limpieza y desinfeccion de ductos y componentes del sistema de ventilacion (aire acondicionado)', 'requiereEvidencia': True, 'requiereFecha': False, 'diasValidezFecha': None, 'tipo': 'normal', 'orden': 17, 'estado': True},
-                    ]
-                    for item in items_seed:
-                        obj, created = ChecklistItem.objects.get_or_create(orden=item['orden'], defaults=item)
-                        if created:
-                            out.write(f"  + Item {item['orden']}: {item['descripcion'][:50]}...\n")
-                        elif obj.descripcion != item['descripcion']:
-                            obj.descripcion = item['descripcion']
-                            obj.save()
-                            out.write(f"  ~ Item {item['orden']} actualizado\n")
-                    out.write(f"Total: {ChecklistItem.objects.count()} items\n")
-            except Exception as e:
-                out.write(f"\nError: {e}\n")
-
-        return HttpResponse(f"<pre>{out.getvalue()}</pre>")
-    except Exception as e:
-        import traceback
-        tb = traceback.format_exc()
-        return HttpResponse(f"<pre>Error:\n{str(e)}\n\nTraceback:\n{tb}\n\nOutput parcial:\n{out.getvalue()}</pre>", status=500)
+# --- NOTA: run_migrations está definida arriba (línea ~1342) con @login_required + is_superuser ---
 
 @method_decorator(login_required(login_url='signin'), name='dispatch')
 class GestionTiendasView(ListView):
@@ -2167,8 +1958,11 @@ class ConsultaDNIView(View):
             if not dni or len(dni) != 8:
                 return JsonResponse({'success': False, 'message': 'DNI inválido'})
             
-            # API Peru dev
-            token = '22d41d88cc70bb4bce7cda0281ec7cba2b81e4d4a6c5fb141d8767c1e63f8e3d'
+            # API Peru dev - token desde variable de entorno
+            from decouple import config as env_config
+            token = env_config('APIPERU_TOKEN', default='')
+            if not token:
+                return JsonResponse({'success': False, 'message': 'Token de API no configurado'}, status=500)
             url = "https://apiperu.dev/api/dni"
             payload = json.dumps({'dni': dni}).encode('utf-8')
             
