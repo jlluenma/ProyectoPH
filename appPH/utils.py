@@ -109,12 +109,12 @@ def comprimir_imagen_webp(uploaded_image):
             if img.mode in ("RGBA", "P"):
                 img = img.convert("RGB")
 
-            max_dimension = 1000 
+            max_dimension = 1920
             if img.width > max_dimension or img.height > max_dimension:
                 img.thumbnail((max_dimension, max_dimension), Image.Resampling.LANCZOS)
 
             output_io = BytesIO()
-            img.save(output_io, format='WEBP', quality=75, method=6)
+            img.save(output_io, format='WEBP', quality=85, method=6)
             output_io.seek(0)
 
             # 🛑 TIJERA DE SEGURIDAD 🛑
