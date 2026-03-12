@@ -42,6 +42,31 @@ from .utils import get_tienda_path_components
 # CONSTANTE DE REGLA DE NEGOCIO
 MAX_AUDIT_DURATION_HOURS = 24
 
+def get_tiendas_jurisdiccion(user):
+    """
+    Retorna el set de IDs de tiendas a las que el usuario tiene acceso.
+    Usado para validar propiedad en endpoints API.
+    """
+    try:
+        usuario = Usuario.objects.select_related('idRolFK', 'idEmpleadoFK__idTiendaFK').get(user=user)
+    except Usuario.DoesNotExist:
+        return set()
+
+    rol = usuario.idRolFK.nombreRol.lower() if usuario.idRolFK else ""
+    ids = set()
+
+    if usuario.idEmpleadoFK and usuario.idEmpleadoFK.idTiendaFK_id:
+        ids.add(usuario.idEmpleadoFK.idTiendaFK_id)
+
+    if rol in ["gerente de área", "gerente regional"]:
+        ids.update(Tienda.objects.filter(
+            idGerenteFK__idJefeFK=usuario
+        ).values_list('idTiendaPK', flat=True))
+    elif rol == "administrador":
+        ids.update(Tienda.objects.values_list('idTiendaPK', flat=True))
+
+    return ids
+
 def check_and_expire_audit(auditoria):
     """
     Verifica si una auditoría activa ha excedido el tiempo máximo.
@@ -54,7 +79,7 @@ def check_and_expire_audit(auditoria):
     tiempo_transcurrido = timezone.now() - auditoria.fechaHora
     
     if tiempo_transcurrido > timedelta(hours=MAX_AUDIT_DURATION_HOURS):
-        print(f"AUDITORÍA EXPIRADA: ID {auditoria.idAuditoriaPK} (Abierta hace {tiempo_transcurrido}). Cerrando...")
+        logger.info(f"Auditoría expirada: ID {auditoria.idAuditoriaPK}")
         
         # 🛑 FORCE CLOSE: Usamos update() para evitar que se dispare clean() y validaciones de evidencias incompletas.
         Auditoria.objects.filter(pk=auditoria.pk).update(
@@ -179,7 +204,7 @@ def home(request):
         # Ordenar notificaciones: Tipos urgentes primero, luego fecha
         notificaciones.sort(key=lambda x: (x['tipo'] != 'urgente', x['fecha']))
 
-    print(f"Rol detectado: '{rol_lower}'")
+    logger.debug(f"Rol detectado: '{rol_lower}'")
 
     # --- 3. PERSONALIZACIÓN ---
     hora = datetime.now().hour
@@ -291,10 +316,11 @@ def signup(request):
 
     return render(request, 'html/signup.html', {'form': form})
 
+from django.views.decorators.http import require_POST
+
+@require_POST
 def logout_view(request):
-
     logout(request)
-
     return redirect('signin')
 
 @login_required
@@ -510,9 +536,9 @@ class AuditoriaAPIView(APIView):
                 cant_preguntas_existentes = DetalleAuditoria.objects.filter(idAuditoriaFK=auditoria).count()
                 
                 if cant_preguntas_existentes > 0:
-                    print(f"{cant_preguntas_existentes} preguntas ya existen (Creadas por Signal/Modelo). Saltando creación manual.")
+                    logger.debug(f"{cant_preguntas_existentes} preguntas ya existen. Saltando creación manual.")
                 else:
-                    print("Creando preguntas manualmente...")
+                    logger.debug("Creando preguntas manualmente...")
                     preguntas = settings.PREGUNTAS_CACHE if hasattr(settings, 'PREGUNTAS_CACHE') else None
                     if not preguntas:
                         from .models import Pregunta
@@ -546,11 +572,17 @@ class AuditoriaAPIView(APIView):
 
 @method_decorator(login_required, name='dispatch')
 class AuditoriaFinalizarAPIView(APIView):
+    permission_classes = [permissions.IsAuthenticated]
+
     def post(self, request, pk):
-        # (Lógica existente de finalización)
         try:
             auditoria = Auditoria.objects.get(pk=pk)
-            
+
+            # Validar jurisdicción
+            tiendas = get_tiendas_jurisdiccion(request.user)
+            if auditoria.idTiendaFK_id not in tiendas:
+                return Response({"error": "Sin permiso."}, status=status.HTTP_403_FORBIDDEN)
+
             if not auditoria.estado:
                 return Response(
                     {"error": "Esta auditoría ya fue finalizada anteriormente."}, 
@@ -599,7 +631,7 @@ class AuditoriaFinalizarAPIView(APIView):
                     try:
                         detalle.full_clean()
                     except ValidationError as e:
-                        print(f"Error validación detalle {detalle.idDetallePK}: {e}")
+                        logger.warning(f"Error validación detalle {detalle.idDetallePK}: {e}")
                         raise ValidationError(f"Error en pregunta '{detalle.idPreguntaFK.descripcionPregunta}': {e.message_dict if hasattr(e, 'message_dict') else e}")
 
                     requiere_foto = detalle.idPreguntaFK.requiereEvidencia
@@ -636,13 +668,24 @@ class EvidenciaCreateAPIView(generics.CreateAPIView):
     queryset = Evidencia.objects.all()
     serializer_class = EvidenciaSerializer
     permission_classes = [permissions.IsAuthenticated]
-    parser_classes = (MultiPartParser, FormParser) 
-    def perform_create(self, serializer): serializer.save()
+    parser_classes = (MultiPartParser, FormParser)
+
+    def perform_create(self, serializer):
+        detalle = serializer.validated_data.get('idDetalleFK')
+        tiendas = get_tiendas_jurisdiccion(self.request.user)
+        if detalle.idAuditoriaFK.idTiendaFK_id not in tiendas:
+            raise permissions.PermissionDenied("No tienes permiso sobre esta auditoría.")
+        serializer.save()
 
 class DetalleAuditoriaAPIView(generics.RetrieveUpdateAPIView):
-    queryset = DetalleAuditoria.objects.all()
     serializer_class = DetalleAuditoriaSerializer
     permission_classes = [permissions.IsAuthenticated]
+
+    def get_queryset(self):
+        tiendas = get_tiendas_jurisdiccion(self.request.user)
+        return DetalleAuditoria.objects.filter(
+            idAuditoriaFK__idTiendaFK__in=tiendas
+        )
 
 
 # ============================================================
@@ -659,6 +702,11 @@ class ChecklistRespuestaListAPIView(APIView):
 
     def get(self, request, detalle_pk):
         detalle = get_object_or_404(DetalleAuditoria, pk=detalle_pk)
+
+        # Validar jurisdicción
+        tiendas = get_tiendas_jurisdiccion(request.user)
+        if detalle.idAuditoriaFK.idTiendaFK_id not in tiendas:
+            return Response({"error": "Sin permiso."}, status=status.HTTP_403_FORBIDDEN)
 
         # Lazy-create: crear respuestas faltantes a partir de items activos
         items_activos = ChecklistItem.objects.filter(estado=True).order_by('orden')
@@ -697,9 +745,15 @@ class ChecklistRespuestaUpdateAPIView(APIView):
 
     def patch(self, request, pk):
         respuesta = get_object_or_404(
-            ChecklistRespuesta.objects.select_related('idChecklistItemFK', 'idDetalleFK'),
+            ChecklistRespuesta.objects.select_related('idChecklistItemFK', 'idDetalleFK__idAuditoriaFK'),
             pk=pk
         )
+
+        # Validar jurisdicción
+        tiendas = get_tiendas_jurisdiccion(request.user)
+        if respuesta.idDetalleFK.idAuditoriaFK.idTiendaFK_id not in tiendas:
+            return Response({"error": "Sin permiso."}, status=status.HTTP_403_FORBIDDEN)
+
         item = respuesta.idChecklistItemFK
 
         # Actualizar campos enviados
@@ -749,6 +803,10 @@ class EvidenciaChecklistCreateAPIView(generics.CreateAPIView):
     parser_classes = (MultiPartParser, FormParser)
 
     def perform_create(self, serializer):
+        respuesta = serializer.validated_data.get('idChecklistRespuestaFK')
+        tiendas = get_tiendas_jurisdiccion(self.request.user)
+        if respuesta.idDetalleFK.idAuditoriaFK.idTiendaFK_id not in tiendas:
+            raise permissions.PermissionDenied("No tienes permiso sobre esta auditoría.")
         serializer.save()
 
 
@@ -834,7 +892,7 @@ def historialAuditorias(request):
         if usuario.idEmpleadoFK and usuario.idEmpleadoFK.idTiendaFK:
             tienda_propia_id = usuario.idEmpleadoFK.idTiendaFK.idTiendaPK
             tiendas_permitidas_ids.add(tienda_propia_id)
-            print(f"[DEBUG] Acceso Gte. Tienda. Viendo tienda: {tienda_propia_id}")
+            logger.debug(f"Acceso Gte. Tienda. Tienda: {tienda_propia_id}")
         else:
             messages.warning(request, "No tienes una tienda asignada en tu perfil de empleado.")
             
@@ -846,14 +904,14 @@ def historialAuditorias(request):
         ).values_list('idTiendaPK', flat=True)
         
         tiendas_permitidas_ids.update(tiendas_subordinadas)
-        print(f"[DEBUG] Acceso Gte. Área. Viendo tiendas: {list(tiendas_permitidas_ids)}")
+        logger.debug(f"Acceso Gte. Área. Tiendas: {list(tiendas_permitidas_ids)}")
 
     elif rol_nombre == "administrador":
         # Lógica para Admin: Ver todo
         tiendas_permitidas_ids.update(
             Tienda.objects.values_list('idTiendaPK', flat=True)
         )
-        print("[DEBUG] Acceso Administrador. Viendo todas las tiendas.")
+        logger.debug("Acceso Administrador. Todas las tiendas.")
         
     # Si el usuario tiene otro rol (ej. "Pendiente"), la lista quedará vacía y no verá nada.
 
@@ -1103,60 +1161,34 @@ class AuditoriaCancelarAPIView(APIView):
     permission_classes = [permissions.IsAuthenticated]
 
     def delete(self, request, pk, format=None):
-        print(f"--- INTENTO DE CANCELACIÓN AUDITORÍA {pk} ---")
-        print(f"Usuario solicitante: {request.user.username}")
-        
         try:
             auditoria = Auditoria.objects.get(pk=pk)
-            # FIX: idGerenteFK es un modelo Usuario, accedemos a su nombreUsuario o su user asociado
-            propietario_nombre = auditoria.idGerenteFK.nombreUsuario
-            print(f"Auditoría encontrada. Estado: {auditoria.estado}, Propietario: {propietario_nombre}")
 
-            # 1. Validar si ya está finalizada
             if not auditoria.estado:
-                print("RECHAZADO: Auditoría ya finalizada/cerrada.")
                 return Response(
-                    {"error": "Esta auditoría ya fue finalizada o cerrada anteriormente."}, 
+                    {"error": "Esta auditoría ya fue finalizada o cerrada anteriormente."},
                     status=status.HTTP_400_BAD_REQUEST
                 )
 
-            # 2. Validar Permisos
-            # El request.user es un auth.User de Django
-            # El auditoria.idGerenteFK es un appPH.Usuario
-            
-            # Opción A: Comparar el User de Django asociado
-            es_propietario = False
-            if auditoria.idGerenteFK.user == request.user:
-                es_propietario = True
-                
+            # Validar Permisos
+            es_propietario = auditoria.idGerenteFK.user == request.user
+
             tiene_permiso_jerarquico = False
-            if hasattr(request.user, 'usuario'):
-                rol_nombre = request.user.usuario.idRolFK.nombreRol.lower()
-                print(f"Rol del usuario: {rol_nombre}")
+            if hasattr(request.user, 'cuenta_usuario'):
+                rol_nombre = request.user.cuenta_usuario.idRolFK.nombreRol.lower()
                 if rol_nombre in ['administrador', 'gerente regional', 'gerente de área']:
                     tiene_permiso_jerarquico = True
-            else:
-                print("Usuario no tiene perfil 'usuario' asociado.")
-
-            print(f"Es propietario: {es_propietario}, Tiene permiso jerárquico: {tiene_permiso_jerarquico}")
 
             if not es_propietario and not tiene_permiso_jerarquico:
-                print("RECHAZADO: Sin permisos.")
                 return Response({"error": "No tienes permiso para cancelar esta auditoría."}, status=status.HTTP_403_FORBIDDEN)
 
-            # 3. Proceder a eliminar
-            print("PERMISO ACEPTADO. Eliminando...")
+            logger.info(f"Auditoría {pk} cancelada por {request.user.username}")
             auditoria.delete()
-            print("--- AUDITORÍA ELIMINADA CORRECTAMENTE ---")
             return Response(status=status.HTTP_204_NO_CONTENT)
 
         except Auditoria.DoesNotExist:
-            print("ERROR: Auditoría no encontrada.")
             return Response({"error": "La auditoría no existe."}, status=status.HTTP_404_NOT_FOUND)
         except Exception as e:
-            print(f"ERROR CRÍTICO EN CANCELACIÓN: {str(e)}")
-            import traceback
-            traceback.print_exc()
             logger.error(f"Error cancelando auditoría {pk}: {e}")
             return Response({"error": "Error interno del servidor."}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
 
@@ -1192,16 +1224,24 @@ def panelAprobacion(request):
 
 class UsuarioEstadoUpdateAPIView(generics.UpdateAPIView):
     """
-    Permite al administrador/gerente de área actualizar el campo 'estado' 
+    Permite al administrador/gerente de área actualizar el campo 'estado'
     de un Usuario (para activación/desactivación).
     Endpoint: PATCH /api/usuarios/{pk}/
     """
     queryset = Usuario.objects.all()
     serializer_class = UsuarioEstadoSerializer
     permission_classes = [permissions.IsAuthenticated]
-    
-    # TODO: aquí se añadiría una verificación estricta 
-    # de permisos, por ejemplo, usando un 'Custom Permission Class'.
+
+    def update(self, request, *args, **kwargs):
+        try:
+            solicitante = Usuario.objects.select_related('idRolFK').get(user=request.user)
+            es_admin = solicitante.idRolFK.nombreRol.lower() == "administrador"
+            puede_editar = solicitante.tiene_permiso('usuario_editar')
+            if not es_admin and not puede_editar:
+                return Response({"error": "Sin permiso."}, status=status.HTTP_403_FORBIDDEN)
+        except Usuario.DoesNotExist:
+            return Response({"error": "Sin permiso."}, status=status.HTTP_403_FORBIDDEN)
+        return super().update(request, *args, **kwargs)
 
 @login_required(login_url='signin')
 def panelCarnets(request):
@@ -1314,26 +1354,53 @@ class CarnetListCreateAPIView(generics.ListCreateAPIView):
     serializer_class = CarnetSerializer
     permission_classes = [permissions.IsAuthenticated]
     parser_classes = (MultiPartParser, FormParser)
-    def get_queryset(self): return Carnet.objects.all()
+
+    def get_queryset(self):
+        tiendas = get_tiendas_jurisdiccion(self.request.user)
+        return Carnet.objects.filter(idEmpleadoFK__idTiendaFK__in=tiendas)
+
     def create(self, request, *args, **kwargs):
         try:
             usuario = Usuario.objects.select_related('idEmpleadoFK').get(user=request.user)
-            if not usuario.idEmpleadoFK: return Response({"error": "Usuario sin empleado asociado."}, status=status.HTTP_400_BAD_REQUEST)
-        except Usuario.DoesNotExist: return Response({"error": "Perfil no encontrado."}, status=status.HTTP_400_BAD_REQUEST)
-        except Exception as e: return Response({"error": str(e)}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
-        try: return super().create(request, *args, **kwargs)
-        except ValidationError as e: return Response({"error": f"Datos inválidos: {e}"}, status=status.HTTP_400_BAD_REQUEST)
-        except Exception as e: return Response({"error": f"Error al guardar: {str(e)}"}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+            if not usuario.idEmpleadoFK:
+                return Response({"error": "Usuario sin empleado asociado."}, status=status.HTTP_400_BAD_REQUEST)
+        except Usuario.DoesNotExist:
+            return Response({"error": "Perfil no encontrado."}, status=status.HTTP_400_BAD_REQUEST)
+
+        # Validar que el empleado destino pertenece a la jurisdicción
+        empleado_id = request.data.get('idEmpleadoFK')
+        if empleado_id:
+            tiendas = get_tiendas_jurisdiccion(request.user)
+            try:
+                emp = Empleado.objects.get(pk=empleado_id)
+                if emp.idTiendaFK_id not in tiendas:
+                    return Response({"error": "Sin permiso sobre este empleado."}, status=status.HTTP_403_FORBIDDEN)
+            except Empleado.DoesNotExist:
+                return Response({"error": "Empleado no encontrado."}, status=status.HTTP_404_NOT_FOUND)
+
+        try:
+            return super().create(request, *args, **kwargs)
+        except ValidationError as e:
+            return Response({"error": f"Datos inválidos: {e}"}, status=status.HTTP_400_BAD_REQUEST)
+        except Exception as e:
+            logger.error(f"Error creando carnet: {e}")
+            return Response({"error": "Error al guardar."}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
 
 # Vista para la EDICIÓN/ACTUALIZACIÓN (GET, PUT, PATCH)
 class CarnetRetrieveUpdateAPIView(generics.RetrieveUpdateAPIView):
-    queryset = Carnet.objects.all()
     serializer_class = CarnetSerializer
     permission_classes = [permissions.IsAuthenticated]
     parser_classes = (MultiPartParser, FormParser)
+
+    def get_queryset(self):
+        tiendas = get_tiendas_jurisdiccion(self.request.user)
+        return Carnet.objects.filter(idEmpleadoFK__idTiendaFK__in=tiendas)
+
     def update(self, request, *args, **kwargs):
         try: return super().update(request, *args, **kwargs)
-        except Exception as e: return Response({"error": f"Error al actualizar: {str(e)}"}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+        except Exception as e:
+            logger.error(f"Error actualizando carnet: {e}")
+            return Response({"error": "Error al actualizar."}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
 
 
 @login_required
@@ -1378,7 +1445,7 @@ class GestionTiendasView(ListView):
         try:
             self.usuario = Usuario.objects.get(user=request.user)
         except Usuario.DoesNotExist:
-            print("Perfil de Usuario no encontrado para GestionTiendasView")
+            logger.warning("Perfil de Usuario no encontrado para GestionTiendasView")
             messages.error(request, "Tu perfil de usuario no está configurado correctamente.")
             return redirect('home')
         return super().dispatch(request, *args, **kwargs)
@@ -1656,11 +1723,17 @@ class EmpleadoAPIView(View):
             data = json.loads(request.body)
             pk = data.get('idEmpleadoPK')
             tienda_id = data.get('idTiendaFK')
-            
-            # Simple Update or Create Logic
+
+            # Validar jurisdicción
+            tiendas = get_tiendas_jurisdiccion(request.user)
+
             if pk:
                 empleado = get_object_or_404(Empleado, pk=pk)
+                if empleado.idTiendaFK_id not in tiendas:
+                    return JsonResponse({'error': 'Sin permiso sobre este empleado.'}, status=403)
             else:
+                if tienda_id and int(tienda_id) not in tiendas:
+                    return JsonResponse({'error': 'Sin permiso sobre esta tienda.'}, status=403)
                 empleado = Empleado()
                 empleado.idTiendaFK = get_object_or_404(Tienda, pk=tienda_id)
             
