@@ -452,12 +452,18 @@
             error: function(xhr) {
                 btn.prop('disabled', false).text('Importar');
                 const msg = xhr.responseJSON?.error || 'Error desconocido al procesar el archivo.';
-                $('#importSummary').html(`<p class="text-red-600 font-bold">${msg}</p>`);
+                $('#importSummary').html(`<p class="text-red-600 font-bold">${escapeHtml(msg)}</p>`);
                 $('#importDetails').empty();
                 $('#importResults').removeClass('hidden');
             }
         });
     });
+
+    function escapeHtml(str) {
+        const div = document.createElement('div');
+        div.appendChild(document.createTextNode(str));
+        return div.innerHTML;
+    }
 
     function renderImportResults(data) {
         const r = data.resumen;
@@ -483,19 +489,19 @@
         if (data.creados.length) {
             detailsHtml += '<p class="font-semibold text-green-700 dark:text-green-400 mt-2">Importados:</p>';
             data.creados.forEach(c => {
-                detailsHtml += `<p class="text-gray-700 dark:text-gray-300 ml-2">- ${c.nombre} (${c.dni}) — Vence: ${c.fecha_vencimiento} <span class="text-xs text-gray-400">[${c.accion}]</span></p>`;
+                detailsHtml += `<p class="text-gray-700 dark:text-gray-300 ml-2">- ${escapeHtml(c.nombre)} (${escapeHtml(c.dni)}) — Vence: ${escapeHtml(c.fecha_vencimiento)} <span class="text-xs text-gray-400">[${escapeHtml(c.accion)}]</span></p>`;
             });
         }
         if (data.omitidos.length) {
             detailsHtml += '<p class="font-semibold text-yellow-700 dark:text-yellow-400 mt-2">Omitidos:</p>';
             data.omitidos.forEach(o => {
-                detailsHtml += `<p class="text-gray-700 dark:text-gray-300 ml-2">- ${o.nombre} (${o.dni}) — ${o.razon}</p>`;
+                detailsHtml += `<p class="text-gray-700 dark:text-gray-300 ml-2">- ${escapeHtml(o.nombre)} (${escapeHtml(o.dni)}) — ${escapeHtml(o.razon)}</p>`;
             });
         }
         if (data.errores.length) {
             detailsHtml += '<p class="font-semibold text-red-700 dark:text-red-400 mt-2">Errores:</p>';
             data.errores.forEach(e => {
-                detailsHtml += `<p class="text-gray-700 dark:text-gray-300 ml-2">- Fila ${e.fila}: DNI ${e.dni} — ${e.razon}</p>`;
+                detailsHtml += `<p class="text-gray-700 dark:text-gray-300 ml-2">- Fila ${e.fila}: DNI ${escapeHtml(e.dni)} — ${escapeHtml(e.razon)}</p>`;
             });
         }
 

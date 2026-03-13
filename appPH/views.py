@@ -1466,13 +1466,34 @@ class CarnetImportExcelAPIView(APIView):
     permission_classes = [permissions.IsAuthenticated]
     parser_classes = (MultiPartParser, FormParser)
 
+    MAX_FILE_SIZE = 5 * 1024 * 1024  # 5 MB
+    MAX_ROWS = 1000
+
     def post(self, request):
+        # Validar rol del usuario (solo gerenciales y admin)
+        try:
+            usuario = Usuario.objects.select_related('idRolFK').get(user=request.user)
+            rol = usuario.idRolFK.nombreRol.lower() if usuario.idRolFK else ""
+        except Usuario.DoesNotExist:
+            return Response({"error": "Perfil no encontrado."}, status=status.HTTP_403_FORBIDDEN)
+
+        from appPH.constantes import ROLES_GERENCIALES
+        if rol not in ROLES_GERENCIALES:
+            return Response({"error": "No tienes permisos para importar carnets."}, status=status.HTTP_403_FORBIDDEN)
+
         archivo = request.FILES.get('archivo')
         if not archivo:
             return Response({"error": "No se envió ningún archivo."}, status=status.HTTP_400_BAD_REQUEST)
 
-        if not archivo.name.endswith(('.xlsx', '.xls')):
-            return Response({"error": "Formato no soportado. Sube un archivo .xlsx"}, status=status.HTTP_400_BAD_REQUEST)
+        # Validar tamaño del archivo
+        if archivo.size > self.MAX_FILE_SIZE:
+            return Response({"error": "El archivo excede el límite de 5 MB."}, status=status.HTTP_400_BAD_REQUEST)
+
+        # Validar contenido real del archivo (magic bytes ZIP: PK\x03\x04)
+        header = archivo.read(4)
+        archivo.seek(0)
+        if header[:4] != b'PK\x03\x04':
+            return Response({"error": "El archivo no es un Excel válido (.xlsx)."}, status=status.HTTP_400_BAD_REQUEST)
 
         try:
             import openpyxl
@@ -1523,7 +1544,13 @@ class CarnetImportExcelAPIView(APIView):
         errores = []
         hoy = date.today()
 
-        rows = list(ws.iter_rows(min_row=header_row + 1, values_only=True))
+        # Leer filas con límite para evitar carga excesiva de memoria
+        rows = []
+        for idx, row_data in enumerate(ws.iter_rows(min_row=header_row + 1, values_only=True)):
+            if idx >= self.MAX_ROWS:
+                errores.append({"fila": 0, "dni": "-", "razon": f"Archivo excede el límite de {self.MAX_ROWS} filas. Filas restantes ignoradas."})
+                break
+            rows.append(row_data)
         wb.close()
 
         for i, row_data in enumerate(rows, start=header_row + 1):
