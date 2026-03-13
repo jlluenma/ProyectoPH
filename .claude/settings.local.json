@@ -14,7 +14,10 @@
       "Bash(git commit:*)",
       "Bash(git push:*)",
       "Bash(git add:*)",
-      "Bash(cd \"/c/Users/JORGE/Documents/PizzaHut/ProyectoPH\" && pip install openpyxl 2>&1 | tail -3)"
+      "Bash(cd \"/c/Users/JORGE/Documents/PizzaHut/ProyectoPH\" && pip install openpyxl 2>&1 | tail -3)",
+      "Bash(cd \"/c/Users/JORGE/Documents/PizzaHut/ProyectoPH\" && railway logs --tail 30 2>&1)",
+      "Bash(cd \"/c/Users/JORGE/Documents/PizzaHut/ProyectoPH\" && railway logs --tail 50 2>&1)",
+      "Bash(cd \"/c/Users/JORGE/Documents/PizzaHut/ProyectoPH\" && railway logs --tail 40 2>&1)"
     ]
   }
 }

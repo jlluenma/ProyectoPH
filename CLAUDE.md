@@ -116,7 +116,7 @@ Global rate limiting via `REST_FRAMEWORK` settings: anonymous users 20 req/min, 
 All API endpoints validate that the requesting user has jurisdiction over the resource. The function `get_tiendas_jurisdiccion(user)` returns the set of tienda IDs the user can access:
 - **Admins:** all stores
 - **Store managers/assistants:** their own store
-- **Area/regional managers:** stores where their subordinates are assigned as gerente (`idGerenteFK__idJefeFK=usuario`), PLUS orphan stores (no gerente) where they have a direct subordinate working (`empleado_set__usuario_sistema__idJefeFK=usuario`)
+- **Area/regional managers:** stores where their subordinates are assigned as gerente (`idGerenteFK__idJefeFK=usuario`), PLUS orphan stores (no gerente) where they have a direct subordinate working (`empleado__usuario_sistema__idJefeFK=usuario`). **IMPORTANT:** In ORM filter lookups, use `empleado__` (query name), NOT `empleado_set__`. The `_set` suffix is only for Python manager access on instances (e.g., `tienda.empleado_set.all()`).
 
 ### Security conventions
 - Never use `|safe` in templates unless rendering server-generated content (e.g., SVG in PDF reports only)
