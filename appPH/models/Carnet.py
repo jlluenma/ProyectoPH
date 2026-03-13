@@ -1,8 +1,11 @@
+import os
+import logging
 from django.db import models
 from django.core.exceptions import ValidationError
 from datetime import date, datetime
-import os
 from appPH.utils import carnet_upload_path, comprimir_imagen_webp, get_tienda_path_components
+
+logger = logging.getLogger('appPH')
 
 class Carnet(models.Model):
     idCarnetPK = models.AutoField(primary_key=True)
@@ -42,19 +45,16 @@ class Carnet(models.Model):
                 if not es_webp:
                      # Intentamos acceder al file de forma segura o pasamos
                     try:
-                        print("Iniciando compresión de Carnet en memoria...")
                         nuevo_archivo = comprimir_imagen_webp(self.archivo)
                         if nuevo_archivo:
                             self.archivo = nuevo_archivo
-                            print(f"Compresión exitosa: {self.archivo.name}")
                     except ValueError:
-                         # Capturamos el error específico de "The 'archivo' attribute has no file associated with it"
-                         print("No hay archivo físico asociado para comprimir.")
+                         logger.debug("Carnet: no hay archivo físico asociado para comprimir.")
                     except Exception as e:
-                        print(f"Error al comprimir Carnet: {e}")
+                        logger.warning(f"Error al comprimir Carnet: {e}")
 
             except Exception as e:
-                 print(f"Error general en procesamiento de imagen: {e}")
+                 logger.warning(f"Error en procesamiento de imagen Carnet: {e}")
         
         self.full_clean()
         
@@ -62,16 +62,7 @@ class Carnet(models.Model):
         super().save(*args, **kwargs)
         
         if self.archivo:
-            # 2. 🕵️‍♂️ DEBUG: Imprimimos la URL asignada
-            print(f"\n [CARNET GUARDADO] URL Final: {self.archivo.url}")
-            
-            # Verificación automática en log
-            if "cloudinary" in self.archivo.url:
-                print("ÉXITO: La imagen se alojó en Cloudinary.")
-            else:
-                print("ERROR: La imagen se guardó localmente (/media/). Revisa tus variables de entorno.")
-        else:
-             print("\n[CARNET GUARDADO] Sin archivo adjunto.")
+            logger.debug(f"Carnet guardado: {self.archivo.url}")
 
 
 

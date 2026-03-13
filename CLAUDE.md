@@ -55,7 +55,7 @@ Core domain: `Marca` > `Tienda` > `Empleado`. Audits flow: `TipoAuditoria` > `Ca
 ### Views (`appPH/views.py`)
 Single ~2155-line views file. Function-based views (camelCase) render pages; class-based DRF views (PascalCase, using `APIView` and `generics`) handle API endpoints. All protected with `@login_required` or `permission_classes = [IsAuthenticated]`.
 
-Key helper functions: `check_and_expire_audit()` (auto-closes after 24h), `csrf_failure_view()` (redirects with warning), `generate_pie_chart_svg()` (SVG charts for PDF reports).
+Key helper functions: `get_tiendas_jurisdiccion()` (returns set of tienda IDs the user can access — includes subordinate stores and orphan stores with a direct subordinate), `check_and_expire_audit()` (auto-closes after 24h), `csrf_failure_view()` (redirects with warning), `axes_lockout_response()` (custom lockout view for brute-force protection), `generate_pie_chart_svg()` (SVG charts for PDF reports).
 
 ### Serializers (`appPH/serializers.py`)
 DRF serializers handle validation and atomic creation: `AuditoriaCreacionSerializer` (bulk-creates DetalleAuditoria), `EvidenciaSerializer`, `DetalleAuditoriaSerializer` (blocks changes to finalized audits), `CarnetSerializer` (date validation), `ChecklistRespuestaSerializer` (8 read-only fields from related ChecklistItem).
@@ -97,7 +97,31 @@ Custom `AccessLogMiddleware` logs all requests (excluding `/static/` and `/media
 
 Users start as "Pendiente" after signup (redirected to `/lobby/`). Roles: `administrador`, `gerente regional`, `gerente de area`, `gerente de tienda`, `asistente gerencial`, `pendiente`. Permissions checked via `usuario.tiene_permiso('nombre')` querying `Rol.permisos` ManyToMany.
 
-Multi-tenancy: role-based tienda access — store managers see their store, area/regional managers see multiple stores via `idJefeFK` hierarchy.
+Multi-tenancy: role-based tienda access — store managers see their store, area/regional managers see multiple stores via `idJefeFK` hierarchy. Orphan stores (no `idGerenteFK`) are visible only to the area/regional manager who has a direct subordinate (`idJefeFK`) working in that store.
+
+## Security
+
+### Brute-force protection (django-axes)
+Login is protected via `django-axes`. After 5 failed attempts (per username+IP combination), the account is locked for 30 minutes. Config in `settings.py` (`AXES_*` settings). Custom lockout view: `axes_lockout_response()` in `views.py`. The `signin.html` template shows a lockout alert and disables the submit button when blocked.
+
+### Password validators
+`AUTH_PASSWORD_VALIDATORS` enforces minimum 8 characters, no common passwords, no purely numeric passwords, and no similarity to username.
+
+### API throttling (DRF)
+Global rate limiting via `REST_FRAMEWORK` settings: anonymous users 20 req/min, authenticated users 60 req/min.
+
+### Jurisdiction validation (`get_tiendas_jurisdiccion`)
+All API endpoints validate that the requesting user has jurisdiction over the resource. The function `get_tiendas_jurisdiccion(user)` returns the set of tienda IDs the user can access:
+- **Admins:** all stores
+- **Store managers/assistants:** their own store
+- **Area/regional managers:** stores where their subordinates are assigned as gerente (`idGerenteFK__idJefeFK=usuario`), PLUS orphan stores (no gerente) where they have a direct subordinate working (`empleado_set__usuario_sistema__idJefeFK=usuario`)
+
+### Security conventions
+- Never use `|safe` in templates unless rendering server-generated content (e.g., SVG in PDF reports only)
+- Never expose `str(e)` in API responses — log internally with `logger.error()`, return generic message to client
+- Never use bare `except:` — always catch specific exception types
+- Never use `print()` — use `logger` (`logging.getLogger('appPH')`) for all diagnostic output
+- API error responses use generic messages: `"Error interno del servidor."`, not exception details
 
 ## Database
 
@@ -107,11 +131,11 @@ Multi-tenancy: role-based tienda access — store managers see their store, area
 
 ## Environment Variables (`.env`, never committed)
 
-Required: `SECRET_KEY`, `DEBUG`, `ALLOWED_HOSTS`. Optional: `DATABASE_URL`, `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET`.
+Required: `SECRET_KEY`, `DEBUG`, `ALLOWED_HOSTS`. Optional: `DATABASE_URL`, `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET`, `APIPERU_TOKEN` (DNI lookup API).
 
 ## Key Dependencies
 
-Django 5.2, djangorestframework, Pillow (image processing), WeasyPrint (PDF generation — requires Cairo/Pango system deps), dj-database-url, cloudinary + django-cloudinary-storage, whitenoise (static serving), gunicorn, python-decouple.
+Django 5.2, djangorestframework, django-axes (brute-force protection), Pillow (image processing), WeasyPrint (PDF generation — requires Cairo/Pango system deps), dj-database-url, cloudinary + django-cloudinary-storage, whitenoise (static serving), gunicorn, python-decouple.
 
 ## Deployment
 

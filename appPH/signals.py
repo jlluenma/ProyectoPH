@@ -1,9 +1,12 @@
 import os
+import logging
 from django.db.models.signals import post_save, post_delete
 from django.dispatch import receiver
 from django.contrib.auth.models import User
 from .models import Usuario, Rol, Evidencia, Carnet
 from django.core.exceptions import ValidationError
+
+logger_signals = logging.getLogger('appPH')
 
 @receiver(post_save, sender=User)
 def crear_o_actualizar_usuario(sender, instance, created, **kwargs):
@@ -45,7 +48,7 @@ def evidencia_auto_delete_file_on_delete(sender, instance, **kwargs):
             # FIX: Cloudinary no tiene .path, usar delete() directamente o verificar storage
             instance.archivo.delete(save=False)
     except Exception as e:
-        print(f"Error al borrar archivo de evidencia: {e}")
+        logger_signals.warning(f"Error al borrar archivo de evidencia: {e}")
 
 # --- Limpieza para Carnet ---
 @receiver(post_delete, sender=Carnet)
@@ -57,7 +60,7 @@ def carnet_auto_delete_file_on_delete(sender, instance, **kwargs):
         if instance.archivo:
             instance.archivo.delete(save=False)
     except Exception as e:
-        print(f"Error al borrar archivo de carnet: {e}")
+        logger_signals.warning(f"Error al borrar archivo de carnet: {e}")
 
 # NOTA: Si usas un archivo signals.py, debes asegurarte de registrarlo 
 # en tu archivo apps.py (método ready).

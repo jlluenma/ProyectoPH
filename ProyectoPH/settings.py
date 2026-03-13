@@ -1,7 +1,10 @@
 import os
+import logging
 from pathlib import Path
 import dj_database_url
 from decouple import config
+
+logger = logging.getLogger('django')
 
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent
@@ -41,6 +44,7 @@ INSTALLED_APPS = [
     
     # Third-Party Apps
     'rest_framework',
+    'axes',               # Protección contra fuerza bruta en login
     'cloudinary_storage', # Necesario para el almacenamiento
     'cloudinary',         # Necesario para las funciones de API de Cloudinary
     
@@ -55,7 +59,7 @@ INSTALLED_APPS = [
 MIDDLEWARE = [
     'django.middleware.security.SecurityMiddleware',
     # WhiteNoise debe ir después de SecurityMiddleware
-    'whitenoise.middleware.WhiteNoiseMiddleware', 
+    'whitenoise.middleware.WhiteNoiseMiddleware',
     'django.contrib.sessions.middleware.SessionMiddleware',
     'django.middleware.common.CommonMiddleware',
     'django.middleware.csrf.CsrfViewMiddleware',
@@ -63,6 +67,7 @@ MIDDLEWARE = [
     'appPH.middleware.AccessLogMiddleware', # <--- Nuevo Logger Middleware
     'django.contrib.messages.middleware.MessageMiddleware',
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
+    'axes.middleware.AxesMiddleware',  # Debe ir al final
 ]
 
 
@@ -97,7 +102,7 @@ WSGI_APPLICATION = 'ProyectoPH.wsgi.application'
 DATABASE_URL_RAW = config('DATABASE_URL', default=None)
 
 if DATABASE_URL_RAW:
-    print(f"DATABASE_URL detectada: {DATABASE_URL_RAW[:15]}...")
+    logger.info("DATABASE_URL detectada.")
     DATABASES = {
         'default': dj_database_url.parse(
             DATABASE_URL_RAW,
@@ -106,7 +111,7 @@ if DATABASE_URL_RAW:
         )
     }
 else:
-    print("DATABASE_URL es None o vacía.")
+    logger.info("DATABASE_URL no configurada. Usando SQLite local.")
     DATABASES = {
         'default': {
             'ENGINE': 'django.db.backends.sqlite3',
@@ -132,7 +137,7 @@ CLOUDINARY_API_SECRET = config('CLOUDINARY_API_SECRET', default=config('API_SECR
 
 # 2. Configuración Base de Cloudinary
 if CLOUDINARY_CLOUD_NAME and CLOUDINARY_API_KEY and CLOUDINARY_API_SECRET:
-    print(f"CREDENCIALES ACEPTADAS. Cloud Name: {CLOUDINARY_CLOUD_NAME}")
+    logger.info("Cloudinary configurado correctamente.")
     
     CLOUDINARY_STORAGE = {
         'CLOUD_NAME': CLOUDINARY_CLOUD_NAME,
@@ -157,10 +162,10 @@ if CLOUDINARY_CLOUD_NAME and CLOUDINARY_API_KEY and CLOUDINARY_API_SECRET:
     # Compatibilidad legacy
     DEFAULT_FILE_STORAGE = 'cloudinary_storage.storage.MediaCloudinaryStorage'
     
-    print("STORAGES: Diccionario 'default' apuntando a Cloudinary.")
+    logger.info("Almacenamiento media: Cloudinary.")
 
 else:
-    print("ALERTA: Sin credenciales. Usando almacenamiento local.")
+    logger.warning("Cloudinary no configurado. Usando almacenamiento local.")
     
     # Configuración Local
     STORAGES = {
@@ -189,6 +194,49 @@ WHITENOISE_MAX_AGE = 60 * 60 * 24 * 365
 LOGIN_URL = 'signin'
 LOGIN_REDIRECT_URL = 'home'
 LOGOUT_REDIRECT_URL = 'signin'
+
+# ----------------------------------------------------------------------
+# BACKENDS DE AUTENTICACIÓN (Axes intercepta intentos de login)
+# ----------------------------------------------------------------------
+AUTHENTICATION_BACKENDS = [
+    'axes.backends.AxesStandaloneBackend',   # Verifica lockout ANTES de autenticar
+    'django.contrib.auth.backends.ModelBackend',  # Backend estándar de Django
+]
+
+# ----------------------------------------------------------------------
+# DJANGO-AXES: Protección contra fuerza bruta
+# ----------------------------------------------------------------------
+AXES_FAILURE_LIMIT = 5               # Bloquear después de 5 intentos fallidos
+AXES_COOLOFF_TIME = 0.5              # Desbloqueo automático después de 30 minutos (0.5 horas)
+AXES_LOCKOUT_PARAMETERS = [['username', 'ip_address']]  # Bloquear por combinación usuario + IP
+AXES_RESET_ON_SUCCESS = True         # Resetear contador al loguearse exitosamente
+AXES_LOCKOUT_CALLABLE = 'appPH.views.axes_lockout_response'  # Vista personalizada de bloqueo
+AXES_ENABLED = True
+
+# ----------------------------------------------------------------------
+# VALIDADORES DE CONTRASEÑA
+# ----------------------------------------------------------------------
+AUTH_PASSWORD_VALIDATORS = [
+    {'NAME': 'django.contrib.auth.password_validation.UserAttributeSimilarityValidator'},
+    {'NAME': 'django.contrib.auth.password_validation.MinimumLengthValidator',
+     'OPTIONS': {'min_length': 8}},
+    {'NAME': 'django.contrib.auth.password_validation.CommonPasswordValidator'},
+    {'NAME': 'django.contrib.auth.password_validation.NumericPasswordValidator'},
+]
+
+# ----------------------------------------------------------------------
+# DRF: Throttling global para endpoints API
+# ----------------------------------------------------------------------
+REST_FRAMEWORK = {
+    'DEFAULT_THROTTLE_CLASSES': [
+        'rest_framework.throttling.AnonRateThrottle',
+        'rest_framework.throttling.UserRateThrottle',
+    ],
+    'DEFAULT_THROTTLE_RATES': {
+        'anon': '20/minute',
+        'user': '60/minute',
+    }
+}
 
 # ----------------------------------------------------------------------
 # SEGURIDAD HTTP (Solo en producción)

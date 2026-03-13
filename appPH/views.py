@@ -59,8 +59,17 @@ def get_tiendas_jurisdiccion(user):
         ids.add(usuario.idEmpleadoFK.idTiendaFK_id)
 
     if rol in ["gerente de área", "gerente regional"]:
+        # Tiendas con gerente de tienda que es subordinado directo
         ids.update(Tienda.objects.filter(
-            idGerenteFK__idJefeFK=usuario
+            idGerenteFK__idJefeFK=usuario, estado=True
+        ).values_list('idTiendaPK', flat=True))
+
+        # Tiendas huérfanas (sin gerente) donde hay un subordinado directo trabajando
+        # (ej: asistente gerencial cuyo idJefeFK apunta a este gerente de área)
+        ids.update(Tienda.objects.filter(
+            idGerenteFK__isnull=True,
+            estado=True,
+            empleado_set__usuario_sistema__idJefeFK=usuario
         ).values_list('idTiendaPK', flat=True))
     elif rol == "administrador":
         ids.update(Tienda.objects.values_list('idTiendaPK', flat=True))
@@ -152,7 +161,6 @@ def home(request):
 
     # 2.2. Buscar Carnets por Vencer (O Vencidos recientemente)
     if tiendas_ids_jurisdiccion:
-        from django.utils.html import escape as html_escape
         hoy = date.today()
         fecha_limite = hoy + timedelta(days=30)
 
@@ -162,18 +170,18 @@ def home(request):
             fechaVencimiento__lte=fecha_limite
         ).select_related('idEmpleadoFK', 'idEmpleadoFK__idTiendaFK').order_by('fechaVencimiento')
 
-        # 2.3. Formatear
+        # 2.3. Formatear (texto plano, sin HTML — el template se encarga del formato)
         for carnet in carnets_proximos:
             dias_restantes = (carnet.fechaVencimiento - hoy).days
-            nombre_safe = html_escape(carnet.idEmpleadoFK.nombres)
+            nombre = carnet.idEmpleadoFK.nombres
 
             if dias_restantes < 0:
                  titulo = "Carnet Vencido"
-                 mensaje = f"El carnet de <strong>{nombre_safe}</strong> venció hace {abs(dias_restantes)} días."
+                 mensaje = f"El carnet de {nombre} venció hace {abs(dias_restantes)} días."
                  tipo_alerta = 'urgente'
             else:
                  titulo = "Vencimiento Próximo"
-                 mensaje = f"El carnet de <strong>{nombre_safe}</strong> vence en {dias_restantes} días."
+                 mensaje = f"El carnet de {nombre} vence en {dias_restantes} días."
                  tipo_alerta = 'urgente' if dias_restantes <= 7 else 'aviso'
 
             notificaciones.append({
@@ -192,10 +200,10 @@ def home(request):
         ).select_related('idTiendaFK')
 
         for emp in empleados_sin_carnet:
-             nombre_safe = html_escape(f"{emp.nombres} {emp.apellidosPater}")
+             nombre = f"{emp.nombres} {emp.apellidosPater}"
              notificaciones.append({
                 'titulo': 'Falta Carnet',
-                'mensaje': f"El empleado <strong>{nombre_safe}</strong> no tiene carnet registrado.",
+                'mensaje': f"El empleado {nombre} no tiene carnet registrado.",
                 'fecha': hoy,
                 'tipo': 'urgente',
                 'url': 'panel_carnets'
@@ -248,55 +256,74 @@ def SignIn(request):
 
     if request.method == 'POST':
         form = AuthenticationForm(request, data=request.POST)
+
+        # Axes intercepta authenticate() via AxesStandaloneBackend.
+        # Si el usuario está bloqueado, authenticate() retorna None aunque
+        # las credenciales sean correctas. form.is_valid() fallará.
         if form.is_valid():
             username = form.cleaned_data.get('username')
             password = form.cleaned_data.get('password')
-            
-            # 1. Verificar credenciales (Usuario/Pass correctos)
-            user = authenticate(username=username, password=password)
-            
+
+            # 1. Verificar credenciales (Axes bloquea aquí si hay lockout)
+            user = authenticate(request=request, username=username, password=password)
+
             if user is not None:
-                # 🛑 2. VALIDACIÓN DE ESTADO (NUEVA LÓGICA) 🛑
+                # 2. VALIDACIÓN DE ESTADO
                 try:
                     perfil = user.cuenta_usuario
-                    
+
                     # Si el estado es False, BLOQUEAR EL ACCESO
                     if not perfil.estado:
-                        # Opción A: Mostrar error y no loguear
                         form.add_error(None, "Tu cuenta está inactiva o pendiente de aprobación.")
                         return render(request, 'html/signin.html', {'form': form})
-                        
-                        # Opción B: Si quieres mandarlos al Lobby para que vean el estado
-                        # login(request, user)
-                        # return redirect('lobby')
 
                 except AttributeError:
                     # El usuario existe en Django pero no tiene perfil 'Usuario'
-                    # Esto suele pasar con superusuarios creados por consola.
-                    # Decidir si permitir o bloquear. Por seguridad, bloqueamos si no es superuser.
                     if not user.is_superuser:
                         form.add_error(None, "Error de perfil. Contacte al administrador.")
                         return render(request, 'html/signin.html', {'form': form})
 
                 # 3. Si pasó la validación, INICIAR SESIÓN
                 login(request, user)
-                
+
                 # Redirección basada en Rol (Pendiente -> Lobby)
-                # Aunque si está inactivo ya lo bloqueamos arriba, esto maneja casos de "Rol Pendiente" pero "Estado Activo"
                 try:
                     if user.cuenta_usuario.idRolFK.nombreRol.lower() == "pendiente":
                         return redirect('lobby')
-                except:
+                except (AttributeError, Usuario.DoesNotExist):
                     pass
 
                 return redirect('home')
             else:
-                # Credenciales inválidas
+                # Credenciales inválidas o cuenta bloqueada por Axes
+                from axes.utils import is_already_locked
+                if is_already_locked(request):
+                    return redirect('signin')
                 form.add_error(None, "Usuario o contraseña incorrectos.")
     else:
         form = AuthenticationForm()
 
-    return render(request, 'html/signin.html', {'form': form})
+    # Verificar si la IP/usuario está bloqueada para mostrar alerta en el template
+    is_locked = False
+    from axes.utils import is_already_locked
+    if request.method == 'POST' and is_already_locked(request):
+        is_locked = True
+
+    return render(request, 'html/signin.html', {'form': form, 'axes_locked': is_locked})
+
+
+def axes_lockout_response(request, credentials, *args, **kwargs):
+    """Vista personalizada cuando Axes bloquea un usuario por exceso de intentos fallidos."""
+    from axes.helpers import get_cool_off
+    from django.conf import settings as conf_settings
+    cooloff_minutes = int(getattr(conf_settings, 'AXES_COOLOFF_TIME', 0.5) * 60)
+    messages.error(
+        request,
+        f"Cuenta bloqueada temporalmente por múltiples intentos fallidos. "
+        f"Intenta de nuevo en {cooloff_minutes} minutos."
+    )
+    form = AuthenticationForm()
+    return render(request, 'html/signin.html', {'form': form, 'axes_locked': True}, status=403)
 
 def signup(request):
 
@@ -503,8 +530,9 @@ class AuditoriaAPIView(APIView):
             return Response({"error": "El tipo de auditoría seleccionado no existe."}, status=status.HTTP_404_NOT_FOUND)
             
         except Exception as e:
-            return Response({"error": f"Error interno: {str(e)}"}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
-        
+            logger.error(f"Error creando auditoría: {e}")
+            return Response({"error": "Error interno del servidor."}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+
         # 🛑 REGLA DE NEGOCIO: UNA SOLA AUDITORÍA ACTIVA
         auditoria_existente = Auditoria.objects.filter(idTiendaFK=tienda_asignada, estado=True).first()
         if auditoria_existente:
@@ -636,7 +664,7 @@ class AuditoriaFinalizarAPIView(APIView):
 
                     requiere_foto = detalle.idPreguntaFK.requiereEvidencia
                     try: estado = int(detalle.verificacion) if detalle.verificacion else 0
-                    except: estado = 0
+                    except (ValueError, TypeError): estado = 0
 
                     # Para la pregunta checklist municipal, la evidencia esta en los sub-items
                     desc_check = (detalle.idPreguntaFK.descripcionPregunta or '').lower()
@@ -659,9 +687,10 @@ class AuditoriaFinalizarAPIView(APIView):
             
             return Response({"id": auditoria.idAuditoriaPK, "resultado_final": puntaje, "tipo_auditoria": auditoria.idTipoFK.nombreTipo, "mensaje": "Finalizada"}, status=status.HTTP_200_OK)
         except ValidationError as e:
-            return Response(e.message_dict if hasattr(e, 'message_dict') else {"error": str(e)}, status=status.HTTP_400_BAD_REQUEST)
+            return Response(e.message_dict if hasattr(e, 'message_dict') else {"error": "Error de validación."}, status=status.HTTP_400_BAD_REQUEST)
         except Exception as e:
-            return Response({"error": str(e)}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+            logger.error(f"Error finalizando auditoría: {e}")
+            return Response({"error": "Error interno del servidor."}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
 
 
 class EvidenciaCreateAPIView(generics.CreateAPIView):
@@ -819,6 +848,11 @@ class CarnetsByTiendaAPIView(APIView):
     permission_classes = [permissions.IsAuthenticated]
 
     def get(self, request, tienda_pk):
+        # Validar que el usuario tiene jurisdicción sobre esta tienda
+        tiendas_permitidas = get_tiendas_jurisdiccion(request.user)
+        if tienda_pk not in tiendas_permitidas:
+            return Response({"error": "Sin permiso sobre esta tienda."}, status=status.HTTP_403_FORBIDDEN)
+
         tienda = get_object_or_404(Tienda, pk=tienda_pk)
         empleados = Empleado.objects.filter(
             idTiendaFK=tienda, estado=True
@@ -1241,6 +1275,25 @@ class UsuarioEstadoUpdateAPIView(generics.UpdateAPIView):
                 return Response({"error": "Sin permiso."}, status=status.HTTP_403_FORBIDDEN)
         except Usuario.DoesNotExist:
             return Response({"error": "Sin permiso."}, status=status.HTTP_403_FORBIDDEN)
+
+        # Validar jurisdicción: solo admins pueden editar cualquier usuario,
+        # los demás solo pueden editar usuarios de sus tiendas
+        if not es_admin:
+            usuario_objetivo = self.get_object()
+            tiendas_permitidas = get_tiendas_jurisdiccion(request.user)
+            tienda_objetivo = getattr(usuario_objetivo.idEmpleadoFK, 'idTiendaFK_id', None) if usuario_objetivo.idEmpleadoFK else None
+
+            # Si el usuario objetivo tiene tienda asignada, verificar que esté en jurisdicción.
+            # Si no tiene tienda (ej: usuario pendiente sin empleado), verificar que el
+            # objetivo sea subordinado directo (idJefeFK) del solicitante.
+            if tienda_objetivo is not None:
+                if tienda_objetivo not in tiendas_permitidas:
+                    return Response({"error": "Sin permiso sobre este usuario."}, status=status.HTTP_403_FORBIDDEN)
+            else:
+                es_subordinado = usuario_objetivo.idJefeFK_id == solicitante.idUsuarioPK if usuario_objetivo.idJefeFK_id else False
+                if not es_subordinado:
+                    return Response({"error": "Sin permiso sobre este usuario."}, status=status.HTTP_403_FORBIDDEN)
+
         return super().update(request, *args, **kwargs)
 
 @login_required(login_url='signin')
@@ -1414,7 +1467,8 @@ def run_migrations(request):
         call_command('migrate', stdout=out)
         return HttpResponse(f"<pre>Migraciones ejecutadas:\n{out.getvalue()}</pre>")
     except Exception as e:
-        return HttpResponse(f"Error al migrar: {str(e)}", status=500)
+        logger.error(f"Error en migración remota: {e}")
+        return HttpResponse("Error al ejecutar migraciones.", status=500)
 
 
 @method_decorator(login_required(login_url='signin'), name='dispatch')
@@ -1463,10 +1517,11 @@ class GestionTiendasView(ListView):
         # 1. Mis propias tiendas (si soy gerente de tienda)
         q_filter = Q(idGerenteFK=usuario)
 
-        # 2. Si es Jefe (Regional/Area), ver las de sus subordinados Y las huérfanas (sin gerente)
+        # 2. Si es Jefe (Regional/Area), ver las de sus subordinados
+        #    y huérfanas donde tenga un subordinado directo trabajando
         if "gerente de área" in rol_lower or "gerente regional" in rol_lower:
             q_filter |= Q(idGerenteFK__idJefeFK=usuario)
-            q_filter |= Q(idGerenteFK__isnull=True)
+            q_filter |= Q(idGerenteFK__isnull=True, empleado_set__usuario_sistema__idJefeFK=usuario)
 
         return Tienda.objects.filter(q_filter, estado=True).select_related('idGerenteFK', 'idGerenteFK__idEmpleadoFK').prefetch_related('empleado_set').distinct().order_by('-idTiendaPK')
 
@@ -1694,8 +1749,11 @@ class GestionEmpleadosView(View):
                 tiene_acceso = True
             elif tienda.idGerenteFK and tienda.idGerenteFK.idJefeFK == usuario: # Gerente de Área (Subordinada)
                 tiene_acceso = True
-            elif tienda.idGerenteFK is None and rol_lower in ["gerente de área", "gerente regional"]: # Tienda Huérfana
-                tiene_acceso = True
+            elif tienda.idGerenteFK is None and rol_lower in ["gerente de área", "gerente regional"]:
+                # Tienda huérfana: solo si tiene un subordinado directo en esa tienda
+                tiene_acceso = Usuario.objects.filter(
+                    idJefeFK=usuario, idEmpleadoFK__idTiendaFK=tienda
+                ).exists()
             
             if not tiene_acceso:
                 # Intento final: Verificar si el usuario es "Asistente" y su tienda asignada coincide
@@ -1781,7 +1839,7 @@ class EmpleadoAPIView(View):
                         # Jefe -> Usuario Actual (Area Manager)
                         try:
                             jefe_directo = Usuario.objects.get(user=request.user)
-                        except: pass
+                        except Usuario.DoesNotExist: pass
                     elif es_asistente:
                          # Jefe -> Gerente de Tienda (o Area Manager si no hay)
                         if tienda_obj and tienda_obj.idGerenteFK:
@@ -1789,7 +1847,7 @@ class EmpleadoAPIView(View):
                         else:
                             try:
                                 jefe_directo = Usuario.objects.get(user=request.user)
-                            except: pass
+                            except Usuario.DoesNotExist: pass
 
                     # 4. Asegurar existencia de USUARIO (Perfil App) y VINCULACIÓN
                     # Buscamos por User (OneToOne)
@@ -1842,13 +1900,15 @@ class EmpleadoAPIView(View):
 
                 return JsonResponse({'success': True, 'id': empleado.idEmpleadoPK})
             except ValidationError as e:
-                 return JsonResponse({'error': str(e)}, status=400)
+                 logger.warning(f"Error validación promoción gerente: {e}")
+                 return JsonResponse({'error': 'Error de validación al promocionar gerente.'}, status=400)
             except Exception as e:
-                 # Catch-all para errores de usuario/rol
-                 return JsonResponse({'error': f"Error al promocionar gerente: {str(e)}"}, status=500)
+                 logger.error(f"Error al promocionar gerente: {e}")
+                 return JsonResponse({'error': 'Error interno del servidor.'}, status=500)
 
         except Exception as e:
-            return JsonResponse({'error': str(e)}, status=500)
+            logger.error(f"Error en gestión de empleados: {e}")
+            return JsonResponse({'error': 'Error interno del servidor.'}, status=500)
 
 
 @method_decorator(login_required(login_url='signin'), name='dispatch')
@@ -1974,7 +2034,8 @@ class TiendaCreateAPIView(View):
             return JsonResponse({'message': 'Tienda creada exitosamente.', 'id': tienda.pk})
 
         except Exception as e:
-            return JsonResponse({'error': str(e)}, status=500)
+            logger.error(f"Error creando tienda: {e}")
+            return JsonResponse({'error': 'Error interno del servidor.'}, status=500)
 
 @method_decorator(login_required(login_url='signin'), name='dispatch')
 class TiendaDeactivateAPIView(View):
@@ -1991,10 +2052,10 @@ class TiendaDeactivateAPIView(View):
             if tienda.idGerenteFK and tienda.idGerenteFK.idJefeFK == usuario:
                 es_jefe_directo = True
             elif tienda.idGerenteFK is None and ("gerente de área" in rol_lower or "gerente regional" in rol_lower):
-                 # Si es huérfana, asumimos que el Area Manager puede gestionarla si tiene jurisdicción
-                 # (Aunque la lógica estricta de jurisdicción podría requerir más chequeos, 
-                 #  para "dar de baja" asumiremos que si la ve en su panel, puede borrarla)
-                 es_jefe_directo = True
+                 # Tienda huérfana: solo si tiene un subordinado directo en esa tienda
+                 es_jefe_directo = Usuario.objects.filter(
+                     idJefeFK=usuario, idEmpleadoFK__idTiendaFK=tienda
+                 ).exists()
 
             if not (es_admin or es_jefe_directo):
                  return JsonResponse({'error': 'No tienes permiso para dar de baja esta tienda.'}, status=403)
@@ -2016,8 +2077,8 @@ class TiendaDeactivateAPIView(View):
             return JsonResponse({'success': True, 'message': 'Tienda dada de baja correctamente.'})
             
         except Exception as e:
-            logger.error(f"❌ ERROR DANDO DE BAJA TIENDA {pk}: {str(e)}")
-            return JsonResponse({'error': str(e)}, status=500)
+            logger.error(f"Error dando de baja tienda {pk}: {e}")
+            return JsonResponse({'error': 'Error interno del servidor.'}, status=500)
 
 @method_decorator(login_required(login_url='signin'), name='dispatch')
 class ConsultaDNIView(View):
@@ -2051,4 +2112,5 @@ class ConsultaDNIView(View):
                 return JsonResponse(res_data)
                 
         except Exception as e:
-            return JsonResponse({'success': False, 'message': str(e)}, status=500)
+            logger.error(f"Error consultando DNI: {e}")
+            return JsonResponse({'success': False, 'message': 'Error al consultar el DNI.'}, status=500)

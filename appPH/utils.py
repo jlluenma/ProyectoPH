@@ -1,11 +1,12 @@
 import os
+import logging
 from datetime import datetime
-# IMPORTA LOS MODELOS NECESARIOS AQUÍ:
 from .models import Tienda, Marca
-from PIL import Image,ImageOps, UnidentifiedImageError
+from PIL import Image, ImageOps, UnidentifiedImageError
 from io import BytesIO
 from django.core.files.uploadedfile import InMemoryUploadedFile
-import sys 
+
+logger = logging.getLogger('appPH')
 
 def get_tienda_path_components(tienda_instance):
     """ Genera los componentes base de la ruta: MARCA/CODIGO_TIENDA """
@@ -91,7 +92,6 @@ def carnet_upload_path(instance, filename):
 # --- FUNCIÓN DE COMPRESIÓN ---
 
 def comprimir_imagen_webp(uploaded_image):
-    print(f"--- [DEBUG] Procesando imagen: {uploaded_image.name} ---")
 
     filename = uploaded_image.name
     if not filename.lower().endswith(('.jpg', '.jpeg', '.png', '.bmp', '.tiff', '.webp')):
@@ -124,7 +124,6 @@ def comprimir_imagen_webp(uploaded_image):
             # Si el nombre es absurdamente largo (más de 30 caracteres), lo cortamos.
             # Esto deja espacio suficiente para las carpetas (Marca/Tienda/Fecha) dentro de los 100 caracteres.
             if len(base_name) > 30:
-                print(f"Nombre muy largo ({len(base_name)}), recortando a 30 caracteres.")
                 base_name = base_name[:30]
             
             new_filename = base_name + '.webp'
@@ -139,10 +138,9 @@ def comprimir_imagen_webp(uploaded_image):
             )
             
             img.close()
-            print(f"--- [DEBUG] Imagen lista: {new_filename} ({new_image.size} bytes) ---")
             return new_image
 
     except Exception as e:
-        print(f"--- [ERROR] Falló compresión: {e} ---")
+        logger.warning(f"Error en compresión de imagen: {e}")
         return uploaded_image
 

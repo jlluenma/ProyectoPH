@@ -1,8 +1,11 @@
 import os
+import logging
 from datetime import datetime
 from django.db import models
 from django.core.exceptions import ValidationError
 from appPH.utils import evidencia_upload_path, comprimir_imagen_webp
+
+logger = logging.getLogger('appPH')
 
 class Evidencia(models.Model):
     idEvidenciaPK = models.AutoField(primary_key=True)
@@ -41,19 +44,14 @@ class Evidencia(models.Model):
                     if nuevo_archivo:
                         self.archivo = nuevo_archivo
                 except Exception as e:
-                    print(f"Error crítico al convertir imagen Evidencia: {e}")
+                    logger.warning(f"Error al convertir imagen Evidencia: {e}")
 
         self.full_clean()
         
         # 1. Guardamos el objeto (aquí se sube el archivo)
         super().save(*args, **kwargs)
         
-        # 2. 🕵️‍♂️ DEBUG: Imprimimos la URL asignada
-        print(f"\n [EVIDENCIA GUARDADA] URL Final: {self.archivo.url}")
-        if "cloudinary" in self.archivo.url:
-            print("ÉXITO: La imagen está en Cloudinary.")
-        else:
-            print("AVISO: La imagen está en local (FileSystem).")
+        logger.debug(f"Evidencia guardada: {self.archivo.url}")
     def __str__(self):
         return f"Evidencia #{self.idEvidenciaPK} - {self.idDetalleFK}"
 

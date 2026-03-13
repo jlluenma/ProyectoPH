@@ -24,3 +24,4 @@ python-decouple
 whitenoise
 cloudinary
 django-cloudinary-storage
+django-axes

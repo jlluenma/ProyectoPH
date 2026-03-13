@@ -1,7 +1,10 @@
+import os
+import logging
 from django.db import models
 from django.core.exceptions import ValidationError
 from appPH.utils import checklist_evidencia_upload_path, comprimir_imagen_webp
-import os
+
+logger = logging.getLogger('appPH')
 
 
 class ChecklistItem(models.Model):
@@ -87,12 +90,12 @@ class EvidenciaChecklist(models.Model):
                     if nuevo_archivo:
                         self.archivo = nuevo_archivo
                 except Exception as e:
-                    print(f"Error al convertir imagen EvidenciaChecklist: {e}")
+                    logger.warning(f"Error al convertir imagen EvidenciaChecklist: {e}")
 
         super().save(*args, **kwargs)
 
         if self.archivo:
-            print(f"\n [EVIDENCIA CHECKLIST GUARDADA] URL Final: {self.archivo.url}")
+            logger.debug(f"EvidenciaChecklist guardada: {self.archivo.url}")
 
     def __str__(self):
         return f"EvidenciaChecklist #{self.idEvidenciaChecklistPK} - Respuesta {self.idChecklistRespuestaFK_id}"
