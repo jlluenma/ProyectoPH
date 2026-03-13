@@ -1601,18 +1601,30 @@ class CarnetImportExcelAPIView(APIView):
                     errores.append({"fila": i, "dni": dni, "razon": "DNI no encontrado en empleados de tu jurisdicción"})
                     continue
 
-                # Verificar si ya tiene carnet vigente
+                # Verificar si ya tiene carnet
                 carnet_existente = getattr(empleado, 'documento_carnet', None)
-                if carnet_existente and carnet_existente.fechaVencimiento and carnet_existente.fechaVencimiento >= hoy:
-                    omitidos.append({
-                        "dni": dni,
-                        "nombre": f"{empleado.nombres} {empleado.apellidosPater}",
-                        "razon": f"Ya tiene carnet vigente (vence {carnet_existente.fechaVencimiento.strftime('%d/%m/%Y')})"
-                    })
-                    continue
-
-                # Crear o actualizar carnet
                 codigo = str(codigo_raw).strip() if codigo_raw and str(codigo_raw).strip() not in ('NO REGISTRADO', '-', '') else None
+
+                if carnet_existente:
+                    # Omitir si los datos son idénticos (ya importado o vigente sin cambios)
+                    misma_fecha = carnet_existente.fechaVencimiento == fecha_vencimiento
+                    mismo_codigo = (carnet_existente.codigo or '') == (codigo or '')
+                    if misma_fecha and mismo_codigo:
+                        omitidos.append({
+                            "dni": dni,
+                            "nombre": f"{empleado.nombres} {empleado.apellidosPater}",
+                            "razon": f"Ya tiene carnet con mismos datos (vence {carnet_existente.fechaVencimiento.strftime('%d/%m/%Y')})"
+                        })
+                        continue
+
+                    # Omitir si tiene carnet vigente con fecha posterior a la del Excel
+                    if carnet_existente.fechaVencimiento and carnet_existente.fechaVencimiento >= hoy and carnet_existente.fechaVencimiento >= fecha_vencimiento:
+                        omitidos.append({
+                            "dni": dni,
+                            "nombre": f"{empleado.nombres} {empleado.apellidosPater}",
+                            "razon": f"Ya tiene carnet vigente más reciente (vence {carnet_existente.fechaVencimiento.strftime('%d/%m/%Y')})"
+                        })
+                        continue
 
                 try:
                     fields = {'fechaVencimiento': fecha_vencimiento}
