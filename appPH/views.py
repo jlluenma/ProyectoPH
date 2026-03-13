@@ -1733,7 +1733,7 @@ class GestionTiendasView(ListView):
         #    y huérfanas donde tenga un subordinado directo trabajando
         if "gerente de área" in rol_lower or "gerente regional" in rol_lower:
             q_filter |= Q(idGerenteFK__idJefeFK=usuario)
-            q_filter |= Q(idGerenteFK__isnull=True, empleado_set__usuario_sistema__idJefeFK=usuario)
+            q_filter |= Q(idGerenteFK__isnull=True, empleado__usuario_sistema__idJefeFK=usuario)
 
         return Tienda.objects.filter(q_filter, estado=True).select_related('idGerenteFK', 'idGerenteFK__idEmpleadoFK').prefetch_related('empleado_set').distinct().order_by('-idTiendaPK')
 
