@@ -103,6 +103,34 @@ Users start as "Pendiente" after signup (redirected to `/lobby/`). Roles: `admin
 
 Multi-tenancy: role-based tienda access — store managers see their store, area/regional managers see multiple stores via `idJefeFK` hierarchy. Orphan stores (no `idGerenteFK`) are visible only to the area/regional manager who has a direct subordinate (`idJefeFK`) working in that store.
 
+### Role Hierarchy (top → bottom)
+
+| Rol | Jurisdicción | Requiere Empleado |
+|-----|-------------|:-----------------:|
+| Administrador | Todas las tiendas | NO |
+| Gerente Regional | Tiendas de subordinados directos + huérfanas con subordinados | Sí |
+| Gerente de Área | Tiendas de subordinados directos + huérfanas con subordinados | Sí |
+| Gerente de Tienda | Solo su tienda (via Empleado.idTiendaFK) | Sí |
+| Asistente Gerencial | Solo su tienda (via Empleado.idTiendaFK) | Sí |
+| Pendiente | Ninguna | Sí |
+
+### Permission System (planned refactor — see `docs/PLAN-ADMIN-PANEL.md`)
+
+**Estado actual:** La mayoría de checks son comparaciones hardcodeadas de `rol_lower == "administrador"` (~30 ocurrencias en views.py). El modelo `Permiso` existe pero solo se usa en `panelAprobacion` y `UsuarioEstadoUpdateAPIView`.
+
+**Plan:** Migrar a permisos granulares `{entidad}_{accion}` (ej: `usuario_editar`, `tienda_crear`, `carnet_escanear`) asignados a roles via M2M. Reemplazar todos los checks hardcodeados por `usuario.tiene_permiso('permiso')`. Ver catálogo completo en `docs/PLAN-ADMIN-PANEL.md` sección 3.
+
+**Paradoja del administrador:** Un admin no necesita ser Empleado. La solución es permitir `idEmpleadoFK=null` para rol administrador y crear una vía alternativa de creación de usuarios (management command `crearadmin` + endpoint admin). Ver `docs/PLAN-ADMIN-PANEL.md` sección 4.
+
+### Admin Panel (planned — branch `feature/admin-panel-permissions`)
+
+Plan completo en `docs/PLAN-ADMIN-PANEL.md`. Resumen de fases:
+- **Fase 0:** Partir `views.py` (~2155 líneas) en módulos (`views/auth.py`, `views/auditorias.py`, etc.) + agregar `django-filter`
+- **Fase 1:** Sistema de permisos granulares — seed data, mixin `PermisoRequeridoMixin`, reemplazar checks hardcodeados
+- **Fase 2:** Panel admin base — `/panel-admin/` con sidebar, dashboard, templates reutilizables
+- **Fase 3:** CRUD de usuarios y roles desde el panel admin
+- **Fase 4:** Paginación, búsqueda y filtros server-side en vistas existentes
+
 ## Security
 
 ### Brute-force protection (django-axes)
