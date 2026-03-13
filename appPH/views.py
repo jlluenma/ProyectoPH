@@ -347,7 +347,12 @@ from django.views.decorators.http import require_POST
 
 @require_POST
 def logout_view(request):
-    logout(request)
+    try:
+        logout(request)
+    except Exception:
+        # Si axes u otro signal falla (ej. tabla inexistente), forzar logout manual
+        logger.error("Error durante logout, forzando cierre de sesión", exc_info=True)
+        request.session.flush()
     return redirect('signin')
 
 @login_required
