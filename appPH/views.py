@@ -1602,23 +1602,22 @@ class CarnetImportExcelAPIView(APIView):
             codigo = str(codigo_raw).strip() if codigo_raw and str(codigo_raw).strip() not in ('NO REGISTRADO', '-', '') else None
 
             try:
+                fields = {'fechaVencimiento': fecha_vencimiento}
+                if codigo:
+                    fields['codigo'] = codigo
+
                 if carnet_existente:
-                    # Actualizar carnet vencido
-                    carnet_existente.fechaVencimiento = fecha_vencimiento
-                    if codigo:
-                        carnet_existente.codigo = codigo
-                    Carnet.objects.filter(pk=carnet_existente.pk).update(
-                        fechaVencimiento=fecha_vencimiento,
-                        **({'codigo': codigo} if codigo else {})
-                    )
+                    Carnet.objects.filter(pk=carnet_existente.pk).update(**fields)
                 else:
-                    # Crear nuevo carnet
-                    Carnet.objects.create(
+                    # Importación: insertar directo sin pasar por save()/clean()
+                    # para permitir datos históricos con fechas vencidas
+                    carnet = Carnet(
                         idEmpleadoFK=empleado,
                         fechaVencimiento=fecha_vencimiento,
                         fechaEmision=None,
                         codigo=codigo
                     )
+                    Carnet.objects.bulk_create([carnet])
 
                 creados.append({
                     "dni": dni,
