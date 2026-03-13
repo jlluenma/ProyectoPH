@@ -6,7 +6,7 @@ from django.template.loader import render_to_string
 from django.contrib.auth import logout, authenticate, login
 from django.contrib.auth.decorators import login_required
 from django.utils.decorators import method_decorator
-from django.db import transaction
+from django.db import transaction, DatabaseError
 from django.contrib.auth.forms import UserCreationForm, AuthenticationForm
 from django.contrib import messages
 from django.utils import timezone
@@ -349,9 +349,9 @@ from django.views.decorators.http import require_POST
 def logout_view(request):
     try:
         logout(request)
-    except Exception:
+    except DatabaseError:
         # Si axes u otro signal falla (ej. tabla inexistente), forzar logout manual
-        logger.error("Error durante logout, forzando cierre de sesión", exc_info=True)
+        logger.error("Error de BD durante logout, forzando cierre de sesión", exc_info=True)
         request.session.flush()
     return redirect('signin')
 

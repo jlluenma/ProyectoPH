@@ -28,8 +28,8 @@ python manage.py test
 # Run a single test
 python manage.py test appPH.tests.TestClassName.test_method_name
 
-# Remote migration (Railway)
-railway run python manage.py migrate
+# Remote migration (Railway) — usar URL pública, NO railway run (no resuelve host interno)
+DATABASE_URL="<DATABASE_PUBLIC_URL>" python manage.py migrate --no-input
 ```
 
 ## Architecture
@@ -143,7 +143,9 @@ Django 5.2, djangorestframework, django-axes (brute-force protection), Pillow (i
 
 ## Deployment
 
-Railway via `Procfile` (Gunicorn). `entrypoint.sh` runs collectstatic + migrate before server start. Docker available (`Dockerfile` uses Python 3.11-slim, installs WeasyPrint system deps). `IN_DOCKER_BUILD=True` env var skips DB-dependent steps during Docker build.
+Railway via `Procfile` (Gunicorn). The Procfile runs `migrate` and `collectstatic` before starting gunicorn. `entrypoint.sh` does the same for Docker-based deploys (ends with `exec "$@"` to pass control to CMD). `Dockerfile` uses Python 3.11-slim with WeasyPrint system deps. `IN_DOCKER_BUILD=True` env var skips DB-dependent steps during Docker build.
+
+**IMPORTANT:** `railway run` executes locally and CANNOT resolve `postgres.railway.internal`. To run migrations on production, use the public DATABASE_URL (`DATABASE_PUBLIC_URL` from the Postgres service variables). The `logout_view` has a `try/except` around `logout()` with fallback to `session.flush()` to prevent axes DB errors from breaking logout.
 
 CSRF trusted origin: `https://proyecto-ph-production.up.railway.app`. WhiteNoise serves static files with 1-year cache (`WHITENOISE_MANIFEST_STRICT = False`). Timezone: `America/Lima`, language: `es-pe`.
 
