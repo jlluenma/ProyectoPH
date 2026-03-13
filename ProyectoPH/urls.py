@@ -20,7 +20,7 @@ from appPH.views import SignIn, home, signup, lobby
 from appPH.views import (
     AuditoriaAPIView, AuditoriaFinalizarAPIView, EvidenciaCreateAPIView,
     DetalleAuditoriaAPIView, AuditoriaCancelarAPIView, UsuarioEstadoUpdateAPIView,
-    CarnetListCreateAPIView, CarnetRetrieveUpdateAPIView,
+    CarnetListCreateAPIView, CarnetRetrieveUpdateAPIView, CarnetImportExcelAPIView,
     ChecklistRespuestaListAPIView, ChecklistRespuestaUpdateAPIView,
     EvidenciaChecklistCreateAPIView, CarnetsByTiendaAPIView)
 from appPH import views
@@ -57,6 +57,7 @@ urlpatterns = [
     path('panel-carnets/', views.panelCarnets, name='panel_carnets'),
     path('api/carnets/', CarnetListCreateAPIView.as_view(), name='carnet-list-create'),
     path('api/carnets/<int:pk>/', CarnetRetrieveUpdateAPIView.as_view(), name='carnet-retrieve-update'),
+    path('api/carnets/import-excel/', CarnetImportExcelAPIView.as_view(), name='carnet-import-excel'),
     path('api/admin/run-migrations/', views.run_migrations, name='run_migrations'),
     path('gestion-tiendas/', views.GestionTiendasView.as_view(), name='gestion_tiendas'),
     path('gestion-tiendas/<int:tienda_id>/empleados/', views.GestionEmpleadosView.as_view(), name='gestion_empleados'),

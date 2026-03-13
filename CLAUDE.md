@@ -57,6 +57,8 @@ Single ~2155-line views file. Function-based views (camelCase) render pages; cla
 
 Key helper functions: `get_tiendas_jurisdiccion()` (returns set of tienda IDs the user can access — includes subordinate stores and orphan stores with a direct subordinate), `check_and_expire_audit()` (auto-closes after 24h), `csrf_failure_view()` (redirects with warning), `axes_lockout_response()` (custom lockout view for brute-force protection), `generate_pie_chart_svg()` (SVG charts for PDF reports).
 
+`CarnetImportExcelAPIView` (`POST /api/carnets/import-excel/`) — Bulk import carnets from `.xlsx` files. Detects columns dynamically by header name (DNI, Carnet de Sanidad, Fecha Expiración). Matches employees by DNI within the user's jurisdiction. Creates new carnets or updates expired ones; skips employees with valid carnets. Returns detailed summary (created/skipped/errors). Uses `openpyxl`.
+
 ### Serializers (`appPH/serializers.py`)
 DRF serializers handle validation and atomic creation: `AuditoriaCreacionSerializer` (bulk-creates DetalleAuditoria), `EvidenciaSerializer`, `DetalleAuditoriaSerializer` (blocks changes to finalized audits), `CarnetSerializer` (date validation), `ChecklistRespuestaSerializer` (8 read-only fields from related ChecklistItem).
 
@@ -135,7 +137,7 @@ Required: `SECRET_KEY`, `DEBUG`, `ALLOWED_HOSTS`. Optional: `DATABASE_URL`, `CLO
 
 ## Key Dependencies
 
-Django 5.2, djangorestframework, django-axes (brute-force protection), Pillow (image processing), WeasyPrint (PDF generation — requires Cairo/Pango system deps), dj-database-url, cloudinary + django-cloudinary-storage, whitenoise (static serving), gunicorn, python-decouple.
+Django 5.2, djangorestframework, django-axes (brute-force protection), Pillow (image processing), WeasyPrint (PDF generation — requires Cairo/Pango system deps), dj-database-url, cloudinary + django-cloudinary-storage, whitenoise (static serving), gunicorn, python-decouple, openpyxl (Excel import for carnets).
 
 ## Deployment
 

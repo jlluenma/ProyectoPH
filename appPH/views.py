@@ -296,8 +296,8 @@ def SignIn(request):
                 return redirect('home')
             else:
                 # Credenciales inválidas o cuenta bloqueada por Axes
-                from axes.utils import is_already_locked
-                if is_already_locked(request):
+                from axes.handlers.proxy import AxesProxyHandler
+                if AxesProxyHandler.is_locked(request):
                     return redirect('signin')
                 form.add_error(None, "Usuario o contraseña incorrectos.")
     else:
@@ -305,8 +305,8 @@ def SignIn(request):
 
     # Verificar si la IP/usuario está bloqueada para mostrar alerta en el template
     is_locked = False
-    from axes.utils import is_already_locked
-    if request.method == 'POST' and is_already_locked(request):
+    from axes.handlers.proxy import AxesProxyHandler
+    if request.method == 'POST' and AxesProxyHandler.is_locked(request):
         is_locked = True
 
     return render(request, 'html/signin.html', {'form': form, 'axes_locked': is_locked})
@@ -1454,6 +1454,166 @@ class CarnetRetrieveUpdateAPIView(generics.RetrieveUpdateAPIView):
         except Exception as e:
             logger.error(f"Error actualizando carnet: {e}")
             return Response({"error": "Error al actualizar."}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+
+
+class CarnetImportExcelAPIView(APIView):
+    """
+    POST /api/carnets/import-excel/
+    Importa carnets desde un archivo Excel (.xlsx).
+    Hoja esperada: 'Detallado' (o la primera hoja con columnas DNI + Fecha Expiración).
+    Solo crea carnets para empleados en la jurisdicción del usuario que no tengan carnet vigente.
+    """
+    permission_classes = [permissions.IsAuthenticated]
+    parser_classes = (MultiPartParser, FormParser)
+
+    def post(self, request):
+        archivo = request.FILES.get('archivo')
+        if not archivo:
+            return Response({"error": "No se envió ningún archivo."}, status=status.HTTP_400_BAD_REQUEST)
+
+        if not archivo.name.endswith(('.xlsx', '.xls')):
+            return Response({"error": "Formato no soportado. Sube un archivo .xlsx"}, status=status.HTTP_400_BAD_REQUEST)
+
+        try:
+            import openpyxl
+            wb = openpyxl.load_workbook(archivo, read_only=True, data_only=True)
+        except Exception:
+            logger.error("Error al leer archivo Excel para importación de carnets")
+            return Response({"error": "No se pudo leer el archivo Excel."}, status=status.HTTP_400_BAD_REQUEST)
+
+        # Buscar la hoja 'Detallado' o usar la primera
+        ws = wb['Detallado'] if 'Detallado' in wb.sheetnames else wb.active
+
+        # Detectar columnas por encabezado
+        col_map = {}
+        header_row = None
+        for row in ws.iter_rows(min_row=1, max_row=10, values_only=False):
+            for cell in row:
+                val = str(cell.value or '').strip().upper()
+                if 'DNI' == val:
+                    col_map['dni'] = cell.column - 1
+                elif 'CARNET' in val and 'SANIDAD' in val:
+                    col_map['codigo'] = cell.column - 1
+                elif 'FECHA' in val and ('EXPIRA' in val or 'VENC' in val):
+                    col_map['fecha_vencimiento'] = cell.column - 1
+            if 'dni' in col_map and 'fecha_vencimiento' in col_map:
+                header_row = cell.row
+                break
+
+        if 'dni' not in col_map or 'fecha_vencimiento' not in col_map:
+            wb.close()
+            return Response({
+                "error": "No se encontraron las columnas requeridas (DNI y Fecha Expiración/Vencimiento) en el archivo."
+            }, status=status.HTTP_400_BAD_REQUEST)
+
+        # Obtener jurisdicción del usuario
+        tiendas_permitidas = get_tiendas_jurisdiccion(request.user)
+        if not tiendas_permitidas:
+            wb.close()
+            return Response({"error": "No tienes tiendas bajo tu jurisdicción."}, status=status.HTTP_403_FORBIDDEN)
+
+        # Pre-cargar empleados de la jurisdicción indexados por DNI
+        empleados_jurisdiccion = Empleado.objects.filter(
+            idTiendaFK_id__in=tiendas_permitidas, estado=True
+        ).select_related('documento_carnet')
+        empleados_por_dni = {emp.dni: emp for emp in empleados_jurisdiccion if emp.dni}
+
+        creados = []
+        omitidos = []
+        errores = []
+        hoy = date.today()
+
+        rows = list(ws.iter_rows(min_row=header_row + 1, values_only=True))
+        wb.close()
+
+        for i, row_data in enumerate(rows, start=header_row + 1):
+            dni_raw = row_data[col_map['dni']] if col_map['dni'] < len(row_data) else None
+            if not dni_raw:
+                continue
+
+            dni = str(dni_raw).strip()
+            codigo_raw = row_data[col_map.get('codigo', -1)] if col_map.get('codigo', -1) < len(row_data) else None
+            fecha_raw = row_data[col_map['fecha_vencimiento']] if col_map['fecha_vencimiento'] < len(row_data) else None
+
+            # Parsear fecha de vencimiento
+            fecha_vencimiento = None
+            if fecha_raw:
+                if isinstance(fecha_raw, datetime):
+                    fecha_vencimiento = fecha_raw.date()
+                elif isinstance(fecha_raw, date):
+                    fecha_vencimiento = fecha_raw
+                else:
+                    fecha_str = str(fecha_raw).strip()
+                    for fmt in ('%d/%m/%Y', '%Y-%m-%d', '%d-%m-%Y'):
+                        try:
+                            fecha_vencimiento = datetime.strptime(fecha_str, fmt).date()
+                            break
+                        except ValueError:
+                            continue
+
+            if not fecha_vencimiento:
+                errores.append({"fila": i, "dni": dni, "razon": "Fecha de vencimiento inválida o vacía"})
+                continue
+
+            # Buscar empleado
+            empleado = empleados_por_dni.get(dni)
+            if not empleado:
+                errores.append({"fila": i, "dni": dni, "razon": "DNI no encontrado en empleados de tu jurisdicción"})
+                continue
+
+            # Verificar si ya tiene carnet vigente
+            carnet_existente = getattr(empleado, 'documento_carnet', None)
+            if carnet_existente and carnet_existente.fechaVencimiento and carnet_existente.fechaVencimiento >= hoy:
+                omitidos.append({
+                    "dni": dni,
+                    "nombre": f"{empleado.nombres} {empleado.apellidosPater}",
+                    "razon": f"Ya tiene carnet vigente (vence {carnet_existente.fechaVencimiento.strftime('%d/%m/%Y')})"
+                })
+                continue
+
+            # Crear o actualizar carnet
+            codigo = str(codigo_raw).strip() if codigo_raw and str(codigo_raw).strip() not in ('NO REGISTRADO', '-', '') else None
+
+            try:
+                if carnet_existente:
+                    # Actualizar carnet vencido
+                    carnet_existente.fechaVencimiento = fecha_vencimiento
+                    if codigo:
+                        carnet_existente.codigo = codigo
+                    Carnet.objects.filter(pk=carnet_existente.pk).update(
+                        fechaVencimiento=fecha_vencimiento,
+                        **({'codigo': codigo} if codigo else {})
+                    )
+                else:
+                    # Crear nuevo carnet
+                    Carnet.objects.create(
+                        idEmpleadoFK=empleado,
+                        fechaVencimiento=fecha_vencimiento,
+                        fechaEmision=None,
+                        codigo=codigo
+                    )
+
+                creados.append({
+                    "dni": dni,
+                    "nombre": f"{empleado.nombres} {empleado.apellidosPater}",
+                    "fecha_vencimiento": fecha_vencimiento.strftime('%d/%m/%Y'),
+                    "accion": "actualizado" if carnet_existente else "creado"
+                })
+            except Exception as e:
+                logger.error(f"Error importando carnet para DNI {dni}: {e}")
+                errores.append({"fila": i, "dni": dni, "razon": "Error al guardar en base de datos"})
+
+        return Response({
+            "resumen": {
+                "creados": len(creados),
+                "omitidos": len(omitidos),
+                "errores": len(errores),
+                "total_procesados": len(creados) + len(omitidos) + len(errores)
+            },
+            "creados": creados,
+            "omitidos": omitidos,
+            "errores": errores
+        }, status=status.HTTP_200_OK)
 
 
 @login_required

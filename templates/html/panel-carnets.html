@@ -22,15 +22,25 @@
         <p class="text-gray-500 dark:text-gray-400 mt-2">Revisando {{ reporte_tiendas|length }} tienda(s) bajo tu jurisdicción.</p>
     </div>
 
-    <a href="{% url 'reporte_carnets_pdf' %}" download
-        class="inline-flex items-center bg-pizza-red hover:bg-red-700 text-white font-bold py-2 px-4 rounded-lg shadow-md transition-colors">
-        <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 mr-2" fill="none" viewBox="0 0 24 24"
-            stroke="currentColor">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 011.414.586l4.293 4.293a1 1 0 01.586 1.414V19a2 2 0 01-2 2z" />
-        </svg>
-        Descargar Reporte PDF
-    </a>
+    <div class="flex flex-col sm:flex-row gap-3">
+        <button onclick="document.getElementById('importExcelModal').classList.remove('hidden')"
+            class="inline-flex items-center bg-green-600 hover:bg-green-700 text-white font-bold py-2 px-4 rounded-lg shadow-md transition-colors">
+            <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 mr-2" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                    d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12" />
+            </svg>
+            Importar Excel
+        </button>
+        <a href="{% url 'reporte_carnets_pdf' %}" download
+            class="inline-flex items-center bg-pizza-red hover:bg-red-700 text-white font-bold py-2 px-4 rounded-lg shadow-md transition-colors">
+            <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 mr-2" fill="none" viewBox="0 0 24 24"
+                stroke="currentColor">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                    d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 011.414.586l4.293 4.293a1 1 0 01.586 1.414V19a2 2 0 01-2 2z" />
+            </svg>
+            Descargar Reporte PDF
+        </a>
+    </div>
 </div>
 
 {# Se puede sumar aquí el total de faltantes de todas las tiendas para una alerta global si es necesario #}
@@ -187,6 +197,46 @@
                         <button type="submit" id="saveCarnetBtn"
                             class="bg-blue-600 hover:bg-blue-700 text-white py-2 px-4 rounded-lg transition-colors">Guardar
                             Carnet</button>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<div id="importExcelModal" class="fixed inset-0 z-[100] hidden bg-black bg-opacity-75 overflow-y-auto">
+    <div class="flex items-center justify-center min-h-screen p-4">
+        <div class="relative w-full max-w-2xl bg-white dark:bg-gray-800 rounded-lg shadow-2xl p-6">
+
+            <h2 class="text-2xl font-bold text-gray-900 dark:text-gray-100 mb-2">Importar Carnets desde Excel</h2>
+            <p class="text-sm text-gray-500 dark:text-gray-400 mb-4">
+                Sube un archivo <strong>.xlsx</strong> con las columnas <strong>DNI</strong> y <strong>Fecha Expiración/Vencimiento</strong>.
+                Solo se crearán carnets para empleados de tus tiendas que no tengan uno vigente.
+            </p>
+
+            <form id="importExcelForm" enctype="multipart/form-data">
+                {% csrf_token %}
+                <div class="space-y-4">
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Archivo Excel</label>
+                        <input type="file" id="excelFile" name="archivo" accept=".xlsx,.xls" required
+                            class="block w-full text-sm text-gray-500 dark:text-gray-400 file:mr-4 file:py-2 file:px-4 file:rounded-md file:border-0 file:bg-green-50 file:text-green-700 dark:file:bg-green-900/40 dark:file:text-green-300 hover:file:bg-green-100 dark:hover:file:bg-green-900/60">
+                    </div>
+
+                    <div id="importResults" class="hidden">
+                        <div id="importSummary" class="p-4 rounded-lg bg-gray-50 dark:bg-gray-700 mb-3"></div>
+                        <div id="importDetails" class="max-h-60 overflow-y-auto custom-scrollbar text-sm space-y-2"></div>
+                    </div>
+
+                    <div class="flex justify-end pt-4 gap-3">
+                        <button type="button" onclick="closeImportModal()"
+                            class="bg-gray-200 hover:bg-gray-300 dark:bg-gray-700 dark:hover:bg-gray-600 text-gray-800 dark:text-gray-200 py-2 px-4 rounded-lg transition-colors">
+                            Cerrar
+                        </button>
+                        <button type="submit" id="importBtn"
+                            class="bg-green-600 hover:bg-green-700 text-white py-2 px-4 rounded-lg transition-colors">
+                            Importar
+                        </button>
                     </div>
                 </div>
             </form>
@@ -366,6 +416,99 @@
             });
         });
     });
+
+    // ---------------------------------------------------------
+    // 3. IMPORTACIÓN EXCEL
+    // ---------------------------------------------------------
+    window.closeImportModal = function() {
+        $('#importExcelModal').addClass('hidden');
+        // No resetear resultados si ya importó, para que pueda revisarlos
+    };
+
+    $(document).on('submit', '#importExcelForm', function(e) {
+        e.preventDefault();
+
+        const fileInput = $('#excelFile')[0];
+        if (!fileInput.files.length) return;
+
+        const btn = $('#importBtn');
+        btn.prop('disabled', true).text('Procesando...');
+        $('#importResults').addClass('hidden');
+
+        const formData = new FormData();
+        formData.append('archivo', fileInput.files[0]);
+
+        $.ajax({
+            url: "{% url 'carnet-import-excel' %}",
+            type: 'POST',
+            data: formData,
+            headers: { 'X-CSRFToken': csrftoken },
+            processData: false,
+            contentType: false,
+            success: function(data) {
+                btn.prop('disabled', false).text('Importar');
+                renderImportResults(data);
+            },
+            error: function(xhr) {
+                btn.prop('disabled', false).text('Importar');
+                const msg = xhr.responseJSON?.error || 'Error desconocido al procesar el archivo.';
+                $('#importSummary').html(`<p class="text-red-600 font-bold">${msg}</p>`);
+                $('#importDetails').empty();
+                $('#importResults').removeClass('hidden');
+            }
+        });
+    });
+
+    function renderImportResults(data) {
+        const r = data.resumen;
+        let summaryHtml = `
+            <div class="grid grid-cols-3 gap-3 text-center">
+                <div class="p-2 rounded-lg bg-green-100 dark:bg-green-900/30">
+                    <p class="text-2xl font-bold text-green-700 dark:text-green-400">${r.creados}</p>
+                    <p class="text-xs text-green-600 dark:text-green-500">Importados</p>
+                </div>
+                <div class="p-2 rounded-lg bg-yellow-100 dark:bg-yellow-900/30">
+                    <p class="text-2xl font-bold text-yellow-700 dark:text-yellow-400">${r.omitidos}</p>
+                    <p class="text-xs text-yellow-600 dark:text-yellow-500">Omitidos (vigentes)</p>
+                </div>
+                <div class="p-2 rounded-lg bg-red-100 dark:bg-red-900/30">
+                    <p class="text-2xl font-bold text-red-700 dark:text-red-400">${r.errores}</p>
+                    <p class="text-xs text-red-600 dark:text-red-500">Errores</p>
+                </div>
+            </div>`;
+        $('#importSummary').html(summaryHtml);
+
+        let detailsHtml = '';
+
+        if (data.creados.length) {
+            detailsHtml += '<p class="font-semibold text-green-700 dark:text-green-400 mt-2">Importados:</p>';
+            data.creados.forEach(c => {
+                detailsHtml += `<p class="text-gray-700 dark:text-gray-300 ml-2">- ${c.nombre} (${c.dni}) — Vence: ${c.fecha_vencimiento} <span class="text-xs text-gray-400">[${c.accion}]</span></p>`;
+            });
+        }
+        if (data.omitidos.length) {
+            detailsHtml += '<p class="font-semibold text-yellow-700 dark:text-yellow-400 mt-2">Omitidos:</p>';
+            data.omitidos.forEach(o => {
+                detailsHtml += `<p class="text-gray-700 dark:text-gray-300 ml-2">- ${o.nombre} (${o.dni}) — ${o.razon}</p>`;
+            });
+        }
+        if (data.errores.length) {
+            detailsHtml += '<p class="font-semibold text-red-700 dark:text-red-400 mt-2">Errores:</p>';
+            data.errores.forEach(e => {
+                detailsHtml += `<p class="text-gray-700 dark:text-gray-300 ml-2">- Fila ${e.fila}: DNI ${e.dni} — ${e.razon}</p>`;
+            });
+        }
+
+        $('#importDetails').html(detailsHtml);
+        $('#importResults').removeClass('hidden');
+
+        // Si se crearon carnets, recargar después de que el usuario revise
+        if (r.creados > 0) {
+            $('#importBtn').text('Cerrar y Recargar').off('click').on('click', function() {
+                window.location.reload();
+            }).prop('type', 'button');
+        }
+    }
 </script>
 
 
