@@ -1495,6 +1495,17 @@ class CarnetImportExcelAPIView(APIView):
         if header[:4] != b'PK\x03\x04':
             return Response({"error": "El archivo no es un Excel válido (.xlsx)."}, status=status.HTTP_400_BAD_REQUEST)
 
+        # Validar tamaño descomprimido para prevenir zip bombs
+        import zipfile
+        try:
+            with zipfile.ZipFile(archivo) as zf:
+                total_uncompressed = sum(zi.file_size for zi in zf.infolist())
+                if total_uncompressed > 50 * 1024 * 1024:  # 50 MB límite descomprimido
+                    return Response({"error": "El archivo excede el tamaño descomprimido permitido."}, status=status.HTTP_400_BAD_REQUEST)
+        except zipfile.BadZipFile:
+            return Response({"error": "El archivo no es un Excel válido (.xlsx)."}, status=status.HTTP_400_BAD_REQUEST)
+        archivo.seek(0)
+
         try:
             import openpyxl
             wb = openpyxl.load_workbook(archivo, read_only=True, data_only=True)
@@ -1509,6 +1520,7 @@ class CarnetImportExcelAPIView(APIView):
         col_map = {}
         header_row = None
         for row in ws.iter_rows(min_row=1, max_row=10, values_only=False):
+            current_row_num = row[0].row
             for cell in row:
                 val = str(cell.value or '').strip().upper()
                 if 'DNI' == val:
@@ -1518,7 +1530,7 @@ class CarnetImportExcelAPIView(APIView):
                 elif 'FECHA' in val and ('EXPIRA' in val or 'VENC' in val):
                     col_map['fecha_vencimiento'] = cell.column - 1
             if 'dni' in col_map and 'fecha_vencimiento' in col_map:
-                header_row = cell.row
+                header_row = current_row_num
                 break
 
         if 'dni' not in col_map or 'fecha_vencimiento' not in col_map:
@@ -1553,81 +1565,84 @@ class CarnetImportExcelAPIView(APIView):
             rows.append(row_data)
         wb.close()
 
-        for i, row_data in enumerate(rows, start=header_row + 1):
-            dni_raw = row_data[col_map['dni']] if col_map['dni'] < len(row_data) else None
-            if not dni_raw:
-                continue
+        with transaction.atomic():
+            for i, row_data in enumerate(rows, start=header_row + 1):
+                dni_raw = row_data[col_map['dni']] if col_map['dni'] < len(row_data) else None
+                if not dni_raw:
+                    continue
 
-            dni = str(dni_raw).strip()
-            codigo_raw = row_data[col_map.get('codigo', -1)] if col_map.get('codigo', -1) < len(row_data) else None
-            fecha_raw = row_data[col_map['fecha_vencimiento']] if col_map['fecha_vencimiento'] < len(row_data) else None
+                dni = str(dni_raw).strip()
+                codigo_idx = col_map.get('codigo')
+                codigo_raw = row_data[codigo_idx] if codigo_idx is not None and codigo_idx < len(row_data) else None
+                fecha_raw = row_data[col_map['fecha_vencimiento']] if col_map['fecha_vencimiento'] < len(row_data) else None
 
-            # Parsear fecha de vencimiento
-            fecha_vencimiento = None
-            if fecha_raw:
-                if isinstance(fecha_raw, datetime):
-                    fecha_vencimiento = fecha_raw.date()
-                elif isinstance(fecha_raw, date):
-                    fecha_vencimiento = fecha_raw
-                else:
-                    fecha_str = str(fecha_raw).strip()
-                    for fmt in ('%d/%m/%Y', '%Y-%m-%d', '%d-%m-%Y'):
-                        try:
-                            fecha_vencimiento = datetime.strptime(fecha_str, fmt).date()
-                            break
-                        except ValueError:
-                            continue
+                # Parsear fecha de vencimiento
+                fecha_vencimiento = None
+                if fecha_raw:
+                    if isinstance(fecha_raw, datetime):
+                        fecha_vencimiento = fecha_raw.date()
+                    elif isinstance(fecha_raw, date):
+                        fecha_vencimiento = fecha_raw
+                    else:
+                        fecha_str = str(fecha_raw).strip()
+                        for fmt in ('%d/%m/%Y', '%Y-%m-%d', '%d-%m-%Y'):
+                            try:
+                                fecha_vencimiento = datetime.strptime(fecha_str, fmt).date()
+                                break
+                            except ValueError:
+                                continue
 
-            if not fecha_vencimiento:
-                errores.append({"fila": i, "dni": dni, "razon": "Fecha de vencimiento inválida o vacía"})
-                continue
+                if not fecha_vencimiento:
+                    errores.append({"fila": i, "dni": dni, "razon": "Fecha de vencimiento inválida o vacía"})
+                    continue
 
-            # Buscar empleado
-            empleado = empleados_por_dni.get(dni)
-            if not empleado:
-                errores.append({"fila": i, "dni": dni, "razon": "DNI no encontrado en empleados de tu jurisdicción"})
-                continue
+                # Buscar empleado
+                empleado = empleados_por_dni.get(dni)
+                if not empleado:
+                    errores.append({"fila": i, "dni": dni, "razon": "DNI no encontrado en empleados de tu jurisdicción"})
+                    continue
 
-            # Verificar si ya tiene carnet vigente
-            carnet_existente = getattr(empleado, 'documento_carnet', None)
-            if carnet_existente and carnet_existente.fechaVencimiento and carnet_existente.fechaVencimiento >= hoy:
-                omitidos.append({
-                    "dni": dni,
-                    "nombre": f"{empleado.nombres} {empleado.apellidosPater}",
-                    "razon": f"Ya tiene carnet vigente (vence {carnet_existente.fechaVencimiento.strftime('%d/%m/%Y')})"
-                })
-                continue
+                # Verificar si ya tiene carnet vigente
+                carnet_existente = getattr(empleado, 'documento_carnet', None)
+                if carnet_existente and carnet_existente.fechaVencimiento and carnet_existente.fechaVencimiento >= hoy:
+                    omitidos.append({
+                        "dni": dni,
+                        "nombre": f"{empleado.nombres} {empleado.apellidosPater}",
+                        "razon": f"Ya tiene carnet vigente (vence {carnet_existente.fechaVencimiento.strftime('%d/%m/%Y')})"
+                    })
+                    continue
 
-            # Crear o actualizar carnet
-            codigo = str(codigo_raw).strip() if codigo_raw and str(codigo_raw).strip() not in ('NO REGISTRADO', '-', '') else None
+                # Crear o actualizar carnet
+                codigo = str(codigo_raw).strip() if codigo_raw and str(codigo_raw).strip() not in ('NO REGISTRADO', '-', '') else None
 
-            try:
-                fields = {'fechaVencimiento': fecha_vencimiento}
-                if codigo:
-                    fields['codigo'] = codigo
+                try:
+                    fields = {'fechaVencimiento': fecha_vencimiento}
+                    if codigo:
+                        fields['codigo'] = codigo
 
-                if carnet_existente:
-                    Carnet.objects.filter(pk=carnet_existente.pk).update(**fields)
-                else:
-                    # Importación: insertar directo sin pasar por save()/clean()
-                    # para permitir datos históricos con fechas vencidas
-                    carnet = Carnet(
-                        idEmpleadoFK=empleado,
-                        fechaVencimiento=fecha_vencimiento,
-                        fechaEmision=None,
-                        codigo=codigo
-                    )
-                    Carnet.objects.bulk_create([carnet])
+                    if carnet_existente:
+                        Carnet.objects.filter(pk=carnet_existente.pk).update(**fields)
+                    else:
+                        # Importación: insertar directo sin pasar por save()/clean()
+                        # para permitir datos históricos con fechas vencidas.
+                        # clean() bloquea fechaVencimiento pasada, pero en migración es válido.
+                        carnet = Carnet(
+                            idEmpleadoFK=empleado,
+                            fechaVencimiento=fecha_vencimiento,
+                            fechaEmision=None,
+                            codigo=codigo
+                        )
+                        Carnet.objects.bulk_create([carnet])
 
-                creados.append({
-                    "dni": dni,
-                    "nombre": f"{empleado.nombres} {empleado.apellidosPater}",
-                    "fecha_vencimiento": fecha_vencimiento.strftime('%d/%m/%Y'),
-                    "accion": "actualizado" if carnet_existente else "creado"
-                })
-            except Exception as e:
-                logger.error(f"Error importando carnet para DNI {dni}: {e}")
-                errores.append({"fila": i, "dni": dni, "razon": "Error al guardar en base de datos"})
+                    creados.append({
+                        "dni": dni,
+                        "nombre": f"{empleado.nombres} {empleado.apellidosPater}",
+                        "fecha_vencimiento": fecha_vencimiento.strftime('%d/%m/%Y'),
+                        "accion": "actualizado" if carnet_existente else "creado"
+                    })
+                except Exception as e:
+                    logger.error(f"Error importando carnet para DNI {dni}: {e}")
+                    errores.append({"fila": i, "dni": dni, "razon": "Error al guardar en base de datos"})
 
         return Response({
             "resumen": {
