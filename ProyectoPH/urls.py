@@ -21,6 +21,7 @@ from appPH.views import (
     AuditoriaAPIView, AuditoriaFinalizarAPIView, EvidenciaCreateAPIView,
     DetalleAuditoriaAPIView, AuditoriaCancelarAPIView, UsuarioEstadoUpdateAPIView,
     CarnetListCreateAPIView, CarnetRetrieveUpdateAPIView, CarnetImportExcelAPIView,
+    EmpleadoImportExcelAPIView,
     ChecklistRespuestaListAPIView, ChecklistRespuestaUpdateAPIView,
     EvidenciaChecklistCreateAPIView, CarnetsByTiendaAPIView)
 from appPH import views
@@ -62,6 +63,7 @@ urlpatterns = [
     path('gestion-tiendas/', views.GestionTiendasView.as_view(), name='gestion_tiendas'),
     path('gestion-tiendas/<int:tienda_id>/empleados/', views.GestionEmpleadosView.as_view(), name='gestion_empleados'),
     path('api/empleados/save/', views.EmpleadoAPIView.as_view(), name='empleado_api'),
+    path('api/empleados/import-excel/', EmpleadoImportExcelAPIView.as_view(), name='empleado-import-excel'),
     path('api/tiendas/create/', views.TiendaCreateAPIView.as_view(), name='tienda_create_api'),
     path('api/tiendas/<int:pk>/deactivate/', views.TiendaDeactivateAPIView.as_view(), name='tienda_deactivate_api'),
     path('reporte-carnets-pdf/', views.generar_reporte_carnets_pdf, name='reporte_carnets_pdf'),

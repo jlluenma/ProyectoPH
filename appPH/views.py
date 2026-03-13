@@ -2123,6 +2123,295 @@ class EmpleadoAPIView(View):
             return JsonResponse({'error': 'Error interno del servidor.'}, status=500)
 
 
+class EmpleadoImportExcelAPIView(APIView):
+    """
+    POST /api/empleados/import-excel/
+    Importa empleados desde un archivo Excel (.xlsx) para una tienda específica.
+    Filtra filas por codigoTienda, consulta RENIEC por DNI, crea empleados nuevos.
+    """
+    permission_classes = [permissions.IsAuthenticated]
+    parser_classes = (MultiPartParser, FormParser)
+
+    MAX_FILE_SIZE = 5 * 1024 * 1024
+    MAX_ROWS = 1000
+
+    CARGO_MAP = {
+        'asistente de tienda': 'Asistente gerencial',
+        'asistente': 'Asistente gerencial',
+        'entrenador ph': 'Entrenador',
+        'entrenador': 'Entrenador',
+        'gerente de tienda': 'Gerente de tienda',
+    }
+
+    def _map_cargo(self, cargo_irest, cargo_micros):
+        """Mapea cargo del Excel al cargo del sistema."""
+        for raw in [cargo_irest, cargo_micros]:
+            if not raw:
+                continue
+            raw_lower = raw.strip().lower()
+            # Buscar coincidencia exacta primero
+            if raw_lower in self.CARGO_MAP:
+                return self.CARGO_MAP[raw_lower]
+            # Buscar coincidencia parcial
+            for key, val in self.CARGO_MAP.items():
+                if key in raw_lower:
+                    return val
+            # Heurísticas por palabras clave
+            if 'part time' in raw_lower or 'part-time' in raw_lower:
+                return 'Part-time'
+            if 'full time' in raw_lower or 'full-time' in raw_lower:
+                return 'Full-time'
+        return 'Part-time'  # Default seguro
+
+    def _consultar_reniec(self, dni):
+        """Consulta la API de RENIEC para obtener nombres por DNI."""
+        import json as json_mod
+        import urllib.request
+        from decouple import config as env_config
+
+        token = env_config('APIPERU_TOKEN', default='')
+        if not token:
+            return None
+
+        try:
+            url = "https://apiperu.dev/api/dni"
+            payload = json_mod.dumps({'dni': dni}).encode('utf-8')
+            req = urllib.request.Request(url, data=payload, headers={
+                'Content-Type': 'application/json',
+                'Authorization': f'Bearer {token}'
+            })
+            with urllib.request.urlopen(req, timeout=10) as response:
+                res_data = json_mod.loads(response.read().decode('utf-8'))
+                if res_data.get('success') and res_data.get('data'):
+                    data = res_data['data']
+                    return {
+                        'nombres': data.get('nombres', ''),
+                        'apellido_paterno': data.get('apellido_paterno', ''),
+                        'apellido_materno': data.get('apellido_materno', ''),
+                    }
+        except Exception as e:
+            logger.warning(f"RENIEC lookup falló para DNI {dni}: {e}")
+        return None
+
+    def _parsear_nombre_excel(self, nombre_completo):
+        """Parsea 'NOMBRES APELLIDO1 APELLIDO2' del Excel como fallback."""
+        partes = nombre_completo.strip().split() if nombre_completo else []
+        if len(partes) >= 3:
+            # Heurística: últimas 2 palabras son apellidos
+            return {
+                'nombres': ' '.join(partes[:-2]),
+                'apellido_paterno': partes[-2],
+                'apellido_materno': partes[-1],
+            }
+        elif len(partes) == 2:
+            return {'nombres': partes[0], 'apellido_paterno': partes[1], 'apellido_materno': ''}
+        elif len(partes) == 1:
+            return {'nombres': partes[0], 'apellido_paterno': '', 'apellido_materno': ''}
+        return None
+
+    def post(self, request):
+        # Validar rol
+        try:
+            usuario = Usuario.objects.select_related('idRolFK').get(user=request.user)
+            rol = usuario.idRolFK.nombreRol.lower() if usuario.idRolFK else ""
+        except Usuario.DoesNotExist:
+            return Response({"error": "Perfil no encontrado."}, status=status.HTTP_403_FORBIDDEN)
+
+        from appPH.constantes import ROLES_GERENCIALES
+        if rol not in ROLES_GERENCIALES:
+            return Response({"error": "No tienes permisos para importar empleados."}, status=status.HTTP_403_FORBIDDEN)
+
+        # Obtener tienda destino
+        tienda_id = request.data.get('tienda_id')
+        if not tienda_id:
+            return Response({"error": "No se especificó la tienda."}, status=status.HTTP_400_BAD_REQUEST)
+
+        tiendas_permitidas = get_tiendas_jurisdiccion(request.user)
+        try:
+            tienda_id = int(tienda_id)
+        except (ValueError, TypeError):
+            return Response({"error": "ID de tienda inválido."}, status=status.HTTP_400_BAD_REQUEST)
+
+        if tienda_id not in tiendas_permitidas:
+            return Response({"error": "Sin permiso sobre esta tienda."}, status=status.HTTP_403_FORBIDDEN)
+
+        tienda = get_object_or_404(Tienda, pk=tienda_id)
+
+        # Validar archivo
+        archivo = request.FILES.get('archivo')
+        if not archivo:
+            return Response({"error": "No se envió ningún archivo."}, status=status.HTTP_400_BAD_REQUEST)
+
+        if archivo.size > self.MAX_FILE_SIZE:
+            return Response({"error": "El archivo excede el límite de 5 MB."}, status=status.HTTP_400_BAD_REQUEST)
+
+        header = archivo.read(4)
+        archivo.seek(0)
+        if header[:4] != b'PK\x03\x04':
+            return Response({"error": "El archivo no es un Excel válido (.xlsx)."}, status=status.HTTP_400_BAD_REQUEST)
+
+        import zipfile
+        try:
+            with zipfile.ZipFile(archivo) as zf:
+                total_uncompressed = sum(zi.file_size for zi in zf.infolist())
+                if total_uncompressed > 50 * 1024 * 1024:
+                    return Response({"error": "El archivo excede el tamaño descomprimido permitido."}, status=status.HTTP_400_BAD_REQUEST)
+        except zipfile.BadZipFile:
+            return Response({"error": "El archivo no es un Excel válido (.xlsx)."}, status=status.HTTP_400_BAD_REQUEST)
+        archivo.seek(0)
+
+        try:
+            import openpyxl
+            wb = openpyxl.load_workbook(archivo, read_only=True, data_only=True)
+        except Exception:
+            return Response({"error": "No se pudo leer el archivo Excel."}, status=status.HTTP_400_BAD_REQUEST)
+
+        ws = wb['Detallado'] if 'Detallado' in wb.sheetnames else wb.active
+
+        # Detectar columnas
+        col_map = {}
+        header_row = None
+        for row_idx, row in enumerate(ws.iter_rows(min_row=1, max_row=10, values_only=False), start=1):
+            for cell in row:
+                val = str(cell.value or '').strip().upper()
+                if val == 'DNI':
+                    col_map['dni'] = cell.column - 1
+                elif val == 'TIENDA' or (val == 'TIENDA' in val):
+                    col_map['tienda'] = cell.column - 1
+                elif 'COLABORADOR' in val or val == 'NOMBRE':
+                    col_map['nombre'] = cell.column - 1
+                elif 'CARGO MICROS' in val:
+                    col_map['cargo_micros'] = cell.column - 1
+                elif 'CARGO IREST' in val or 'CARGO' in val:
+                    col_map['cargo_irest'] = cell.column - 1
+            if 'dni' in col_map:
+                header_row = row_idx
+                break
+
+        if 'dni' not in col_map:
+            wb.close()
+            return Response({"error": "No se encontró la columna DNI en el archivo."}, status=status.HTTP_400_BAD_REQUEST)
+
+        # Leer filas con límite
+        rows = []
+        for idx, row_data in enumerate(ws.iter_rows(min_row=header_row + 1, values_only=True)):
+            if idx >= self.MAX_ROWS:
+                break
+            rows.append(row_data)
+        wb.close()
+
+        # DNIs existentes en la tienda
+        dnis_existentes = set(
+            Empleado.objects.filter(idTiendaFK=tienda).values_list('dni', flat=True)
+        )
+
+        # Filtrar filas de la tienda actual
+        codigo_tienda = tienda.codigoTienda
+        import re
+
+        creados = []
+        omitidos = []
+        errores = []
+
+        with transaction.atomic():
+            for i, row_data in enumerate(rows, start=header_row + 1):
+                # Filtrar por tienda si existe la columna
+                if 'tienda' in col_map and col_map['tienda'] < len(row_data):
+                    tienda_cell = str(row_data[col_map['tienda']] or '')
+                    # Extraer código numérico: "PH 030 - CHICLAYO" → "030"
+                    match = re.search(r'PH\s*0*(\d+)', tienda_cell, re.IGNORECASE)
+                    codigo_excel = match.group(1) if match else ''
+                    # Comparar sin ceros a la izquierda
+                    codigo_tienda_limpio = re.sub(r'^0+', '', str(codigo_tienda))
+                    codigo_excel_limpio = re.sub(r'^0+', '', codigo_excel)
+                    if codigo_excel_limpio != codigo_tienda_limpio:
+                        continue  # Fila de otra tienda, saltar silenciosamente
+
+                # Obtener DNI
+                dni_raw = row_data[col_map['dni']] if col_map['dni'] < len(row_data) else None
+                if not dni_raw:
+                    continue
+                dni = str(dni_raw).strip()
+                if not re.match(r'^\d{8}$', dni):
+                    errores.append({"fila": i, "dni": dni, "razon": "DNI inválido (debe ser 8 dígitos)"})
+                    continue
+
+                # Ya existe?
+                if dni in dnis_existentes:
+                    nombre_col = col_map.get('nombre')
+                    nombre_excel = str(row_data[nombre_col]).strip() if nombre_col is not None and nombre_col < len(row_data) and row_data[nombre_col] else dni
+                    omitidos.append({"dni": dni, "nombre": nombre_excel, "razon": "Ya existe en esta tienda"})
+                    continue
+
+                # Consultar RENIEC
+                reniec = self._consultar_reniec(dni)
+
+                # Fallback: nombre del Excel
+                nombre_col = col_map.get('nombre')
+                nombre_excel = str(row_data[nombre_col]).strip() if nombre_col is not None and nombre_col < len(row_data) and row_data[nombre_col] else None
+
+                if reniec:
+                    nombres = reniec['nombres'].upper()
+                    ap_paterno = reniec['apellido_paterno'].upper()
+                    ap_materno = reniec['apellido_materno'].upper()
+                    fuente = 'RENIEC'
+                elif nombre_excel:
+                    parsed = self._parsear_nombre_excel(nombre_excel)
+                    if parsed:
+                        nombres = parsed['nombres'].upper()
+                        ap_paterno = parsed['apellido_paterno'].upper()
+                        ap_materno = parsed['apellido_materno'].upper()
+                        fuente = 'Excel'
+                    else:
+                        errores.append({"fila": i, "dni": dni, "razon": "No se pudo obtener nombre (RENIEC falló y Excel vacío)"})
+                        continue
+                else:
+                    errores.append({"fila": i, "dni": dni, "razon": "No se pudo obtener nombre (RENIEC falló y Excel vacío)"})
+                    continue
+
+                # Mapear cargo
+                cargo_irest_col = col_map.get('cargo_irest')
+                cargo_micros_col = col_map.get('cargo_micros')
+                cargo_irest = str(row_data[cargo_irest_col]).strip() if cargo_irest_col is not None and cargo_irest_col < len(row_data) and row_data[cargo_irest_col] else None
+                cargo_micros = str(row_data[cargo_micros_col]).strip() if cargo_micros_col is not None and cargo_micros_col < len(row_data) and row_data[cargo_micros_col] else None
+                cargo = self._map_cargo(cargo_irest, cargo_micros)
+
+                try:
+                    emp = Empleado(
+                        idTiendaFK=tienda,
+                        nombres=nombres,
+                        apellidosPater=ap_paterno,
+                        apellidosMater=ap_materno,
+                        dni=dni,
+                        cargo=cargo,
+                        estado=True
+                    )
+                    Empleado.objects.bulk_create([emp])
+                    dnis_existentes.add(dni)
+
+                    creados.append({
+                        "dni": dni,
+                        "nombre": f"{nombres} {ap_paterno} {ap_materno}",
+                        "cargo": cargo,
+                        "fuente": fuente
+                    })
+                except Exception as e:
+                    logger.error(f"Error creando empleado DNI {dni}: {e}")
+                    errores.append({"fila": i, "dni": dni, "razon": "Error al guardar en base de datos"})
+
+        return Response({
+            "resumen": {
+                "creados": len(creados),
+                "omitidos": len(omitidos),
+                "errores": len(errores),
+                "total_procesados": len(creados) + len(omitidos) + len(errores)
+            },
+            "creados": creados,
+            "omitidos": omitidos,
+            "errores": errores
+        }, status=status.HTTP_200_OK)
+
+
 @method_decorator(login_required(login_url='signin'), name='dispatch')
 class TiendaCreateAPIView(View):
     def post(self, request):

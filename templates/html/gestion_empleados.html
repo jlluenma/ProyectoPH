@@ -23,15 +23,25 @@
 <div class="bg-white dark:bg-gray-800 rounded-xl shadow-lg border border-gray-200 dark:border-gray-700 overflow-hidden">
     <div class="p-6 border-b border-gray-200 dark:border-gray-700 flex justify-between items-center bg-gray-50 dark:bg-gray-700">
         <h2 class="text-lg font-bold text-gray-800 dark:text-gray-100">Lista de Empleados</h2>
-        <button onclick="openEmpleadoModal()"
-            class="bg-pizza-red hover:bg-red-700 text-white font-bold py-2 px-4 rounded-lg shadow-md transition flex items-center gap-2">
-            <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" viewBox="0 0 20 20" fill="currentColor">
-                <path fill-rule="evenodd"
-                    d="M10 3a1 1 0 011 1v5h5a1 1 0 110 2h-5v5a1 1 0 11-2 0v-5H4a1 1 0 110-2h5V4a1 1 0 011-1z"
-                    clip-rule="evenodd" />
-            </svg>
-            Nuevo Empleado
-        </button>
+        <div class="flex gap-3">
+            <button onclick="document.getElementById('importEmpleadosModal').classList.remove('hidden')"
+                class="bg-green-600 hover:bg-green-700 text-white font-bold py-2 px-4 rounded-lg shadow-md transition flex items-center gap-2">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                        d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12" />
+                </svg>
+                Importar Excel
+            </button>
+            <button onclick="openEmpleadoModal()"
+                class="bg-pizza-red hover:bg-red-700 text-white font-bold py-2 px-4 rounded-lg shadow-md transition flex items-center gap-2">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" viewBox="0 0 20 20" fill="currentColor">
+                    <path fill-rule="evenodd"
+                        d="M10 3a1 1 0 011 1v5h5a1 1 0 110 2h-5v5a1 1 0 11-2 0v-5H4a1 1 0 110-2h5V4a1 1 0 011-1z"
+                        clip-rule="evenodd" />
+                </svg>
+                Nuevo Empleado
+            </button>
+        </div>
     </div>
 
     <div class="overflow-x-auto">
@@ -195,8 +205,57 @@
     </div>
 </div>
 
+<!-- MODAL IMPORTAR EXCEL -->
+<div id="importEmpleadosModal" class="fixed inset-0 z-[100] hidden bg-black bg-opacity-75 overflow-y-auto">
+    <div class="flex items-center justify-center min-h-screen p-4">
+        <div class="relative w-full max-w-2xl bg-white dark:bg-gray-800 rounded-lg shadow-2xl p-6">
+
+            <h2 class="text-2xl font-bold text-gray-900 dark:text-gray-100 mb-2">Importar Empleados desde Excel</h2>
+            <p class="text-sm text-gray-500 dark:text-gray-400 mb-4">
+                Sube el archivo <strong>.xlsx</strong> de control de personal.
+                Se filtrarán automáticamente los empleados de la tienda <strong>{{ tienda.codigoTienda }}</strong>
+                y se consultará RENIEC para obtener nombres completos.
+            </p>
+
+            <form id="importEmpleadosForm" enctype="multipart/form-data">
+                {% csrf_token %}
+                <div class="space-y-4">
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Archivo Excel</label>
+                        <input type="file" id="empleadoExcelFile" name="archivo" accept=".xlsx,.xls" required
+                            class="block w-full text-sm text-gray-500 dark:text-gray-400 file:mr-4 file:py-2 file:px-4 file:rounded-md file:border-0 file:bg-green-50 file:text-green-700 dark:file:bg-green-900/40 dark:file:text-green-300 hover:file:bg-green-100 dark:hover:file:bg-green-900/60">
+                    </div>
+
+                    <div id="importEmpleadosResults" class="hidden">
+                        <div id="importEmpleadosSummary" class="p-4 rounded-lg bg-gray-50 dark:bg-gray-700 mb-3"></div>
+                        <div id="importEmpleadosDetails" class="max-h-60 overflow-y-auto custom-scrollbar text-sm space-y-2"></div>
+                    </div>
+
+                    <div class="flex justify-end pt-4 gap-3">
+                        <button type="button" onclick="closeImportEmpleadosModal()"
+                            class="bg-gray-200 hover:bg-gray-300 dark:bg-gray-700 dark:hover:bg-gray-600 text-gray-800 dark:text-gray-200 py-2 px-4 rounded-lg transition-colors">
+                            Cerrar
+                        </button>
+                        <button type="submit" id="importEmpleadosBtn"
+                            class="bg-green-600 hover:bg-green-700 text-white py-2 px-4 rounded-lg transition-colors">
+                            Importar
+                        </button>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
 <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
 <script>
+    // --- UTILIDADES ---
+    function escapeHtml(str) {
+        const div = document.createElement('div');
+        div.appendChild(document.createTextNode(String(str)));
+        return div.innerHTML;
+    }
+
     // URL Base para la API (se definirá en urls.py)
     const API_URL = "{% url 'empleado_api' %}";
 
@@ -367,5 +426,124 @@
     $('#empleadoModal').click(function (e) {
         if (e.target.id === 'empleadoModal') closeEmpleadoModal();
     });
+
+    // ---------------------------------------------------------
+    // IMPORTACIÓN EXCEL DE EMPLEADOS
+    // ---------------------------------------------------------
+    function getCookie(name) {
+        let cookieValue = null;
+        if (document.cookie && document.cookie !== '') {
+            const cookies = document.cookie.split(';');
+            for (let i = 0; i < cookies.length; i++) {
+                const cookie = cookies[i].trim();
+                if (cookie.substring(0, name.length + 1) === (name + '=')) {
+                    cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+                    break;
+                }
+            }
+        }
+        return cookieValue;
+    }
+    const csrftoken = getCookie('csrftoken');
+
+    window.closeImportEmpleadosModal = function() {
+        $('#importEmpleadosModal').addClass('hidden');
+    };
+
+    // Close on click outside
+    $('#importEmpleadosModal').click(function(e) {
+        if (e.target.id === 'importEmpleadosModal') closeImportEmpleadosModal();
+    });
+
+    $(document).on('submit', '#importEmpleadosForm', function(e) {
+        e.preventDefault();
+
+        const fileInput = $('#empleadoExcelFile')[0];
+        if (!fileInput.files.length) return;
+
+        const btn = $('#importEmpleadosBtn');
+        btn.prop('disabled', true).text('Procesando... (puede tomar unos segundos por consultas RENIEC)');
+        $('#importEmpleadosResults').addClass('hidden');
+
+        const formData = new FormData();
+        formData.append('archivo', fileInput.files[0]);
+        formData.append('tienda_id', '{{ tienda.idTiendaPK }}');
+
+        $.ajax({
+            url: "{% url 'empleado-import-excel' %}",
+            type: 'POST',
+            data: formData,
+            headers: { 'X-CSRFToken': csrftoken },
+            processData: false,
+            contentType: false,
+            timeout: 120000,
+            success: function(data) {
+                btn.prop('disabled', false).text('Importar');
+                renderImportEmpleadosResults(data);
+            },
+            error: function(xhr) {
+                btn.prop('disabled', false).text('Importar');
+                const msg = xhr.responseJSON?.error || 'Error desconocido al procesar el archivo.';
+                $('#importEmpleadosSummary').html('<p class="text-red-600 font-bold">' + escapeHtml(msg) + '</p>');
+                $('#importEmpleadosDetails').empty();
+                $('#importEmpleadosResults').removeClass('hidden');
+            }
+        });
+    });
+
+    function renderImportEmpleadosResults(data) {
+        const r = data.resumen;
+        let summaryHtml = '<div class="grid grid-cols-3 gap-3 text-center">' +
+            '<div class="p-2 rounded-lg bg-green-100 dark:bg-green-900/30">' +
+                '<p class="text-2xl font-bold text-green-700 dark:text-green-400">' + r.creados + '</p>' +
+                '<p class="text-xs text-green-600 dark:text-green-500">Creados</p>' +
+            '</div>' +
+            '<div class="p-2 rounded-lg bg-yellow-100 dark:bg-yellow-900/30">' +
+                '<p class="text-2xl font-bold text-yellow-700 dark:text-yellow-400">' + r.omitidos + '</p>' +
+                '<p class="text-xs text-yellow-600 dark:text-yellow-500">Ya existentes</p>' +
+            '</div>' +
+            '<div class="p-2 rounded-lg bg-red-100 dark:bg-red-900/30">' +
+                '<p class="text-2xl font-bold text-red-700 dark:text-red-400">' + r.errores + '</p>' +
+                '<p class="text-xs text-red-600 dark:text-red-500">Errores</p>' +
+            '</div>' +
+        '</div>';
+        $('#importEmpleadosSummary').html(summaryHtml);
+
+        let detailsHtml = '';
+
+        if (data.creados.length) {
+            detailsHtml += '<p class="font-semibold text-green-700 dark:text-green-400 mt-2">Creados:</p>';
+            data.creados.forEach(function(c) {
+                detailsHtml += '<p class="text-gray-700 dark:text-gray-300 ml-2">- ' +
+                    escapeHtml(c.nombre) + ' (' + escapeHtml(c.dni) + ') — ' +
+                    escapeHtml(c.cargo) +
+                    ' <span class="text-xs text-gray-400">[' + escapeHtml(c.fuente) + ']</span></p>';
+            });
+        }
+        if (data.omitidos.length) {
+            detailsHtml += '<p class="font-semibold text-yellow-700 dark:text-yellow-400 mt-2">Ya existentes:</p>';
+            data.omitidos.forEach(function(o) {
+                detailsHtml += '<p class="text-gray-700 dark:text-gray-300 ml-2">- ' +
+                    escapeHtml(o.nombre) + ' (' + escapeHtml(o.dni) + ') — ' + escapeHtml(o.razon) + '</p>';
+            });
+        }
+        if (data.errores.length) {
+            detailsHtml += '<p class="font-semibold text-red-700 dark:text-red-400 mt-2">Errores:</p>';
+            data.errores.forEach(function(e) {
+                detailsHtml += '<p class="text-gray-700 dark:text-gray-300 ml-2">- Fila ' + e.fila +
+                    ': DNI ' + escapeHtml(e.dni) + ' — ' + escapeHtml(e.razon) + '</p>';
+            });
+        }
+
+        $('#importEmpleadosDetails').html(detailsHtml);
+        $('#importEmpleadosResults').removeClass('hidden');
+
+        // Si se crearon empleados, ofrecer recargar
+        if (r.creados > 0) {
+            $('#importEmpleadosBtn').text('Cerrar y Recargar').off('click').on('click', function() {
+                window.location.reload();
+            }).prop('type', 'button');
+        }
+    }
 </script>
 {% endblock %}
