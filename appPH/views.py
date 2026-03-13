@@ -2306,8 +2306,10 @@ class EmpleadoImportExcelAPIView(APIView):
         )
 
         # Filtrar filas de la tienda actual
-        codigo_tienda = tienda.codigoTienda
+        # Extraer parte numérica de codigoTienda: "PH 030" → "30"
         import re
+        match_tienda = re.search(r'(\d+)', str(tienda.codigoTienda))
+        codigo_tienda_num = match_tienda.group(1).lstrip('0') if match_tienda else str(tienda.codigoTienda)
 
         creados = []
         omitidos = []
@@ -2318,13 +2320,10 @@ class EmpleadoImportExcelAPIView(APIView):
                 # Filtrar por tienda si existe la columna
                 if 'tienda' in col_map and col_map['tienda'] < len(row_data):
                     tienda_cell = str(row_data[col_map['tienda']] or '')
-                    # Extraer código numérico: "PH 030 - CHICLAYO" → "030"
-                    match = re.search(r'PH\s*0*(\d+)', tienda_cell, re.IGNORECASE)
-                    codigo_excel = match.group(1) if match else ''
-                    # Comparar sin ceros a la izquierda
-                    codigo_tienda_limpio = re.sub(r'^0+', '', str(codigo_tienda))
-                    codigo_excel_limpio = re.sub(r'^0+', '', codigo_excel)
-                    if codigo_excel_limpio != codigo_tienda_limpio:
+                    # Extraer parte numérica: "PH 030 - CHICLAYO" → "30"
+                    match_excel = re.search(r'(\d+)', tienda_cell)
+                    codigo_excel_num = match_excel.group(1).lstrip('0') if match_excel else ''
+                    if codigo_excel_num != codigo_tienda_num:
                         continue  # Fila de otra tienda, saltar silenciosamente
 
                 # Obtener DNI
