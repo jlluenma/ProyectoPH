@@ -1519,8 +1519,7 @@ class CarnetImportExcelAPIView(APIView):
         # Detectar columnas por encabezado
         col_map = {}
         header_row = None
-        for row in ws.iter_rows(min_row=1, max_row=10, values_only=False):
-            current_row_num = row[0].row
+        for row_idx, row in enumerate(ws.iter_rows(min_row=1, max_row=10, values_only=False), start=1):
             for cell in row:
                 val = str(cell.value or '').strip().upper()
                 if 'DNI' == val:
@@ -1530,7 +1529,7 @@ class CarnetImportExcelAPIView(APIView):
                 elif 'FECHA' in val and ('EXPIRA' in val or 'VENC' in val):
                     col_map['fecha_vencimiento'] = cell.column - 1
             if 'dni' in col_map and 'fecha_vencimiento' in col_map:
-                header_row = current_row_num
+                header_row = row_idx
                 break
 
         if 'dni' not in col_map or 'fecha_vencimiento' not in col_map:
