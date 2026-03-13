@@ -69,7 +69,7 @@ def get_tiendas_jurisdiccion(user):
         ids.update(Tienda.objects.filter(
             idGerenteFK__isnull=True,
             estado=True,
-            empleado_set__usuario_sistema__idJefeFK=usuario
+            empleado__usuario_sistema__idJefeFK=usuario
         ).values_list('idTiendaPK', flat=True))
     elif rol == "administrador":
         ids.update(Tienda.objects.values_list('idTiendaPK', flat=True))
