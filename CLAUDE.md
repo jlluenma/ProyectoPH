@@ -52,8 +52,21 @@ Core domain: `Marca` > `Tienda` > `Empleado`. Audits flow: `TipoAuditoria` > `Ca
 
 `Usuario.idJefeFK` is a self-referential FK (related_name `subordinados`) enabling org hierarchy — Area Managers oversee Store Managers.
 
-### Views (`appPH/views.py`)
-Single ~2155-line views file. Function-based views (camelCase) render pages; class-based DRF views (PascalCase, using `APIView` and `generics`) handle API endpoints. All protected with `@login_required` or `permission_classes = [IsAuthenticated]`.
+### Views (`appPH/views/`)
+Views are split into a package with modules by domain, re-exported via `__init__.py` so `urls.py` imports remain unchanged:
+- `helpers.py` — `get_tiendas_jurisdiccion()`, `check_and_expire_audit()`, `generate_pie_chart_svg()`
+- `auth.py` — SignIn, signup, logout, lobby, csrf_failure, axes_lockout
+- `home.py` — Dashboard home
+- `auditorias.py` — Panel, responder, historial, APIs (crear, finalizar, cancelar, evidencia, detalle)
+- `checklist.py` — Checklist municipal APIs, carnets por tienda
+- `carnets.py` — Panel carnets, CRUD carnets, import Excel
+- `reportes.py` — PDF auditoría, PDF carnets
+- `usuarios.py` — Panel aprobación, estado update, perfil edit, run_migrations
+- `tiendas.py` — Gestión tiendas, crear, desactivar
+- `empleados.py` — Gestión empleados, API, import Excel, consulta DNI
+- `admin_panel.py` — Panel admin: dashboard, gestión usuarios, roles y permisos
+
+Function-based views (camelCase) render pages; class-based DRF views (PascalCase, using `APIView` and `generics`) handle API endpoints. All protected with `@login_required` or `permission_classes = [IsAuthenticated]`.
 
 Key helper functions: `get_tiendas_jurisdiccion()` (returns set of tienda IDs the user can access — includes subordinate stores and orphan stores with a direct subordinate), `check_and_expire_audit()` (auto-closes after 24h), `csrf_failure_view()` (redirects with warning), `axes_lockout_response()` (custom lockout view for brute-force protection), `generate_pie_chart_svg()` (SVG charts for PDF reports).
 
@@ -114,22 +127,22 @@ Multi-tenancy: role-based tienda access — store managers see their store, area
 | Asistente Gerencial | Solo su tienda (via Empleado.idTiendaFK) | Sí |
 | Pendiente | Ninguna | Sí |
 
-### Permission System (planned refactor — see `docs/PLAN-ADMIN-PANEL.md`)
+### Permission System
 
-**Estado actual:** La mayoría de checks son comparaciones hardcodeadas de `rol_lower == "administrador"` (~30 ocurrencias en views.py). El modelo `Permiso` existe pero solo se usa en `panelAprobacion` y `UsuarioEstadoUpdateAPIView`.
+28 permisos granulares con formato `{entidad}_{accion}` (ej: `usuario_editar`, `tienda_crear`, `carnet_escanear`) asignados a roles via M2M `Rol.permisos`. Creados y asignados por defecto via `python manage.py seed_permisos` (idempotente). Verificación: `usuario.tiene_permiso('permiso')`. Catálogo completo en `docs/PLAN-ADMIN-PANEL.md` sección 3, seed data en `appPH/management/commands/seed_permisos.py`.
 
-**Plan:** Migrar a permisos granulares `{entidad}_{accion}` (ej: `usuario_editar`, `tienda_crear`, `carnet_escanear`) asignados a roles via M2M. Reemplazar todos los checks hardcodeados por `usuario.tiene_permiso('permiso')`. Ver catálogo completo en `docs/PLAN-ADMIN-PANEL.md` sección 3.
+**Nota:** Aún quedan checks hardcodeados `rol_lower == "administrador"` en varias vistas (~30 ocurrencias). La migración progresiva a `tiene_permiso()` es un trabajo pendiente.
 
-**Paradoja del administrador:** Un admin no necesita ser Empleado. La solución es permitir `idEmpleadoFK=null` para rol administrador y crear una vía alternativa de creación de usuarios (management command `crearadmin` + endpoint admin). Ver `docs/PLAN-ADMIN-PANEL.md` sección 4.
+**Admin sin empleado:** `Usuario.clean()` permite `idEmpleadoFK=null` para rol administrador. Para todos los demás roles, `idEmpleadoFK` es obligatorio. Comando bootstrap: `python manage.py crearadmin --username jorge`.
 
-### Admin Panel (planned — branch `feature/admin-panel-permissions`)
+### Admin Panel (`/panel-admin/`)
 
-Plan completo en `docs/PLAN-ADMIN-PANEL.md`. Resumen de fases:
-- **Fase 0:** Partir `views.py` (~2155 líneas) en módulos (`views/auth.py`, `views/auditorias.py`, etc.) + agregar `django-filter`
-- **Fase 1:** Sistema de permisos granulares — seed data, mixin `PermisoRequeridoMixin`, reemplazar checks hardcodeados
-- **Fase 2:** Panel admin base — `/panel-admin/` con sidebar, dashboard, templates reutilizables
-- **Fase 3:** CRUD de usuarios y roles desde el panel admin
-- **Fase 4:** Paginación, búsqueda y filtros server-side en vistas existentes
+Panel de administración accesible con permiso `admin_panel` (solo administradores por defecto):
+- **Dashboard** (`/panel-admin/`) — KPIs (pendientes, activos, tiendas, carnets), acciones rápidas, distribución de roles
+- **Usuarios** (`/panel-admin/usuarios/`) — Tabla paginada con filtros (estado, rol) y búsqueda (nombre, DNI)
+- **Roles** (`/panel-admin/roles/`) — Vista de permisos por rol, collapsible por entidad
+
+Templates en `templates/html/admin/`. Base layout: `base-admin.html` extiende `base.html` con sidebar y breadcrumbs. Plan completo en `docs/PLAN-ADMIN-PANEL.md`.
 
 ## Security
 
