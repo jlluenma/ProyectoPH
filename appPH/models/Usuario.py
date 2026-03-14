@@ -27,6 +27,9 @@ class Usuario(models.Model):
     def clean(self):
         super().clean()
 
+        if not self.idRolFK:
+            return
+
         rol_actual = self.idRolFK.nombreRol.lower()
 
         # Solo ciertos roles pueden tener usuario
@@ -34,7 +37,14 @@ class Usuario(models.Model):
             raise ValidationError(
                 {'idRolFK': f"El rol '{self.idRolFK.nombreRol}' no tiene permiso para tener usuario en el sistema."}
             )
-            #pass
+
+        # Administradores no requieren empleado vinculado
+        # Para todos los demás roles, idEmpleadoFK es obligatorio
+        if rol_actual != "administrador" and not self.idEmpleadoFK:
+            raise ValidationError(
+                {'idEmpleadoFK': "Este rol requiere un empleado vinculado."}
+            )
+
         # Si el empleado asociado está inactivo, el usuario no puede estar activo
         if self.idEmpleadoFK and self.estado and not self.idEmpleadoFK.estado:
             raise ValidationError(
