@@ -131,7 +131,7 @@ Multi-tenancy: role-based tienda access — store managers see their store, area
 
 28 permisos granulares con formato `{entidad}_{accion}` (ej: `usuario_editar`, `tienda_crear`, `carnet_escanear`) asignados a roles via M2M `Rol.permisos`. Creados y asignados por defecto via `python manage.py seed_permisos` (idempotente). Verificación: `usuario.tiene_permiso('permiso')`. Catálogo completo en `docs/PLAN-ADMIN-PANEL.md` sección 3, seed data en `appPH/management/commands/seed_permisos.py`.
 
-**Nota:** Aún quedan checks hardcodeados `rol_lower == "administrador"` en varias vistas (~30 ocurrencias). La migración progresiva a `tiene_permiso()` es un trabajo pendiente.
+**Estado:** Todos los checks de autorización usan `tiene_permiso()`. Los checks de jurisdicción (data-scoping: qué datos ve cada rol) permanecen basados en `rol_lower` por diseño, centralizados en `get_tiendas_jurisdiccion()` y queries de cada vista.
 
 **Admin sin empleado:** `Usuario.clean()` permite `idEmpleadoFK=null` para rol administrador. Para todos los demás roles, `idEmpleadoFK` es obligatorio. Comando bootstrap: `python manage.py crearadmin --username jorge`.
 
