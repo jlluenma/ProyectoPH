@@ -413,13 +413,13 @@ El comando `crearadmin`:
 ## 7. Orden de Ejecución
 
 ```
-Fase 0.1 → Partir views.py en módulos (sin cambios funcionales, solo reorganización)
-Fase 0.2 → Agregar django-filter
-Fase 1.1 → Crear seed_permisos + migración de datos
+Fase 0.1 ✅ Partir views.py en módulos (10 módulos por dominio)
+Fase 0.2 → Agregar django-filter (pendiente, se hará cuando se necesite en Fase 4)
+Fase 1.1 ✅ Crear seed_permisos (28 permisos, 5 roles con asignación por defecto)
 Fase 1.2 → Reemplazar checks hardcodeados por tiene_permiso()
-Fase 1.3 → Crear crearadmin command
-Fase 2   → Panel admin base (template + dashboard + sidebar)
-Fase 3   → CRUD usuarios + roles en panel admin
+Fase 1.3 ✅ Crear crearadmin command + fix Usuario.clean() para admin sin empleado
+Fase 2   ✅ Panel admin base (dashboard + usuarios + roles con sidebar y dark mode)
+Fase 3   → CRUD usuarios + roles en panel admin (editar rol/estado, crear usuario)
 Fase 4   → Paginación/búsqueda/filtros en vistas existentes
 ```
 
