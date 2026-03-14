@@ -73,6 +73,10 @@ urlpatterns = [
     path('api/checklist/respuesta/<int:pk>/', ChecklistRespuestaUpdateAPIView.as_view(), name='checklist-respuesta-update'),
     path('api/checklist/evidencia/', EvidenciaChecklistCreateAPIView.as_view(), name='checklist-evidencia-create'),
     path('api/carnets/tienda/<int:tienda_pk>/', CarnetsByTiendaAPIView.as_view(), name='carnets-by-tienda'),
+    # Panel Admin
+    path('panel-admin/', views.admin_dashboard, name='admin_dashboard'),
+    path('panel-admin/usuarios/', views.admin_usuarios, name='admin_usuarios'),
+    path('panel-admin/roles/', views.admin_roles, name='admin_roles'),
 ]
 
 if settings.DEBUG:

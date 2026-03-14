@@ -225,6 +225,34 @@
             </a>
             {% endif %}
 
+            {% if rol == "administrador" %}
+            <a href="{% url 'admin_dashboard' %}" class="group block">
+                <div
+                    class="bg-white dark:bg-gray-800 rounded-xl shadow-sm border border-gray-200 dark:border-gray-700 p-6 h-full transition transform hover:-translate-y-1 hover:shadow-md hover:border-red-400">
+                    <div class="flex items-start justify-between mb-4">
+                        <div class="p-3 bg-red-100 dark:bg-red-900/30 rounded-lg group-hover:bg-red-600 transition-colors">
+                            <svg xmlns="http://www.w3.org/2000/svg"
+                                class="h-7 w-7 text-red-600 group-hover:text-white transition-colors" fill="none"
+                                viewBox="0 0 24 24" stroke="currentColor">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                    d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.066 2.573c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.573 1.066c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.066-2.573c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                    d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                            </svg>
+                        </div>
+                        <svg xmlns="http://www.w3.org/2000/svg"
+                            class="h-5 w-5 text-gray-300 dark:text-gray-600 group-hover:text-red-500 transition-colors"
+                            fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                d="M14 5l7 7m0 0l-7 7m7-7H3" />
+                        </svg>
+                    </div>
+                    <h3 class="text-lg font-bold text-gray-900 dark:text-gray-100 mb-2">Panel Admin</h3>
+                    <p class="text-sm text-gray-500 dark:text-gray-400">Gestiona usuarios, roles, permisos y configuración del sistema.</p>
+                </div>
+            </a>
+            {% endif %}
+
             {% if es_rol_gestion_visible %}
 
             <a href="{% url 'gestion_tiendas' %}" class="group block">

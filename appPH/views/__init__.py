@@ -37,3 +37,5 @@ from .tiendas import GestionTiendasView, TiendaCreateAPIView, TiendaDeactivateAP
 from .empleados import (
     GestionEmpleadosView, EmpleadoAPIView, EmpleadoImportExcelAPIView, ConsultaDNIView,
 )
+
+from .admin_panel import admin_dashboard, admin_usuarios, admin_roles

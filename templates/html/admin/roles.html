@@ -1,0 +1,80 @@
+{% extends "html/admin/base-admin.html" %}
+
+{% block admin_content %}
+<h1 class="text-2xl font-bold text-gray-900 dark:text-white mb-6">Roles y Permisos</h1>
+
+<!-- Roles Cards -->
+<div class="space-y-4 mb-8">
+    {% for rol in roles %}
+    <div class="bg-white dark:bg-gray-800 rounded-lg shadow-sm border border-gray-200 dark:border-gray-700 overflow-hidden">
+        <div class="p-4 flex items-center justify-between cursor-pointer" onclick="toggleRolPermisos({{ rol.idRolPK }})">
+            <div class="flex items-center gap-3">
+                <div class="p-2 rounded-lg
+                    {% if rol.nombreRol == 'Administrador' %}bg-purple-100 dark:bg-purple-900/30
+                    {% elif rol.nombreRol == 'Pendiente' %}bg-gray-100 dark:bg-gray-700
+                    {% else %}bg-blue-100 dark:bg-blue-900/30{% endif %}">
+                    <svg class="w-5 h-5
+                        {% if rol.nombreRol == 'Administrador' %}text-purple-600 dark:text-purple-400
+                        {% elif rol.nombreRol == 'Pendiente' %}text-gray-500
+                        {% else %}text-blue-600 dark:text-blue-400{% endif %}" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                            d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" />
+                    </svg>
+                </div>
+                <div>
+                    <h3 class="font-semibold text-gray-900 dark:text-white">{{ rol.nombreRol }}</h3>
+                    <p class="text-xs text-gray-500 dark:text-gray-400">
+                        {{ rol.usuarios_count }} usuario{{ rol.usuarios_count|pluralize:"s" }}
+                        &middot;
+                        {{ rol.permisos.count }} permiso{{ rol.permisos.count|pluralize:"s" }}
+                    </p>
+                </div>
+            </div>
+            <svg id="chevron-{{ rol.idRolPK }}" class="w-5 h-5 text-gray-400 transition-transform" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" />
+            </svg>
+        </div>
+
+        <!-- Permisos (collapsible) -->
+        <div id="permisos-{{ rol.idRolPK }}" class="hidden border-t border-gray-200 dark:border-gray-700 p-4">
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                {% for entidad, permisos_list in permisos_agrupados.items %}
+                <div>
+                    <h4 class="text-xs font-bold text-gray-500 dark:text-gray-400 uppercase tracking-wider mb-2">{{ entidad }}</h4>
+                    <div class="space-y-1">
+                        {% for p in permisos_list %}
+                        <div class="flex items-center gap-2">
+                            {% if p in rol.permisos.all %}
+                            <svg class="w-4 h-4 text-green-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7" />
+                            </svg>
+                            {% else %}
+                            <svg class="w-4 h-4 text-gray-300 dark:text-gray-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+                            </svg>
+                            {% endif %}
+                            <span class="text-sm {% if p in rol.permisos.all %}text-gray-900 dark:text-white{% else %}text-gray-400 dark:text-gray-500{% endif %}">
+                                {{ p.nombrePermiso }}
+                            </span>
+                        </div>
+                        {% endfor %}
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+    {% endfor %}
+</div>
+
+<script>
+function toggleRolPermisos(rolId) {
+    const panel = document.getElementById('permisos-' + rolId);
+    const chevron = document.getElementById('chevron-' + rolId);
+    if (panel) {
+        panel.classList.toggle('hidden');
+        chevron.classList.toggle('rotate-180');
+    }
+}
+</script>
+{% endblock %}
