@@ -173,12 +173,10 @@ class CarnetImportExcelAPIView(APIView):
     def post(self, request):
         try:
             usuario = Usuario.objects.select_related('idRolFK').get(user=request.user)
-            rol = usuario.idRolFK.nombreRol.lower() if usuario.idRolFK else ""
         except Usuario.DoesNotExist:
             return Response({"error": "Perfil no encontrado."}, status=status.HTTP_403_FORBIDDEN)
 
-        from appPH.constantes import ROLES_GERENCIALES
-        if rol not in ROLES_GERENCIALES:
+        if not usuario.tiene_permiso('carnet_importar'):
             return Response({"error": "No tienes permisos para importar carnets."}, status=status.HTTP_403_FORBIDDEN)
 
         archivo = request.FILES.get('archivo')

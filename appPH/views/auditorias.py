@@ -377,9 +377,7 @@ class AuditoriaCancelarAPIView(APIView):
 
             tiene_permiso_jerarquico = False
             if hasattr(request.user, 'cuenta_usuario'):
-                rol_nombre = request.user.cuenta_usuario.idRolFK.nombreRol.lower()
-                if rol_nombre in ['administrador', 'gerente regional', 'gerente de área']:
-                    tiene_permiso_jerarquico = True
+                tiene_permiso_jerarquico = request.user.cuenta_usuario.tiene_permiso('auditoria_editar')
 
             if not es_propietario and not tiene_permiso_jerarquico:
                 return Response({"error": "No tienes permiso para cancelar esta auditoría."}, status=status.HTTP_403_FORBIDDEN)

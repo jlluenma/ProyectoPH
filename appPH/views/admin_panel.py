@@ -18,10 +18,7 @@ def _check_admin_access(request):
     except Usuario.DoesNotExist:
         return None, redirect('signin')
 
-    es_admin = usuario.idRolFK and usuario.idRolFK.nombreRol.lower() == "administrador"
-    tiene_permiso = usuario.tiene_permiso('admin_panel')
-
-    if not es_admin and not tiene_permiso:
+    if not usuario.tiene_permiso('admin_panel'):
         messages.error(request, "No tienes permiso para acceder al panel de administración.")
         return None, redirect('home')
 

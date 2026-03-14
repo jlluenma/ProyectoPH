@@ -28,32 +28,10 @@ class GestionEmpleadosView(View):
     def get(self, request, tienda_id):
         tienda = get_object_or_404(Tienda, pk=tienda_id)
 
-        try:
-            usuario = Usuario.objects.get(user=request.user)
-            rol_lower = usuario.idRolFK.nombreRol.lower() if usuario.idRolFK else ""
-            tiene_acceso = False
-
-            if "administrador" in rol_lower:
-                tiene_acceso = True
-            elif tienda.idGerenteFK == usuario:
-                tiene_acceso = True
-            elif tienda.idGerenteFK and tienda.idGerenteFK.idJefeFK == usuario:
-                tiene_acceso = True
-            elif tienda.idGerenteFK is None and rol_lower in ["gerente de área", "gerente regional"]:
-                tiene_acceso = Usuario.objects.filter(
-                    idJefeFK=usuario, idEmpleadoFK__idTiendaFK=tienda
-                ).exists()
-
-            if not tiene_acceso:
-                if usuario.idEmpleadoFK and usuario.idEmpleadoFK.idTiendaFK == tienda:
-                    tiene_acceso = True
-
-            if not tiene_acceso:
-                messages.error(request, "No tienes permiso para gestionar esta tienda.")
-                return redirect('gestion_tiendas')
-
-        except Usuario.DoesNotExist:
-            return redirect('home')
+        tiendas_permitidas = get_tiendas_jurisdiccion(request.user)
+        if tienda.idTiendaPK not in tiendas_permitidas:
+            messages.error(request, "No tienes permiso para gestionar esta tienda.")
+            return redirect('gestion_tiendas')
 
         empleados = tienda.empleado_set.all().order_by('nombres')
         return render(request, 'html/gestion_empleados.html', {
@@ -259,12 +237,10 @@ class EmpleadoImportExcelAPIView(APIView):
     def post(self, request):
         try:
             usuario = Usuario.objects.select_related('idRolFK').get(user=request.user)
-            rol = usuario.idRolFK.nombreRol.lower() if usuario.idRolFK else ""
         except Usuario.DoesNotExist:
             return Response({"error": "Perfil no encontrado."}, status=status.HTTP_403_FORBIDDEN)
 
-        from appPH.constantes import ROLES_GERENCIALES
-        if rol not in ROLES_GERENCIALES:
+        if not usuario.tiene_permiso('empleado_importar'):
             return Response({"error": "No tienes permisos para importar empleados."}, status=status.HTTP_403_FORBIDDEN)
 
         tienda_id = request.data.get('tienda_id')

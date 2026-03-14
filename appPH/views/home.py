@@ -19,7 +19,6 @@ def home(request):
         return redirect('signin')
 
     rol_lower = usuario.idRolFK.nombreRol.lower() if usuario.idRolFK else None
-    es_administrador = rol_lower == "administrador"
 
     # --- 0. CHEQUEOS DE SEGURIDAD (Lobby / Inactivo) ---
     if rol_lower == "pendiente":
@@ -29,12 +28,8 @@ def home(request):
         return redirect('signin')
 
     # --- 1. CÁLCULO DE PERMISOS ---
-    puede_aprobar_usuarios = usuario.tiene_permiso('usuario_editar') or es_administrador
-
-    puede_gestionar_tiendas = (
-        usuario.tiene_permiso('tienda_editar') or
-        es_administrador
-    )
+    puede_aprobar_usuarios = usuario.tiene_permiso('usuario_aprobar')
+    puede_gestionar_tiendas = usuario.tiene_permiso('tienda_editar')
 
     ROLES_GESTION_VISIBLE = [
         "gerente de área", "gerente de area",
@@ -58,7 +53,7 @@ def home(request):
             idGerenteFK__idJefeFK=usuario
         ).values_list('idTiendaPK', flat=True))
 
-    elif es_administrador:
+    elif rol_lower == "administrador":
         tiendas_ids_jurisdiccion = list(Tienda.objects.values_list('idTiendaPK', flat=True))
 
     # 2.2. Buscar Carnets por Vencer (O Vencidos recientemente)

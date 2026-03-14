@@ -49,7 +49,7 @@ class GestionTiendasView(ListView):
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
         rol_lower = self.usuario.idRolFK.nombreRol.lower() if self.usuario.idRolFK else ""
-        context['can_create_store'] = "gerente de área" in rol_lower or "administrador" in rol_lower
+        context['can_create_store'] = self.usuario.tiene_permiso('tienda_crear')
         return context
 
 
@@ -61,7 +61,7 @@ class TiendaCreateAPIView(View):
             usuario = Usuario.objects.get(user=request.user)
             rol_lower = usuario.idRolFK.nombreRol.lower() if usuario.idRolFK else ""
 
-            if rol_lower not in ["gerente de área", "gerente regional", "administrador"]:
+            if not usuario.tiene_permiso('tienda_crear'):
                 return JsonResponse({'error': 'No tienes permisos para crear tiendas.'}, status=403)
 
             # Determinar Marca
@@ -163,19 +163,19 @@ class TiendaDeactivateAPIView(View):
         try:
             tienda = get_object_or_404(Tienda, pk=pk)
             usuario = Usuario.objects.get(user=request.user)
-            rol_lower = usuario.idRolFK.nombreRol.lower() if usuario.idRolFK else ""
 
-            es_admin = "administrador" in rol_lower
+            puede_desactivar = usuario.tiene_permiso('tienda_desactivar')
             es_jefe_directo = False
 
-            if tienda.idGerenteFK and tienda.idGerenteFK.idJefeFK == usuario:
-                es_jefe_directo = True
-            elif tienda.idGerenteFK is None and ("gerente de área" in rol_lower or "gerente regional" in rol_lower):
-                 es_jefe_directo = Usuario.objects.filter(
-                     idJefeFK=usuario, idEmpleadoFK__idTiendaFK=tienda
-                 ).exists()
+            if not puede_desactivar:
+                if tienda.idGerenteFK and tienda.idGerenteFK.idJefeFK == usuario:
+                    es_jefe_directo = True
+                elif tienda.idGerenteFK is None:
+                    es_jefe_directo = Usuario.objects.filter(
+                        idJefeFK=usuario, idEmpleadoFK__idTiendaFK=tienda
+                    ).exists()
 
-            if not (es_admin or es_jefe_directo):
+            if not (puede_desactivar or es_jefe_directo):
                  return JsonResponse({'error': 'No tienes permiso para dar de baja esta tienda.'}, status=403)
 
             with transaction.atomic():
