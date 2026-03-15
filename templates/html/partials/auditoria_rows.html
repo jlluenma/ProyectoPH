@@ -1,62 +1,48 @@
 {% for auditoria in auditorias %}
-<tr class="hover:bg-gray-50 dark:hover:bg-gray-700/50 transition duration-150 group">
+<tr class="hover:bg-stone-50 dark:hover:bg-stone-800/50 transition-colors group">
 
-    <td class="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900 dark:text-gray-100">
+    <td class="px-6 py-3.5 whitespace-nowrap text-sm font-medium text-stone-900 dark:text-stone-100">
         {{ auditoria.idTiendaFK.codigoTienda }}
-        <span class="text-gray-400 dark:text-gray-500 font-normal text-xs ml-1">({{ auditoria.idTiendaFK.distrito}})</span>
+        <span class="text-stone-400 dark:text-stone-500 font-normal text-xs ml-1">({{ auditoria.idTiendaFK.distrito}})</span>
     </td>
 
-    <td class="px-6 py-4 whitespace-nowrap">
-        <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-blue-100 dark:bg-blue-900/40 text-blue-800 dark:text-blue-300">
+    <td class="px-6 py-3.5 whitespace-nowrap">
+        <span class="text-xs font-medium text-stone-600 dark:text-stone-400">
             {{ auditoria.idTipoFK.nombreTipo }}
         </span>
     </td>
 
-    <td class="px-6 py-4 whitespace-nowrap">
+    <td class="px-6 py-3.5 whitespace-nowrap">
         {% if auditoria.resultado is not None %}
-        {% if auditoria.resultado >= 80 %}
-        <div class="flex items-center">
-            <div class="h-2.5 w-2.5 rounded-full bg-green-500 mr-2"></div>
-            <span class="text-sm font-bold text-green-700 dark:text-green-400">{{ auditoria.resultado }}%</span>
-        </div>
+            <span class="text-sm font-semibold {% if auditoria.resultado >= 80 %}text-green-600 dark:text-green-400{% else %}text-red-600 dark:text-red-400{% endif %}">
+                {{ auditoria.resultado }}%
+            </span>
         {% else %}
-        <div class="flex items-center">
-            <div class="h-2.5 w-2.5 rounded-full bg-red-500 mr-2"></div>
-            <span class="text-sm font-bold text-red-700 dark:text-red-400">{{ auditoria.resultado }}%</span>
-        </div>
-        {% endif %}
-        {% else %}
-        <span class="text-gray-400 text-xs italic">En curso</span>
+            <span class="text-stone-400 dark:text-stone-500 text-xs">En curso</span>
         {% endif %}
     </td>
 
-    <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-600 dark:text-gray-300">
-        <div class="flex items-center">
-            <div
-                class="h-8 w-8 rounded-full bg-gray-100 dark:bg-gray-700 flex items-center justify-center text-xs font-bold text-gray-500 dark:text-gray-400 mr-3">
+    <td class="px-6 py-3.5 whitespace-nowrap text-sm text-stone-600 dark:text-stone-400">
+        <div class="flex items-center gap-2.5">
+            <div class="h-6 w-6 rounded-full bg-stone-100 dark:bg-stone-800 flex items-center justify-center text-[10px] font-semibold text-stone-500 dark:text-stone-400 flex-shrink-0">
                 {{ auditoria.idGerenteFK.nombreUsuario|slice:":1"|upper }}
             </div>
             {{ auditoria.idGerenteFK.nombreUsuario }}
         </div>
     </td>
 
-    <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500 dark:text-gray-400">
+    <td class="px-6 py-3.5 whitespace-nowrap text-sm text-stone-500 dark:text-stone-400">
         {{ auditoria.fechaHora|date:"d/m/Y H:i" }}
     </td>
 
-    <td class="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
+    <td class="px-6 py-3.5 whitespace-nowrap text-right text-sm">
         {% if auditoria.estado == False and auditoria.resultado is not None %}
         <a href="{% url 'generar_reporte_pdf' pk=auditoria.idAuditoriaPK %}"
-            class="btn-descargar-pdf text-pizza-red hover:text-red-900 flex items-center justify-end gap-1 group-hover:underline">
-            <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24"
-                stroke="currentColor">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                    d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
-            </svg>
+            class="btn-descargar-pdf text-pizza-red hover:text-red-700 font-medium transition-colors">
             PDF
         </a>
         {% else %}
-        <span class="text-gray-300 cursor-not-allowed">--</span>
+        <span class="text-stone-300 dark:text-stone-600">—</span>
         {% endif %}
     </td>
 </tr>

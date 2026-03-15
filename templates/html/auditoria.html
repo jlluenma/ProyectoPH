@@ -4,13 +4,13 @@
 
 <!-- Encabezado -->
 <div class="mb-8">
-    <div class="flex items-center gap-2 text-sm text-gray-500 dark:text-gray-400 mb-1">
+    <div class="flex items-center gap-2 text-sm text-stone-400 dark:text-stone-500 mb-1">
         <span>Auditorías</span> / <span class="text-pizza-red font-medium">En Curso</span>
     </div>
-    <h1 class="text-3xl font-bold text-gray-900 dark:text-gray-100">
+    <h1 class="text-2xl font-bold text-stone-900 dark:text-white">
         Auditoría Tienda {{ auditoria.idTiendaFK.codigoTienda }}
     </h1>
-    <p class="text-gray-500 dark:text-gray-400 mt-1">{{ auditoria.idTiendaFK.distrito }}</p>
+    <p class="text-stone-500 dark:text-stone-400 mt-1 text-sm">{{ auditoria.idTiendaFK.distrito }}</p>
 </div>
 
 <!-- Mensaje Flotante -->
@@ -23,7 +23,7 @@
     {% for categoria in categorias_agrupadas %}
     <section>
         <!-- Título Categoría Sticky -->
-        <div class="sticky top-16 z-40 bg-gray-50/95 dark:bg-gray-900/95 backdrop-blur py-3 border-b border-gray-200 dark:border-gray-700 mb-4 shadow-sm">
+        <div class="sticky top-16 z-40 bg-gray-50/95 dark:bg-gray-900/95 backdrop-blur py-3 border-b border-gray-200 dark:border-stone-700 mb-4 shadow-sm">
             <h2 class="text-xl font-bold text-gray-800 dark:text-gray-100 flex items-center gap-2">
                 <span class="w-1.5 h-6 bg-pizza-red rounded-full"></span>
                 {{ categoria.nombre }}
@@ -37,10 +37,10 @@
             {% if checklist_detalle_pk and detalle.idDetallePK == checklist_detalle_pk %}
             <!-- CHECKLIST MUNICIPAL - Contenedor especial -->
             <div id="detalle-{{ detalle.idDetallePK }}"
-                class="bg-white dark:bg-gray-800 rounded-xl shadow-sm border border-gray-200 dark:border-gray-700 p-3 sm:p-6 hover:shadow-md transition-shadow duration-200">
+                class="bg-white dark:bg-stone-900 rounded-xl shadow-sm border border-gray-200 dark:border-stone-700 p-3 sm:p-6 hover:shadow-md transition-shadow duration-200">
 
                 <div class="flex justify-between items-start gap-2 mb-4">
-                    <h3 class="text-base font-medium text-gray-900 dark:text-gray-100 leading-snug">
+                    <h3 class="text-base font-medium text-stone-900 dark:text-stone-100 leading-snug">
                         {{ detalle.idPreguntaFK.descripcionPregunta }}
                     </h3>
                     <span id="checklist-parent-badge"
@@ -53,9 +53,9 @@
                 <!-- Toggle y contenedor del checklist - borde a borde -->
                 <div class="-mx-3 sm:-mx-6 -mb-3 sm:-mb-6">
                     <button type="button" id="checklist-toggle-btn"
-                        class="w-full flex items-center justify-between px-4 py-3 bg-gray-50 dark:bg-gray-700 border-y border-gray-200 dark:border-gray-600 hover:bg-gray-100 dark:hover:bg-gray-600 transition">
+                        class="w-full flex items-center justify-between px-4 py-3 bg-gray-50 dark:bg-stone-800 border-y border-gray-200 dark:border-stone-700 hover:bg-gray-100 dark:hover:bg-gray-600 transition">
                         <span class="text-sm font-medium text-gray-700 dark:text-gray-300">Ver checklist de documentos</span>
-                        <svg id="checklist-toggle-icon" xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 text-gray-500 dark:text-gray-400 transition-transform" fill="none"
+                        <svg id="checklist-toggle-icon" xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 text-stone-500 dark:text-stone-400 transition-transform" fill="none"
                             viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
                             <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />
                         </svg>
@@ -73,14 +73,14 @@
             {% else %}
             <!-- PREGUNTA NORMAL -->
             <div id="detalle-{{ detalle.idDetallePK }}"
-                class="bg-white dark:bg-gray-800 rounded-xl shadow-sm border border-gray-200 dark:border-gray-700 p-6 hover:shadow-md transition-shadow duration-200">
+                class="bg-white dark:bg-stone-900 rounded-xl shadow-sm border border-gray-200 dark:border-stone-700 p-6 hover:shadow-md transition-shadow duration-200">
 
                 <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
 
                     <!-- Columna Pregunta y Opciones -->
                     <div class="lg:col-span-7">
                         <div class="flex justify-between items-start gap-2 mb-4">
-                            <h3 class="text-base font-medium text-gray-900 dark:text-gray-100 leading-snug">
+                            <h3 class="text-base font-medium text-stone-900 dark:text-stone-100 leading-snug">
                                 {{ detalle.idPreguntaFK.descripcionPregunta }}
                             </h3>
                             {% if requiere_evidencia %}
@@ -99,7 +99,7 @@
                                     class="respuesta-radio peer sr-only" data-detalle-pk="{{ detalle.idDetallePK }}"
                                     {% if detalle.verificacion == 1 %}checked{% endif %}>
                                 <div
-                                    class="px-3 py-3 rounded-lg border border-gray-200 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-700 dark:text-gray-300 text-sm font-medium transition-all flex items-center justify-center gap-1.5
+                                    class="px-3 py-3 rounded-lg border border-gray-200 dark:border-stone-700 bg-white dark:bg-stone-800 text-gray-700 dark:text-gray-300 text-sm font-medium transition-all flex items-center justify-center gap-1.5
                                             peer-checked:bg-green-50 dark:peer-checked:bg-green-900/40 peer-checked:text-green-800 dark:peer-checked:text-green-300 peer-checked:border-green-500 hover:bg-gray-50 dark:hover:bg-gray-600">
                                     <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 shrink-0" fill="none"
                                         viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
@@ -115,7 +115,7 @@
                                     class="respuesta-radio peer sr-only" data-detalle-pk="{{ detalle.idDetallePK }}"
                                     {% if detalle.verificacion == 2 %}checked{% endif %}>
                                 <div
-                                    class="px-3 py-3 rounded-lg border border-gray-200 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-700 dark:text-gray-300 text-sm font-medium transition-all flex items-center justify-center gap-1.5
+                                    class="px-3 py-3 rounded-lg border border-gray-200 dark:border-stone-700 bg-white dark:bg-stone-800 text-gray-700 dark:text-gray-300 text-sm font-medium transition-all flex items-center justify-center gap-1.5
                                             peer-checked:bg-red-50 dark:peer-checked:bg-red-900/40 peer-checked:text-red-800 dark:peer-checked:text-red-300 peer-checked:border-red-500 hover:bg-gray-50 dark:hover:bg-gray-600">
                                     <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 shrink-0" fill="none"
                                         viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
@@ -131,7 +131,7 @@
                                     class="respuesta-radio peer sr-only" data-detalle-pk="{{ detalle.idDetallePK }}"
                                     {% if detalle.verificacion == 3 %}checked{% endif %}>
                                 <div
-                                    class="px-3 py-3 rounded-lg border border-gray-200 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-700 dark:text-gray-300 text-sm font-medium transition-all flex items-center justify-center gap-1.5
+                                    class="px-3 py-3 rounded-lg border border-gray-200 dark:border-stone-700 bg-white dark:bg-stone-800 text-gray-700 dark:text-gray-300 text-sm font-medium transition-all flex items-center justify-center gap-1.5
                                             peer-checked:bg-gray-100 dark:peer-checked:bg-gray-600 peer-checked:text-gray-900 dark:peer-checked:text-gray-100 peer-checked:border-gray-500 hover:bg-gray-50 dark:hover:bg-gray-600">
                                     <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 shrink-0" fill="none"
                                         viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
@@ -145,17 +145,17 @@
                     </div>
 
                     <!-- Columna Observación y Foto -->
-                    <div class="lg:col-span-5 flex flex-col gap-3 border-t lg:border-t-0 lg:border-l lg:pl-6 pt-3 lg:pt-0 border-gray-100 dark:border-gray-700">
+                    <div class="lg:col-span-5 flex flex-col gap-3 border-t lg:border-t-0 lg:border-l lg:pl-6 pt-3 lg:pt-0 border-gray-100 dark:border-stone-700">
 
                         <textarea
-                            class="respuesta-detalle w-full p-3 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-red-500 focus:border-red-500 text-base shadow-sm bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 placeholder-gray-400 dark:placeholder-gray-500"
+                            class="respuesta-detalle w-full p-3 border border-gray-300 dark:border-stone-700 rounded-lg focus:ring-red-500 focus:border-red-500 text-base shadow-sm bg-white dark:bg-stone-800 text-stone-900 dark:text-stone-100 placeholder-gray-400 dark:placeholder-gray-500"
                             rows="3" data-detalle-pk="{{ detalle.idDetallePK }}"
                             placeholder="Escribe una observación aquí...">{{ detalle.detalle|default_if_none:"" }}</textarea>
 
                         {% if requiere_evidencia %}
                         <div class="form-evidencia bg-orange-50 dark:bg-orange-900/20 rounded-lg p-3 border border-orange-100 dark:border-orange-800"
                             data-detalle-pk="{{ detalle.idDetallePK }}">
-                            <label class="flex items-center justify-center gap-2 w-full py-3 px-4 rounded-lg border-2 border-dashed border-orange-300 dark:border-orange-600 bg-white dark:bg-gray-700 text-orange-700 dark:text-orange-400 font-bold text-sm cursor-pointer hover:bg-orange-50 dark:hover:bg-orange-900/30 transition active:scale-95">
+                            <label class="flex items-center justify-center gap-2 w-full py-3 px-4 rounded-lg border-2 border-dashed border-orange-300 dark:border-orange-600 bg-white dark:bg-stone-800 text-orange-700 dark:text-orange-400 font-bold text-sm cursor-pointer hover:bg-orange-50 dark:hover:bg-orange-900/30 transition active:scale-95">
                                 <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
                                     <path stroke-linecap="round" stroke-linejoin="round" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z" />
                                     <path stroke-linecap="round" stroke-linejoin="round" d="M15 13a3 3 0 11-6 0 3 3 0 016 0z" />
@@ -181,9 +181,9 @@
 </div>
 
 <!-- Botones de Acción -->
-<div class="mt-8 mb-10 flex flex-col-reverse sm:flex-row sm:justify-end gap-3 border-t dark:border-gray-700 pt-6">
+<div class="mt-8 mb-10 flex flex-col-reverse sm:flex-row sm:justify-end gap-3 border-t dark:border-stone-700 pt-6">
     <button type="button" id="cancelarAuditoriaBtn"
-        class="bg-white dark:bg-gray-700 hover:bg-gray-100 dark:hover:bg-gray-600 text-gray-700 dark:text-gray-200 font-bold py-3.5 px-6 rounded-xl border border-gray-300 dark:border-gray-600 shadow-sm transition flex items-center justify-center gap-2 w-full sm:w-auto">
+        class="bg-white dark:bg-stone-800 hover:bg-gray-100 dark:hover:bg-gray-600 text-gray-700 dark:text-gray-200 font-bold py-3.5 px-6 rounded-xl border border-gray-300 dark:border-stone-700 shadow-sm transition flex items-center justify-center gap-2 w-full sm:w-auto">
         Cancelar
     </button>
     <button type="button" id="finalizarAuditoriaBtn"
@@ -195,7 +195,7 @@
 <!-- Modal Resultado Auditoría -->
 <div id="resultadoModal" class="fixed inset-0 z-[100] hidden bg-black/60 backdrop-blur-sm overflow-y-auto">
     <div class="flex items-center justify-center min-h-screen p-4">
-        <div class="relative w-full max-w-md bg-white dark:bg-gray-800 rounded-2xl shadow-2xl p-8 text-center transform transition-all">
+        <div class="relative w-full max-w-md bg-white dark:bg-stone-900 rounded-2xl shadow-2xl p-8 text-center transform transition-all">
             <!-- Icono -->
             <div id="resultadoIcono" class="mx-auto mb-5 w-20 h-20 rounded-full flex items-center justify-center text-4xl"></div>
 
@@ -203,16 +203,16 @@
             <p id="resultadoTipo" class="text-sm font-semibold uppercase tracking-wider text-pizza-red mb-2"></p>
 
             <!-- Título -->
-            <h2 class="text-2xl font-bold text-gray-900 dark:text-gray-100 mb-6">Auditoría Finalizada</h2>
+            <h2 class="text-2xl font-bold text-stone-900 dark:text-stone-100 mb-6">Auditoría Finalizada</h2>
 
             <!-- Puntaje -->
             <div class="mb-6">
-                <p class="text-sm text-gray-500 dark:text-gray-400 mb-1">Resultado obtenido</p>
+                <p class="text-sm text-stone-500 dark:text-stone-400 mb-1">Resultado obtenido</p>
                 <p id="resultadoPuntaje" class="text-6xl font-extrabold"></p>
             </div>
 
             <!-- Barra de progreso -->
-            <div class="w-full bg-gray-200 dark:bg-gray-700 rounded-full h-3 mb-6 overflow-hidden">
+            <div class="w-full bg-gray-200 dark:bg-stone-800 rounded-full h-3 mb-6 overflow-hidden">
                 <div id="resultadoBarra" class="h-3 rounded-full transition-all duration-1000 ease-out" style="width: 0%"></div>
             </div>
 
@@ -231,9 +231,9 @@
 <!-- Modal Carnet (Registrar / Renovar) -->
 <div id="carnetFormModal" class="fixed inset-0 z-[100] hidden bg-black bg-opacity-75 overflow-y-auto">
     <div class="flex items-center justify-center min-h-screen p-4">
-        <div class="relative w-full max-w-lg bg-white dark:bg-gray-800 rounded-lg shadow-2xl p-6">
+        <div class="relative w-full max-w-lg bg-white dark:bg-stone-900 rounded-lg shadow-2xl p-6">
 
-            <h2 id="carnetModalTitle" class="text-2xl font-bold text-gray-900 dark:text-gray-100 mb-4"></h2>
+            <h2 id="carnetModalTitle" class="text-2xl font-bold text-stone-900 dark:text-stone-100 mb-4"></h2>
             <p id="carnetModalEmployeeName" class="text-sm text-gray-600 dark:text-gray-400 mb-6"></p>
 
             <form id="carnetModalForm" enctype="multipart/form-data">
@@ -245,19 +245,19 @@
                     <div>
                         <label for="carnetModalCodigo" class="block text-sm font-medium text-gray-700 dark:text-gray-300">Codigo del Carnet (Opcional)</label>
                         <input type="text" id="carnetModalCodigo" name="codigo" placeholder="Ej: -2509046-2025"
-                            class="mt-1 block w-full p-2 border border-gray-300 dark:border-gray-600 rounded-md bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100">
+                            class="mt-1 block w-full p-2 border border-gray-300 dark:border-stone-700 rounded-md bg-white dark:bg-stone-800 text-stone-900 dark:text-stone-100">
                     </div>
 
                     <div>
                         <label for="carnetModalFecha" class="block text-sm font-medium text-gray-700 dark:text-gray-300">Fecha de Vencimiento</label>
                         <input type="date" id="carnetModalFecha" name="fechaVencimiento" required
-                            class="mt-1 block w-full p-2 border border-gray-300 dark:border-gray-600 rounded-md bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100">
+                            class="mt-1 block w-full p-2 border border-gray-300 dark:border-stone-700 rounded-md bg-white dark:bg-stone-800 text-stone-900 dark:text-stone-100">
                     </div>
 
                     <div>
                         <label for="carnetModalArchivo" class="block text-sm font-medium text-gray-700 dark:text-gray-300">Archivo del Carnet (PDF/Imagen)</label>
                         <input type="file" id="carnetModalArchivo" name="archivo"
-                            class="mt-1 block w-full text-sm text-gray-500 dark:text-gray-400 file:mr-4 file:py-2 file:px-4 file:rounded-md file:border-0 file:bg-blue-50 dark:file:bg-blue-900/30 hover:file:bg-blue-100 dark:hover:file:bg-blue-900/50">
+                            class="mt-1 block w-full text-sm text-stone-500 dark:text-stone-400 file:mr-4 file:py-2 file:px-4 file:rounded-md file:border-0 file:bg-blue-50 dark:file:bg-blue-900/30 hover:file:bg-blue-100 dark:hover:file:bg-blue-900/50">
                         <small class="text-red-500 mt-1 hidden" id="carnetModalFileWarning">Si estas renovando, el archivo actual sera reemplazado.</small>
                     </div>
 
@@ -562,10 +562,10 @@
         const iconCamera = '<svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z"/><path stroke-linecap="round" stroke-linejoin="round" d="M15 13a3 3 0 11-6 0 3 3 0 016 0z"/></svg>';
 
         const btnBase = 'py-3 rounded-lg border text-sm font-medium transition-all flex items-center justify-center gap-1.5';
-        const btnInactive = 'bg-white dark:bg-gray-700 text-gray-600 dark:text-gray-300 border-gray-300 dark:border-gray-500 hover:bg-gray-50 dark:hover:bg-gray-600';
+        const btnInactive = 'bg-white dark:bg-stone-800 text-gray-600 dark:text-gray-300 border-gray-300 dark:border-gray-500 hover:bg-gray-50 dark:hover:bg-gray-600';
         const btnCumpleActive = 'bg-green-50 dark:bg-green-900/40 text-green-800 dark:text-green-300 border-green-500 dark:border-green-600';
         const btnNoCumpleActive = 'bg-red-50 dark:bg-red-900/40 text-red-800 dark:text-red-300 border-red-500 dark:border-red-600';
-        const btnNoAplicaActive = 'bg-gray-100 dark:bg-gray-600 text-gray-900 dark:text-gray-100 border-gray-500 dark:border-gray-400';
+        const btnNoAplicaActive = 'bg-gray-100 dark:bg-gray-600 text-stone-900 dark:text-stone-100 border-gray-500 dark:border-gray-400';
 
         function renderChecklistButtons(item) {
             const isCumple = item.cumple === true;
@@ -616,8 +616,8 @@
             const fechaVal = item.fecha || '';
             // Fecha
             html += '<div class="flex items-center gap-2">';
-            html += '<label class="text-xs text-gray-500 dark:text-gray-400 shrink-0">Fecha:</label>';
-            html += '<input type="date" class="checklist-fecha-input flex-1 px-3 py-2.5 border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-100 rounded-md text-sm" data-resp-pk="' + item.idChecklistRespuestaPK + '" value="' + fechaVal + '">';
+            html += '<label class="text-xs text-stone-500 dark:text-stone-400 shrink-0">Fecha:</label>';
+            html += '<input type="date" class="checklist-fecha-input flex-1 px-3 py-2.5 border border-gray-300 dark:border-stone-700 dark:bg-stone-800 dark:text-gray-100 rounded-md text-sm" data-resp-pk="' + item.idChecklistRespuestaPK + '" value="' + fechaVal + '">';
             if (item.item_diasValidez) {
                 html += '<span class="text-xs text-gray-400 dark:text-gray-500 shrink-0">(' + item.item_diasValidez + 'd)</span>';
             }
@@ -633,7 +633,7 @@
 
         function renderCarnetItem(item) {
             let html = '<div id="carnet-section" class="space-y-2">';
-            html += '<p class="text-xs text-gray-500 dark:text-gray-400">Cargando carnets de empleados...</p>';
+            html += '<p class="text-xs text-stone-500 dark:text-stone-400">Cargando carnets de empleados...</p>';
             html += '</div>';
             return html;
         }
@@ -671,7 +671,7 @@
                         html += '<span></span><span>Empleado</span><span>Vencimiento</span><span></span>';
                         html += '</div>';
 
-                        html += '<div class="max-h-56 overflow-y-auto border border-gray-200 dark:border-gray-600 rounded-lg scrollbar-thin divide-y divide-gray-100 dark:divide-gray-700">';
+                        html += '<div class="max-h-56 overflow-y-auto border border-gray-200 dark:border-stone-700 rounded-lg scrollbar-thin divide-y divide-gray-100 dark:divide-gray-700">';
                         data.empleados.forEach(function(emp) {
                             const statusIcon = emp.vigente
                                 ? '<svg class="h-4 w-4 text-green-500 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>'
@@ -682,7 +682,7 @@
                             html += '<div class="grid grid-cols-[auto_1fr_auto_auto] gap-x-2 items-center px-2 py-2.5 ' + rowClass + ' text-xs">';
                             html += statusIcon;
                             html += '<span class="font-medium text-gray-800 dark:text-gray-100 truncate">' + emp.nombre + '</span>';
-                            html += '<span class="text-gray-500 dark:text-gray-400 tabular-nums">' + vencText + '</span>';
+                            html += '<span class="text-stone-500 dark:text-stone-400 tabular-nums">' + vencText + '</span>';
                             if (!emp.vigente && emp.tiene_carnet) {
                                 html += '<button type="button" class="carnet-renovar-btn px-3 py-2 bg-blue-100 dark:bg-blue-900/40 text-blue-700 dark:text-blue-400 rounded-md text-xs font-bold hover:bg-blue-200 dark:hover:bg-blue-900/60 transition active:scale-95" data-carnet-id="' + emp.carnet_id + '" data-emp-nombre="' + emp.nombre + '">Renovar</button>';
                             } else if (!emp.tiene_carnet) {

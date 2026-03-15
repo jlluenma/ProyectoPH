@@ -1,48 +1,53 @@
 {% extends 'base.html' %}
 {% load static %}
 
+{% block title %}Crear Cuenta{% endblock %}
+
 {% block content %}
 
 <div class="min-h-[80vh] flex flex-col justify-center items-center py-10">
 
-    <div class="w-full max-w-lg bg-white dark:bg-gray-800 rounded-2xl shadow-xl border border-gray-100 dark:border-gray-700 overflow-hidden">
+    <div class="w-full max-w-md">
 
-        <div class="bg-pizza-red px-8 py-6 text-center">
-            <h1 class="text-2xl font-extrabold text-white">Crear Nueva Cuenta</h1>
-            <p class="text-red-100 text-sm mt-1">Únete al equipo de gestión</p>
+        <!-- Header -->
+        <div class="text-center mb-8">
+            <h1 class="text-2xl font-bold text-stone-900 dark:text-white">Crear cuenta</h1>
+            <p class="text-stone-500 dark:text-stone-400 text-sm mt-1">Regístrate para acceder al sistema</p>
         </div>
 
-        <div class="px-8 py-8">
-            <form method="post" class="space-y-6">
-                {% csrf_token %}
+        <!-- Card -->
+        <div class="bg-white dark:bg-stone-900 rounded-2xl shadow-sm ring-1 ring-stone-200/80 dark:ring-stone-800 overflow-hidden">
 
-                <div class="
-                    [&_p]:mb-5
-                    [&_label]:block [&_label]:mb-1.5 [&_label]:text-sm [&_label]:font-semibold [&_label]:text-gray-700 dark:[&_label]:text-gray-300
-                    [&_input]:block [&_input]:w-full [&_input]:px-4 [&_input]:py-3 [&_input]:bg-gray-50 dark:[&_input]:bg-gray-700 [&_input]:border [&_input]:border-gray-300 dark:[&_input]:border-gray-600 [&_input]:rounded-lg [&_input]:text-gray-900 dark:[&_input]:text-gray-100 [&_input]:text-base
-                    [&_input:focus]:ring-2 [&_input:focus]:ring-pizza-red [&_input:focus]:border-pizza-red [&_input:focus]:bg-white dark:[&_input:focus]:bg-gray-600
-                    [&_span.helptext]:block [&_span.helptext]:text-xs [&_span.helptext]:text-gray-400 dark:[&_span.helptext]:text-gray-500 [&_span.helptext]:mt-1
-                    [&_ul.errorlist]:text-red-600 [&_ul.errorlist]:text-xs [&_ul.errorlist]:mt-1 [&_li]:list-none
-                    ">
+            <div class="p-7">
+                <form method="post" class="space-y-5">
+                    {% csrf_token %}
 
-                    {{ form.as_p }}
-                </div>
+                    <div class="space-y-4
+                        [&_p]:space-y-1.5
+                        [&_label]:block [&_label]:text-sm [&_label]:font-medium [&_label]:text-stone-700 dark:[&_label]:text-stone-300
+                        [&_input]:block [&_input]:w-full [&_input]:px-3.5 [&_input]:py-2.5 [&_input]:bg-stone-50 dark:[&_input]:bg-stone-800 [&_input]:rounded-lg [&_input]:text-stone-900 dark:[&_input]:text-stone-100 [&_input]:text-sm [&_input]:ring-1 [&_input]:ring-stone-200 dark:[&_input]:ring-stone-700 [&_input]:border-0
+                        [&_input:focus]:ring-2 [&_input:focus]:ring-pizza-red [&_input:focus]:bg-white dark:[&_input:focus]:bg-stone-700 [&_input:focus]:outline-none
+                        [&_span.helptext]:block [&_span.helptext]:text-xs [&_span.helptext]:text-stone-400 dark:[&_span.helptext]:text-stone-500 [&_span.helptext]:mt-1
+                        [&_ul.errorlist]:text-red-600 dark:[&_ul.errorlist]:text-red-400 [&_ul.errorlist]:text-xs [&_ul.errorlist]:mt-1 [&_li]:list-none
+                        [&_select]:block [&_select]:w-full [&_select]:px-3.5 [&_select]:py-2.5 [&_select]:bg-stone-50 dark:[&_select]:bg-stone-800 [&_select]:rounded-lg [&_select]:text-stone-900 dark:[&_select]:text-stone-100 [&_select]:text-sm [&_select]:ring-1 [&_select]:ring-stone-200 dark:[&_select]:ring-stone-700 [&_select]:border-0
+                        [&_select:focus]:ring-2 [&_select:focus]:ring-pizza-red [&_select:focus]:outline-none
+                        ">
+                        {{ form.as_p }}
+                    </div>
 
-                <button type="submit"
-                    class="w-full flex justify-center py-3 px-4 border border-transparent rounded-lg shadow-md text-sm font-bold text-white bg-gray-900 dark:bg-gray-600 hover:bg-black dark:hover:bg-gray-500 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-gray-900 transition-transform duration-200 hover:-translate-y-0.5">
-                    Registrarse
-                </button>
-            </form>
-        </div>
+                    <button type="submit"
+                        class="w-full py-2.5 px-4 rounded-lg text-sm font-semibold text-white bg-stone-900 dark:bg-stone-100 dark:text-stone-900 hover:bg-stone-800 dark:hover:bg-white active:bg-black transition-colors">
+                        Crear cuenta
+                    </button>
+                </form>
+            </div>
 
-        <div class="px-8 py-4 bg-gray-50 dark:bg-gray-700 border-t border-gray-100 dark:border-gray-600 text-center">
-            <p class="text-sm text-gray-600 dark:text-gray-300">
-                ¿Ya tienes una cuenta?
-                <a href="{% url 'signin' %}"
-                    class="font-bold text-pizza-red hover:text-red-800 hover:underline transition">
-                    Inicia Sesión
-                </a>
-            </p>
+            <div class="px-7 py-4 bg-stone-50 dark:bg-stone-800/50 border-t border-stone-100 dark:border-stone-800 text-center">
+                <p class="text-sm text-stone-500 dark:text-stone-400">
+                    ¿Ya tienes cuenta?
+                    <a href="{% url 'signin' %}" class="font-semibold text-pizza-red hover:text-red-700 transition-colors">Inicia sesión</a>
+                </p>
+            </div>
         </div>
     </div>
 </div>

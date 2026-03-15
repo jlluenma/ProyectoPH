@@ -1,25 +1,20 @@
 {% extends 'base.html' %}
 {% load static %}
 
+{% block title %}Historial de Auditorías{% endblock %}
+
 {% block content %}
 
-<div class="mb-6">
-    <a href="{% url 'panelauditorias' %}"
-        class="inline-flex items-center text-sm font-medium text-gray-500 dark:text-gray-400 hover:text-pizza-red dark:hover:text-pizza-red transition-colors duration-200 group">
-        <svg xmlns="http://www.w3.org/2000/svg"
-            class="h-5 w-5 mr-1 transform group-hover:-translate-x-1 transition-transform duration-200" fill="none"
-            viewBox="0 0 24 24" stroke="currentColor">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18" />
-        </svg>
-        Volver al Panel
-    </a>
-</div>
-
+<!-- BACK + HEADER -->
 <div class="mb-8">
-    <h1 class="text-3xl font-extrabold text-gray-900 dark:text-gray-100">Historial de Auditorías</h1>
-    <p class="text-gray-500 dark:text-gray-400 mt-2 text-sm">
-        Mostrando registros para las tiendas bajo tu supervisión:
-        <span class="font-mono text-xs bg-gray-100 dark:bg-gray-700 px-2 py-1 rounded text-gray-700 dark:text-gray-300">{{ tiendas_codigos|join:", "}}</span>
+    <a href="{% url 'panelauditorias' %}"
+        class="inline-flex items-center text-sm text-stone-400 dark:text-stone-500 hover:text-pizza-red transition-colors mb-4">
+        &larr; <span class="ml-1">Panel</span>
+    </a>
+    <h1 class="text-2xl font-bold text-stone-900 dark:text-white">Historial de Auditorías</h1>
+    <p class="text-stone-500 dark:text-stone-400 mt-1 text-sm">
+        Registros de
+        <span class="font-mono text-xs bg-stone-100 dark:bg-stone-800 px-1.5 py-0.5 rounded text-stone-600 dark:text-stone-400">{{ tiendas_codigos|join:", "}}</span>
     </p>
 </div>
 
@@ -60,87 +55,57 @@
 </div>
 
 {% if auditorias %}
-<div class="bg-white dark:bg-gray-800 shadow-sm rounded-xl border border-gray-200 dark:border-gray-700 overflow-hidden flex flex-col">
+<div class="bg-white dark:bg-stone-900 rounded-2xl ring-1 ring-stone-200/80 dark:ring-stone-800 overflow-hidden">
 
-    <!-- Indicador visual SOLO para móviles -->
-    <div
-        class="md:hidden bg-gray-50 dark:bg-gray-700 px-4 py-2 text-[10px] uppercase tracking-wide font-semibold text-gray-500 dark:text-gray-400 flex items-center justify-between border-b border-gray-200 dark:border-gray-600">
+    <!-- Scroll hint móvil -->
+    <div class="md:hidden px-5 py-2 text-[10px] uppercase tracking-widest font-semibold text-stone-400 dark:text-stone-500 flex items-center justify-between border-b border-stone-100 dark:border-stone-800">
         <span>Desliza horizontalmente</span>
-        <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 animate-pulse" fill="none" viewBox="0 0 24 24"
-            stroke="currentColor">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 8l4 4m0 0l-4 4m4-4H3" />
-        </svg>
+        <span>&rarr;</span>
     </div>
 
-    <!-- 
-                AQUÍ SE AGREGA LA BARRA DE DESPLAZAMIENTO ELEGANTE 
-                Usamos clases arbitrarias de Tailwind (JIT) para personalizar el scrollbar sin afectar la tabla.
-            -->
-    <div class="overflow-x-auto pb-1
-                        [&::-webkit-scrollbar]:h-2
-                        [&::-webkit-scrollbar-track]:bg-transparent
-                        [&::-webkit-scrollbar-thumb]:bg-gray-300
-                        [&::-webkit-scrollbar-thumb]:rounded-full
-                        [&::-webkit-scrollbar-thumb]:border-2
-                        [&::-webkit-scrollbar-thumb]:border-white
-                        hover:[&::-webkit-scrollbar-thumb]:bg-gray-400">
+    <div class="overflow-x-auto
+        [&::-webkit-scrollbar]:h-1.5
+        [&::-webkit-scrollbar-track]:bg-transparent
+        [&::-webkit-scrollbar-thumb]:bg-stone-200 dark:[&::-webkit-scrollbar-thumb]:bg-stone-700
+        [&::-webkit-scrollbar-thumb]:rounded-full">
 
-        <table class="min-w-full divide-y divide-gray-200 dark:divide-gray-700">
-            <thead class="bg-gray-50 dark:bg-gray-700">
-                <tr>
-                    <th scope="col"
-                        class="px-6 py-3 text-left text-xs font-bold text-gray-500 dark:text-gray-400 uppercase tracking-wider">Tienda</th>
-                    <th scope="col"
-                        class="px-6 py-3 text-left text-xs font-bold text-gray-500 dark:text-gray-400 uppercase tracking-wider">Tipo</th>
-                    <th scope="col"
-                        class="px-6 py-3 text-left text-xs font-bold text-gray-500 dark:text-gray-400 uppercase tracking-wider">Resultado
-                    </th>
-                    <th scope="col"
-                        class="px-6 py-3 text-left text-xs font-bold text-gray-500 dark:text-gray-400 uppercase tracking-wider">Responsable
-                    </th>
-                    <th scope="col"
-                        class="px-6 py-3 text-left text-xs font-bold text-gray-500 dark:text-gray-400 uppercase tracking-wider">Fecha y
-                        Hora</th>
-                    <th scope="col"
-                        class="px-6 py-3 text-right text-xs font-bold text-gray-500 dark:text-gray-400 uppercase tracking-wider">Acciones
-                    </th>
+        <table class="min-w-full">
+            <thead>
+                <tr class="border-b border-stone-200 dark:border-stone-700">
+                    <th class="px-6 py-3 text-left text-[11px] font-bold text-stone-400 dark:text-stone-500 uppercase tracking-widest">Tienda</th>
+                    <th class="px-6 py-3 text-left text-[11px] font-bold text-stone-400 dark:text-stone-500 uppercase tracking-widest">Tipo</th>
+                    <th class="px-6 py-3 text-left text-[11px] font-bold text-stone-400 dark:text-stone-500 uppercase tracking-widest">Resultado</th>
+                    <th class="px-6 py-3 text-left text-[11px] font-bold text-stone-400 dark:text-stone-500 uppercase tracking-widest">Responsable</th>
+                    <th class="px-6 py-3 text-left text-[11px] font-bold text-stone-400 dark:text-stone-500 uppercase tracking-widest">Fecha</th>
+                    <th class="px-6 py-3 text-right text-[11px] font-bold text-stone-400 dark:text-stone-500 uppercase tracking-widest">Acciones</th>
                 </tr>
             </thead>
-            <tbody id="auditoria-table-body" class="bg-white dark:bg-gray-800 divide-y divide-gray-200 dark:divide-gray-700">
+            <tbody id="auditoria-table-body" class="divide-y divide-stone-100 dark:divide-stone-800">
                 {% include 'html/partials/auditoria_rows.html' %}
             </tbody>
         </table>
     </div>
 </div>
 
-<!-- PAGINACIÓN AJAX -->
+<!-- PAGINACIÓN -->
 {% if auditorias.has_next %}
 <div class="mt-8 text-center" id="pagination-container">
     <button id="loadMoreBtn" data-next-page="{{ auditorias.next_page_number }}"
-        class="inline-flex items-center px-6 py-3 border border-gray-300 shadow-sm text-sm font-medium rounded-full text-gray-700 bg-white hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-pizza-red transition transform hover:scale-105">
-        <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 mr-2 text-gray-400" fill="none" viewBox="0 0 24 24"
-            stroke="currentColor">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 13l-7 7-7-7m14-8l-7 7-7-7" />
-        </svg>
-        Ver más registros
+        class="inline-flex items-center px-5 py-2.5 text-sm font-medium rounded-lg ring-1 ring-stone-200 dark:ring-stone-700 text-stone-600 dark:text-stone-400 bg-white dark:bg-stone-900 hover:bg-stone-50 dark:hover:bg-stone-800 transition-colors">
+        Cargar más
     </button>
-    <p id="loadingText" class="hidden text-sm text-gray-400 mt-2">Cargando...</p>
+    <p id="loadingText" class="hidden text-xs text-stone-400 mt-2">Cargando...</p>
 </div>
 {% else %}
-<div class="mt-4 text-xs text-gray-400 text-center">
-    Has llegado al final del historial.
-</div>
+<p class="mt-6 text-xs text-stone-400 dark:text-stone-500 text-center">Fin del historial.</p>
 {% endif %}
 
-<!-- Modal de carga para generación de PDF -->
-<div id="pdf-loading-overlay" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm">
-    <div class="bg-white dark:bg-gray-800 rounded-2xl shadow-2xl p-8 flex flex-col items-center gap-4 max-w-xs w-full mx-4">
-        <svg class="animate-spin h-10 w-10 text-pizza-red" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
-            <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
-            <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
-        </svg>
-        <p class="text-sm font-semibold text-gray-800 dark:text-gray-200">Generando reporte PDF...</p>
-        <p class="text-xs text-gray-500 dark:text-gray-400 text-center">Esto puede tomar unos segundos, por favor espera.</p>
+<!-- Modal PDF -->
+<div id="pdf-loading-overlay" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-sm">
+    <div class="bg-white dark:bg-stone-900 rounded-2xl shadow-2xl ring-1 ring-stone-200 dark:ring-stone-800 p-8 flex flex-col items-center gap-4 max-w-xs w-full mx-4">
+        <div class="h-8 w-8 rounded-full border-2 border-pizza-red border-t-transparent animate-spin"></div>
+        <p class="text-sm font-medium text-stone-800 dark:text-stone-200">Generando reporte...</p>
+        <p class="text-xs text-stone-400 dark:text-stone-500 text-center">Esto puede tomar unos segundos.</p>
     </div>
 </div>
 
@@ -164,32 +129,14 @@
                 type: 'GET',
                 success: function (response) {
                     if (response.trim() === '') {
-                        container.html('<span class="text-xs text-gray-400">No hay más registros.</span>');
+                        container.html('<span class="text-xs text-stone-400">No hay más registros.</span>');
                     } else {
                         $('#auditoria-table-body').append(response);
                         $('#loadingText').addClass('hidden');
-
-                        // Calcular siguiente página manualmente (simple increment)
-                        // NOTA: Para lógica perfecta necesitaríamos que el backend devuelva el next_page number en header o data.
-                        // Simplificación: Asumimos que si hubo respuesta, intentamos +1. 
-                        // Idealmente el partial o header traería info, pero para "Ver más" infinito,
-                        // podemos dejarlo así y si falla o vacío, ocultamos.
-                        // VERSIÓN MEJORADA: Chequear si el response tiene filas.
-
-                        // Incrementamos el data-attribute para la próxima
                         const newPage = nextPage + 1;
-
-                        // Verificación rápida: si el response fue muy corto, quizás acabamos.
-                        // Pero mejor restauramos el botón
                         btn.data('next-page', newPage);
                         btn.removeClass('hidden');
-
                         initPdfButtons();
-
-                        // Si era la última página, el backend podría haber mandado vacío la PRÓXIMA vez?
-                        // Como no tenemo "has_next" en AJAX response simple, el usuario hará click y no recibirá nada la próxima.
-                        // UX aceptable o podemos mejorar devolviendo un JSON con {html: ..., has_next: ...}
-                        // Por ahora html partial es lo solicitado.
                     }
                 },
                 error: function () {
@@ -201,7 +148,6 @@
         });
     });
 
-    // Descarga de PDF con indicador de carga
     function initPdfButtons() {
         var overlay = document.getElementById('pdf-loading-overlay');
 
@@ -222,13 +168,10 @@
 
                         var contentType = resp.headers.get('Content-Type') || '';
 
-                        // Si el backend devuelve JSON, el PDF ya existe en Cloudinary
                         if (contentType.indexOf('application/json') !== -1) {
                             return resp.json().then(function (data) {
                                 overlay.classList.add('hidden');
-                                // Abrir la URL de Cloudinary directamente
                                 window.open(data.url, '_blank');
-                                // Actualizar el botón para futuros clicks
                                 linkEl.href = data.url;
                                 linkEl.target = '_blank';
                                 linkEl.classList.remove('btn-descargar-pdf');
@@ -236,7 +179,6 @@
                             });
                         }
 
-                        // Primera generación: el backend devuelve los bytes del PDF
                         var disposition = resp.headers.get('Content-Disposition') || '';
                         var match = disposition.match(/filename="?([^"]+)"?/);
                         var filename = match ? match[1] : 'Reporte.pdf';
@@ -263,24 +205,17 @@
 </script>
 
 {% else %}
-<div class="text-center py-20 bg-white dark:bg-gray-800 rounded-xl border border-dashed border-gray-300 dark:border-gray-600">
-    <svg xmlns="http://www.w3.org/2000/svg" class="mx-auto h-12 w-12 text-gray-300 dark:text-gray-600" fill="none" viewBox="0 0 24 24"
-        stroke="currentColor">
-        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-            d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
-    </svg>
-    <h3 class="mt-2 text-sm font-medium text-gray-900 dark:text-gray-100">Sin registros</h3>
-    <p class="mt-1 text-sm text-gray-500 dark:text-gray-400">No se encontraron auditorías finalizadas para tu área.</p>
+<!-- Empty state sin ícono SVG gigante -->
+<div class="text-center py-20 bg-white dark:bg-stone-900 rounded-2xl ring-1 ring-stone-200/80 dark:ring-stone-800">
+    <div class="w-12 h-12 rounded-full bg-stone-100 dark:bg-stone-800 mx-auto mb-4 flex items-center justify-center">
+        <span class="text-stone-400 dark:text-stone-500 text-lg">0</span>
+    </div>
+    <h3 class="text-sm font-semibold text-stone-700 dark:text-stone-300">Sin registros</h3>
+    <p class="mt-1 text-sm text-stone-500 dark:text-stone-400">No se encontraron auditorías finalizadas para tu área.</p>
     <div class="mt-6">
         <a href="{% url 'panelauditorias' %}"
-            class="inline-flex items-center px-4 py-2 border border-transparent shadow-sm text-sm font-medium rounded-md text-white bg-pizza-red hover:bg-red-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-pizza-red">
-            <svg class="-ml-1 mr-2 h-5 w-5" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor"
-                aria-hidden="true">
-                <path fill-rule="evenodd"
-                    d="M10 3a1 1 0 011 1v5h5a1 1 0 110 2h-5v5a1 1 0 11-2 0v-5H4a1 1 0 110-2h5V4a1 1 0 011-1z"
-                    clip-rule="evenodd" />
-            </svg>
-            Nueva Auditoría
+            class="inline-flex items-center px-4 py-2 rounded-lg text-sm font-semibold text-white bg-pizza-red hover:bg-red-700 transition-colors">
+            Nueva auditoría
         </a>
     </div>
 </div>

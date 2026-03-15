@@ -1,238 +1,153 @@
 {% extends 'base.html' %}
 {% load static %}
 
+{% block title %}Panel de Auditorías{% endblock %}
+
 {% block content %}
 
-<div class="mb-6">
+<!-- BACK + HEADER -->
+<div class="mb-8">
     <a href="{% url 'home' %}"
-        class="inline-flex items-center text-sm font-medium text-gray-500 dark:text-gray-400 hover:text-pizza-red dark:hover:text-pizza-red transition-colors duration-200 group">
-
-        <svg xmlns="http://www.w3.org/2000/svg"
-            class="h-5 w-5 mr-1 transform group-hover:-translate-x-1 transition-transform duration-200" fill="none"
-            viewBox="0 0 24 24" stroke="currentColor">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18" />
-        </svg>
-        Volver al Inicio
+        class="inline-flex items-center text-sm text-stone-400 dark:text-stone-500 hover:text-pizza-red transition-colors mb-4">
+        &larr; <span class="ml-1">Inicio</span>
     </a>
+    <h1 class="text-2xl font-bold text-stone-900 dark:text-white">Nueva Auditoría</h1>
+    <p class="text-stone-500 dark:text-stone-400 mt-1 text-sm">Selecciona tienda y tipo para comenzar la evaluación.</p>
 </div>
 
-<div class="mb-10">
-    <h1 class="text-3xl font-extrabold text-gray-900 dark:text-gray-100">Panel de Control</h1>
-    <p class="text-gray-500 dark:text-gray-400 mt-2">Bienvenido, {{ user.username|title }}. Gestiona tus auditorías
-        desde aquí.</p>
-</div>
-
+<!-- Toast -->
 <div id="status-mensaje"
-    class="fixed bottom-4 right-4 z-50 bg-gray-800 text-white px-6 py-3 rounded-lg shadow-lg text-sm font-medium hidden transition-opacity duration-300">
+    class="fixed bottom-4 right-4 z-50 px-5 py-3 rounded-xl shadow-lg text-sm font-medium text-white hidden transition-opacity duration-300">
 </div>
 
 <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
 
+    <!-- FORMULARIO -->
     <div class="lg:col-span-2">
-        <div
-            class="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden dark:bg-gray-800 dark:border-gray-700">
+        <div class="bg-white dark:bg-stone-900 rounded-2xl ring-1 ring-stone-200/80 dark:ring-stone-800 overflow-hidden">
 
-            <div
-                class="bg-gray-50 px-6 py-4 border-b border-gray-200 flex items-center justify-between dark:bg-gray-700 dark:border-gray-600">
-                <h2 class="text-lg font-bold text-gray-800 dark:text-gray-100 flex items-center gap-2">
-                    <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 text-pizza-red" fill="none"
-                        viewBox="0 0 24 24" stroke="currentColor">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                            d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
-                    </svg>
-                    Nueva Auditoría
-                </h2>
-            </div>
+            <div class="p-7 space-y-6">
 
-            <div class="p-6 space-y-6">
-
+                <!-- Tienda -->
                 <div>
-                    <label for="selectTienda" class="block mb-2 text-sm font-semibold text-gray-700 dark:text-gray-300">
-                        {% if permitir_seleccion %}
-                        Seleccionar Tienda a Auditar
-                        {% else %}
-                        Tienda Asignada
-                        {% endif %}
+                    <label for="selectTienda" class="block mb-2 text-sm font-medium text-stone-700 dark:text-stone-300">
+                        {% if permitir_seleccion %}Tienda a auditar{% else %}Tienda asignada{% endif %}
                     </label>
-                    <div class="relative">
-                        <select id="selectTienda" class="block w-full p-3 border text-gray-900 text-sm rounded-lg focus:ring-pizza-red focus:border-pizza-red appearance-none
-                                    {% if permitir_seleccion %}
-                                        bg-gray-50 border-gray-300 cursor-pointer dark:bg-gray-700 dark:border-gray-600 dark:text-gray-200
-                                    {% else %}
-                                        bg-gray-200 border-gray-300 cursor-not-allowed text-gray-500 font-medium dark:bg-gray-800 dark:border-gray-600 dark:text-gray-400
-                                    {% endif %}" {% if not permitir_seleccion %}disabled{% endif %}>
-
-                            {% for tienda in tiendas %}
-                            <option value="{{ tienda.idTiendaPK }}" selected>
-                                {{ tienda.codigoTienda }} - {{ tienda.distrito }}
-                            </option>
-                            {% empty %}
-                            <option value="" disabled selected>No tienes tiendas asignadas</option>
-                            {% endfor %}
-                        </select>
-
+                    <select id="selectTienda" class="block w-full px-3.5 py-2.5 text-sm rounded-lg ring-1 ring-stone-200 dark:ring-stone-700 border-0
                         {% if permitir_seleccion %}
-                        <div
-                            class="pointer-events-none absolute inset-y-0 right-0 flex items-center px-3 text-gray-700">
-                            <svg class="fill-current h-4 w-4" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20">
-                                <path d="M9.293 12.95l.707.707L15.657 8l-1.414-1.414L10 10.828 5.757 6.586 4.343 8z" />
-                            </svg>
-                        </div>
+                            bg-stone-50 dark:bg-stone-800 text-stone-900 dark:text-stone-100 cursor-pointer focus:ring-2 focus:ring-pizza-red focus:outline-none
                         {% else %}
-                        <!-- Candado si está bloqueado -->
-                        <div
-                            class="pointer-events-none absolute inset-y-0 right-0 flex items-center px-3 text-gray-500">
-                            <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24"
-                                stroke="currentColor">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                    d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
-                            </svg>
-                        </div>
-                        {% endif %}
-                    </div>
+                            bg-stone-100 dark:bg-stone-800/50 text-stone-500 dark:text-stone-400 cursor-not-allowed
+                        {% endif %}" {% if not permitir_seleccion %}disabled{% endif %}>
 
+                        {% for tienda in tiendas %}
+                        <option value="{{ tienda.idTiendaPK }}" selected>
+                            {{ tienda.codigoTienda }} — {{ tienda.distrito }}
+                        </option>
+                        {% empty %}
+                        <option value="" disabled selected>No tienes tiendas asignadas</option>
+                        {% endfor %}
+                    </select>
                     {% if permitir_seleccion %}
-                    <p class="text-xs text-gray-500 mt-1 ml-1">Selecciona la tienda bajo tu jurisdicción.</p>
+                    <p class="text-xs text-stone-400 mt-1.5">Tiendas bajo tu jurisdicción.</p>
                     {% endif %}
                 </div>
 
+                <!-- Tipo -->
                 <div>
-                    <label for="tipoAuditoria"
-                        class="block mb-2 text-sm font-semibold text-gray-700 dark:text-gray-300">
-                        Tipo de Auditoría</label>
-                    <div class="relative">
-                        <select id="tipoAuditoria"
-                            class="block w-full p-3 bg-gray-50 border border-gray-300 text-gray-900 text-sm rounded-lg focus:ring-pizza-red focus:border-pizza-red cursor-pointer appearance-none dark:bg-gray-700 dark:border-gray-600 dark:text-gray-200">
-                            {% for tipo in tipos_auditoria %}
-                            <option value="{{ tipo.idTipoPK }}">{{ tipo.nombreTipo }}</option>
-                            {% empty %}
-                            <option value="" disabled selected>No hay tipos de auditoría disponibles</option>
-                            {% endfor %}
-                        </select>
-                        <div
-                            class="pointer-events-none absolute inset-y-0 right-0 flex items-center px-3 text-gray-700">
-                            <svg class="fill-current h-4 w-4" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20">
-                                <path d="M9.293 12.95l.707.707L15.657 8l-1.414-1.414L10 10.828 5.757 6.586 4.343 8z" />
-                            </svg>
-                        </div>
-                    </div>
+                    <label for="tipoAuditoria" class="block mb-2 text-sm font-medium text-stone-700 dark:text-stone-300">
+                        Tipo de auditoría
+                    </label>
+                    <select id="tipoAuditoria"
+                        class="block w-full px-3.5 py-2.5 bg-stone-50 dark:bg-stone-800 text-stone-900 dark:text-stone-100 text-sm rounded-lg ring-1 ring-stone-200 dark:ring-stone-700 border-0 cursor-pointer focus:ring-2 focus:ring-pizza-red focus:outline-none">
+                        {% for tipo in tipos_auditoria %}
+                        <option value="{{ tipo.idTipoPK }}">{{ tipo.nombreTipo }}</option>
+                        {% empty %}
+                        <option value="" disabled selected>No hay tipos disponibles</option>
+                        {% endfor %}
+                    </select>
                 </div>
 
-                <!-- OBSERVACIONES -->
+                <!-- Observaciones -->
                 <div>
-                    <label for="observaciones"
-                        class="block mb-2 text-sm font-semibold text-gray-700 dark:text-gray-300">
-                        Observaciones Iniciales (Opcional)</label>
+                    <label for="observaciones" class="block mb-2 text-sm font-medium text-stone-700 dark:text-stone-300">
+                        Observaciones iniciales <span class="text-stone-400 font-normal">(opcional)</span>
+                    </label>
                     <textarea id="observaciones" rows="3"
-                        class="block p-3 w-full text-sm text-gray-900 bg-gray-50 rounded-lg border border-gray-300 focus:ring-pizza-red focus:border-pizza-red dark:bg-gray-700 dark:border-gray-600 dark:text-gray-200"
-                        placeholder="Escribe notas previas al inicio..."></textarea>
+                        class="block w-full px-3.5 py-2.5 bg-stone-50 dark:bg-stone-800 text-sm text-stone-900 dark:text-stone-100 rounded-lg ring-1 ring-stone-200 dark:ring-stone-700 border-0 focus:ring-2 focus:ring-pizza-red focus:outline-none resize-none"
+                        placeholder="Notas previas al inicio..."></textarea>
                 </div>
 
+                <!-- CTA -->
                 <button id="iniciarAuditoriaBtn"
-                    class="w-full bg-pizza-red hover:bg-red-700 text-white font-bold py-3 px-6 rounded-lg shadow-md transform transition hover:-translate-y-0.5 flex justify-center items-center gap-2">
-                    <span>Comenzar Evaluación</span>
-                    <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" viewBox="0 0 20 20" fill="currentColor">
-                        <path fill-rule="evenodd"
-                            d="M10.293 3.293a1 1 0 011.414 0l6 6a1 1 0 010 1.414l-6 6a1 1 0 01-1.414-1.414L14.586 11H3a1 1 0 110-2h11.586l-4.293-4.293a1 1 0 010-1.414z"
-                            clip-rule="evenodd" />
-                    </svg>
+                    class="w-full bg-pizza-red hover:bg-red-700 active:bg-red-800 text-white font-semibold py-3 px-6 rounded-xl transition-colors text-sm">
+                    Comenzar evaluación
                 </button>
             </div>
         </div>
     </div>
 
-    <!-- COLUMNA LATERAL: ACCESOS RÁPIDOS -->
-    <div class="lg:col-span-1">
-        <!--
-        {% if permitir_seleccion %}
-        <div class="bg-white rounded-xl shadow-sm border border-gray-200 p-6 mb-6">
-            <h3 class="text-gray-500 text-xs font-bold uppercase tracking-wider mb-4">Gestión</h3>
-            <p class="text-sm text-gray-600 mb-6">Administra tus tiendas y empleados.</p>
-            <a href="{% url 'gestion_tiendas' %}"
-                class="w-full bg-white border-2 border-gray-200 hover:border-pizza-red text-gray-700 hover:text-pizza-red font-bold py-2.5 px-4 rounded-lg transition flex items-center justify-center gap-2 group decoration-0">
-                <svg xmlns="http://www.w3.org/2000/svg"
-                    class="h-5 w-5 text-gray-400 group-hover:text-pizza-red transition-colors" fill="none"
-                    viewBox="0 0 24 24" stroke="currentColor">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                        d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4" />
-                </svg>
-                Gestionar Tiendas
+    <!-- SIDEBAR -->
+    <div class="lg:col-span-1 space-y-6">
+
+        <!-- Reportes -->
+        <div class="bg-white dark:bg-stone-900 rounded-2xl ring-1 ring-stone-200/80 dark:ring-stone-800 p-6">
+            <p class="text-xs font-bold text-stone-400 dark:text-stone-500 uppercase tracking-widest mb-3">Reportes</p>
+            <p class="text-sm text-stone-500 dark:text-stone-400 mb-5">Consulta auditorías pasadas y descarga reportes PDF.</p>
+            <a href="{% url 'historial_auditorias' %}"
+                class="block w-full text-center py-2.5 px-4 rounded-lg text-sm font-semibold ring-1 ring-stone-200 dark:ring-stone-700 text-stone-700 dark:text-stone-300 hover:bg-stone-50 dark:hover:bg-stone-800 transition-colors">
+                Ver historial
             </a>
+        </div>
+
+        <!-- Últimas actividades -->
+        {% if auditorias %}
+        <div class="bg-white dark:bg-stone-900 rounded-2xl ring-1 ring-stone-200/80 dark:ring-stone-800 overflow-hidden">
+            <div class="px-6 py-4 border-b border-stone-100 dark:border-stone-800">
+                <p class="text-xs font-bold text-stone-400 dark:text-stone-500 uppercase tracking-widest">Recientes</p>
+            </div>
+            <ul class="divide-y divide-stone-100 dark:divide-stone-800">
+                {% for aud in auditorias|slice:":5" %}
+                <li class="px-6 py-3.5 hover:bg-stone-50 dark:hover:bg-stone-800/50 transition-colors group">
+                    <div class="flex justify-between items-center">
+                        <div>
+                            <p class="text-sm font-medium text-stone-800 dark:text-stone-200">{{ aud.idTiendaFK.codigoTienda }}</p>
+                            <p class="text-xs text-stone-400 dark:text-stone-500 mt-0.5">
+                                {{ aud.fechaHora|date:"d/m/Y" }}
+                                <span class="ml-1 text-stone-300 dark:text-stone-600">{{ aud.fechaHora|time:"H:i" }}</span>
+                            </p>
+                        </div>
+
+                        <div class="flex items-center gap-2">
+                            {% if aud.estado %}
+                            <span class="text-xs font-semibold px-2 py-0.5 rounded-md bg-blue-50 dark:bg-blue-950/40 text-blue-700 dark:text-blue-300">En curso</span>
+                            <button onclick="cancelarAuditoriaDesdePanel('{{ aud.idAuditoriaPK }}')"
+                                class="text-stone-300 hover:text-red-500 transition-colors opacity-0 group-hover:opacity-100 text-xs"
+                                title="Cancelar">
+                                &times;
+                            </button>
+                            {% else %}
+                            <span class="text-xs font-semibold px-2 py-0.5 rounded-md bg-green-50 dark:bg-green-950/40 text-green-700 dark:text-green-300">{{ aud.resultado }}%</span>
+                            {% endif %}
+                        </div>
+                    </div>
+                </li>
+                {% endfor %}
+            </ul>
         </div>
         {% endif %}
-        -->
-
-        <div class="bg-white dark:bg-gray-800 rounded-xl shadow-sm border border-gray-200 dark:border-gray-700 p-6 mb-6">
-            <h3 class="text-gray-500 dark:text-gray-400 text-xs font-bold uppercase tracking-wider mb-4">Reportes</h3>
-            <p class="text-sm text-gray-600 dark:text-gray-400 mb-6">Consulta las auditorías pasadas, revisa resultados y descarga los
-                reportes en PDF.</p>
-            <a href="{% url 'historial_auditorias' %}" class="block w-full">
-                <button
-                    class="w-full bg-white dark:bg-gray-700 border-2 border-gray-200 dark:border-gray-600 hover:border-gray-300 dark:hover:border-gray-500 text-gray-700 dark:text-gray-200 hover:text-gray-900 dark:hover:text-white font-bold py-2.5 px-4 rounded-lg transition flex items-center justify-center gap-2">
-                    <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 text-gray-400 dark:text-gray-500" fill="none"
-                        viewBox="0 0 24 24" stroke="currentColor">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                            d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
-                    </svg>
-                    Ver Historial Completo
-                </button>
-            </a>
-        </div>
-
-        {% if auditorias %}
-        <div class="bg-gray-50 dark:bg-gray-700 px-4 py-3 border-b border-gray-200 dark:border-gray-600">
-            <h3 class="text-xs font-bold text-gray-500 dark:text-gray-400 uppercase">Últimas Actividades</h3>
-        </div>
-        <ul class="divide-y divide-gray-200 dark:divide-gray-700">
-            {% for aud in auditorias|slice:":5" %}
-            <li class="p-4 hover:bg-gray-50 dark:hover:bg-gray-700 transition group">
-                <div class="flex justify-between items-center">
-                    <div>
-                        <p class="text-sm font-bold text-gray-800 dark:text-gray-200">{{ aud.idTiendaFK.codigoTienda }}</p>
-                        <p class="text-xs text-gray-500 dark:text-gray-400 flex items-center gap-1">
-                            {{ aud.fechaHora|date:"d/m/Y" }}
-                            <span class="bg-gray-100 dark:bg-gray-600 px-1 rounded">{{ aud.fechaHora|time:"H:i" }}</span>
-                        </p>
-                    </div>
-
-                    <div class="flex items-center gap-2">
-                        <span
-                            class="text-xs font-bold px-2 py-1 rounded-full
-                                    {% if aud.estado %}bg-blue-100 dark:bg-blue-900/40 text-blue-800 dark:text-blue-300{% else %}bg-green-100 dark:bg-green-900/40 text-green-800 dark:text-green-300{% endif %}">
-                            {% if aud.estado %}En curso{% else %}{{ aud.resultado }}%{% endif %}
-                        </span>
-
-                        {% if aud.estado %}
-                        <button onclick="cancelarAuditoriaDesdePanel('{{ aud.idAuditoriaPK }}')"
-                            class="text-gray-400 hover:text-red-600 hover:bg-red-50 dark:hover:bg-red-900/30 p-1.5 rounded-full transition-colors opacity-0 group-hover:opacity-100"
-                            title="Cancelar Auditoría">
-                            <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24"
-                                stroke="currentColor">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                    d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
-                            </svg>
-                        </button>
-                        {% endif %}
-                    </div>
-                </div>
-            </li>
-            {% endfor %}
-        </ul>
     </div>
-    {% endif %}
-</div>
 </div>
 
 <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
 <script>
-    // Helper functions moved to global scope
     const statusMessage = $('#status-mensaje');
 
     function showToast(msg, type) {
-        statusMessage.removeClass('bg-gray-800 bg-red-600 bg-green-600 hidden');
+        statusMessage.removeClass('bg-stone-800 bg-red-600 bg-green-600 hidden');
         if (type === 'error') statusMessage.addClass('bg-red-600');
         else if (type === 'success') statusMessage.addClass('bg-green-600');
-        else statusMessage.addClass('bg-gray-800');
+        else statusMessage.addClass('bg-stone-800');
         statusMessage.html(msg).fadeIn();
         if (type !== 'error') setTimeout(() => statusMessage.fadeOut(), 3000);
     }
@@ -255,7 +170,6 @@
     $(document).ready(function () {
         const csrftoken = getCookie('csrftoken');
 
-        // --- INICIAR AUDITORÍA (AJAX) ---
         $('#iniciarAuditoriaBtn').click(function () {
             const btn = $(this);
             const tipoId = $('#tipoAuditoria').val();
@@ -263,13 +177,13 @@
             const tiendaId = $('#selectTienda').val();
 
             if (!tiendaId) {
-                showToast('Por favor selecciona una tienda para auditar.', 'error');
+                showToast('Selecciona una tienda para auditar.', 'error');
                 $('#selectTienda').focus();
                 return;
             }
 
             if (!tipoId) {
-                showToast('Por favor selecciona un tipo de auditoría.', 'error');
+                showToast('Selecciona un tipo de auditoría.', 'error');
                 return;
             }
 
@@ -280,13 +194,7 @@
             };
 
             showToast('Iniciando auditoría...', 'info');
-
-            btn.prop('disabled', true).addClass('opacity-50 cursor-not-allowed').html(`
-                    <svg class="animate-spin -ml-1 mr-3 h-5 w-5 text-white inline" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
-                        <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
-                        <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
-                    </svg> Creando...
-                `);
+            btn.prop('disabled', true).addClass('opacity-50 cursor-not-allowed').text('Creando...');
 
             $.ajax({
                 url: "{% url 'auditoria-list-create' %}",
@@ -302,7 +210,7 @@
                     }, 800);
                 },
                 error: function (xhr) {
-                    btn.prop('disabled', false).removeClass('opacity-50 cursor-not-allowed').text('Comenzar Evaluación');
+                    btn.prop('disabled', false).removeClass('opacity-50 cursor-not-allowed').text('Comenzar evaluación');
 
                     let errorMsg = 'Error al iniciar.';
                     if (xhr.responseJSON) {
@@ -316,12 +224,6 @@
         });
     });
 
-    // --- FUNCIÓN CANCELACIÓN RÁPIDA (DASHBOARD) ---
-    function cancelAuditoriaDesdePanel(idAuditoria) {
-        // Nota: Se llama 'cancelAuditoriaDesdePanel' en el onclick, unificando nombres
-        cancelarAuditoriaDesdePanel(idAuditoria);
-    }
-
     function cancelarAuditoriaDesdePanel(idAuditoria) {
         if (!confirm("¿Estás seguro de ELIMINAR esta auditoría en curso?\n\nEsta acción es irreversible.")) {
             return;
@@ -329,7 +231,6 @@
 
         const csrftoken = getCookie('csrftoken');
 
-        // Usamos la API de cancelar existente
         fetch(`/api/auditorias/${idAuditoria}/cancelar/`, {
             method: 'DELETE',
             headers: {
@@ -339,12 +240,10 @@
         })
             .then(response => {
                 if (response.ok) {
-                    showToast('Auditoría cancelada exitosamente.', 'success');
-                    // Esperar un momento y recargar
+                    showToast('Auditoría cancelada.', 'success');
                     setTimeout(() => window.location.reload(), 1000);
                 } else {
                     response.json().then(data => {
-                        // Si es 404 (ya borrada), recargamos igual
                         if (response.status === 404) {
                             window.location.reload();
                         } else {
