@@ -36,20 +36,30 @@ class GestionTiendasView(ListView):
         rol_lower = usuario.idRolFK.nombreRol.lower() if usuario.idRolFK else ""
 
         if "administrador" in rol_lower:
-            return Tienda.objects.select_related('idGerenteFK', 'idGerenteFK__idEmpleadoFK').prefetch_related('empleado_set').order_by('-idTiendaPK').all()
+            qs = Tienda.objects.select_related('idGerenteFK', 'idGerenteFK__idEmpleadoFK').prefetch_related('empleado_set').order_by('-idTiendaPK').all()
+        else:
+            q_filter = Q(idGerenteFK=usuario)
 
-        q_filter = Q(idGerenteFK=usuario)
+            if "gerente de área" in rol_lower or "gerente regional" in rol_lower:
+                q_filter |= Q(idGerenteFK__idJefeFK=usuario)
+                q_filter |= Q(idGerenteFK__isnull=True, empleado__usuario_sistema__idJefeFK=usuario)
 
-        if "gerente de área" in rol_lower or "gerente regional" in rol_lower:
-            q_filter |= Q(idGerenteFK__idJefeFK=usuario)
-            q_filter |= Q(idGerenteFK__isnull=True, empleado__usuario_sistema__idJefeFK=usuario)
+            qs = Tienda.objects.filter(q_filter, estado=True).select_related('idGerenteFK', 'idGerenteFK__idEmpleadoFK').prefetch_related('empleado_set').distinct().order_by('-idTiendaPK')
 
-        return Tienda.objects.filter(q_filter, estado=True).select_related('idGerenteFK', 'idGerenteFK__idEmpleadoFK').prefetch_related('empleado_set').distinct().order_by('-idTiendaPK')
+        # Búsqueda
+        busqueda = self.request.GET.get('q', '').strip()
+        if busqueda:
+            qs = qs.filter(
+                Q(codigoTienda__icontains=busqueda) |
+                Q(distrito__icontains=busqueda) |
+                Q(direccion__icontains=busqueda)
+            )
+        return qs
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
-        rol_lower = self.usuario.idRolFK.nombreRol.lower() if self.usuario.idRolFK else ""
         context['can_create_store'] = self.usuario.tiene_permiso('tienda_crear')
+        context['busqueda'] = self.request.GET.get('q', '').strip()
         return context
 
 

@@ -13,50 +13,67 @@
                     {% if rol.nombreRol == 'Administrador' %}bg-purple-100 dark:bg-purple-900/30
                     {% elif rol.nombreRol == 'Pendiente' %}bg-gray-100 dark:bg-gray-700
                     {% else %}bg-blue-100 dark:bg-blue-900/30{% endif %}">
-                    <svg class="w-5 h-5
+                    <span class="text-lg font-bold
                         {% if rol.nombreRol == 'Administrador' %}text-purple-600 dark:text-purple-400
                         {% elif rol.nombreRol == 'Pendiente' %}text-gray-500
-                        {% else %}text-blue-600 dark:text-blue-400{% endif %}" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                            d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" />
-                    </svg>
+                        {% else %}text-blue-600 dark:text-blue-400{% endif %}">
+                        {{ rol.nombreRol|slice:":1"|upper }}
+                    </span>
                 </div>
                 <div>
                     <h3 class="font-semibold text-gray-900 dark:text-white">{{ rol.nombreRol }}</h3>
                     <p class="text-xs text-gray-500 dark:text-gray-400">
                         {{ rol.usuarios_count }} usuario{{ rol.usuarios_count|pluralize:"s" }}
                         &middot;
-                        {{ rol.permisos.count }} permiso{{ rol.permisos.count|pluralize:"s" }}
+                        <span id="permisos-count-{{ rol.idRolPK }}">{{ rol.permisos.count }}</span> permiso{{ rol.permisos.count|pluralize:"s" }}
                     </p>
                 </div>
             </div>
-            <svg id="chevron-{{ rol.idRolPK }}" class="w-5 h-5 text-gray-400 transition-transform" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" />
-            </svg>
+            <span id="chevron-{{ rol.idRolPK }}" class="text-gray-400 transition-transform inline-block">&#9660;</span>
         </div>
 
         <!-- Permisos (collapsible) -->
         <div id="permisos-{{ rol.idRolPK }}" class="hidden border-t border-gray-200 dark:border-gray-700 p-4">
+            {% if puede_editar_roles %}
+            <!-- Action bar -->
+            <div id="actions-{{ rol.idRolPK }}" class="hidden flex items-center gap-3 mb-4 pb-3 border-b border-gray-200 dark:border-gray-700">
+                <button onclick="savePermisos({{ rol.idRolPK }})"
+                    class="text-sm font-medium text-white bg-pizza-red px-3 py-1.5 rounded-md hover:bg-red-700 transition">
+                    Guardar
+                </button>
+                <button onclick="undoPermisos({{ rol.idRolPK }})"
+                    class="text-sm font-medium text-gray-600 dark:text-gray-400 border border-gray-300 dark:border-gray-600 px-3 py-1.5 rounded-md hover:bg-gray-50 dark:hover:bg-gray-700 transition">
+                    Deshacer
+                </button>
+                <span id="save-status-{{ rol.idRolPK }}" class="text-xs text-gray-400 dark:text-gray-500 ml-auto"></span>
+            </div>
+            {% endif %}
+
             <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
                 {% for entidad, permisos_list in permisos_agrupados.items %}
                 <div>
                     <h4 class="text-xs font-bold text-gray-500 dark:text-gray-400 uppercase tracking-wider mb-2">{{ entidad }}</h4>
-                    <div class="space-y-1">
+                    <div class="space-y-1.5">
                         {% for p in permisos_list %}
-                        <div class="flex items-center gap-2">
-                            {% if p in rol.permisos.all %}
-                            <svg class="w-4 h-4 text-green-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7" />
-                            </svg>
+                        <label class="flex items-center gap-2 {% if puede_editar_roles %}cursor-pointer{% endif %}">
+                            {% if puede_editar_roles %}
+                            <input type="checkbox"
+                                data-rol="{{ rol.idRolPK }}"
+                                data-permiso="{{ p.idPermisoPK }}"
+                                {% if p in rol.permisos.all %}checked{% endif %}
+                                onchange="markDirty({{ rol.idRolPK }})"
+                                class="rounded border-gray-300 dark:border-gray-600 text-pizza-red focus:ring-pizza-red dark:bg-gray-700">
                             {% else %}
-                            <svg class="w-4 h-4 text-gray-300 dark:text-gray-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
-                            </svg>
+                                {% if p in rol.permisos.all %}
+                                <span class="w-4 h-4 text-green-500 text-center leading-4 text-xs font-bold">&check;</span>
+                                {% else %}
+                                <span class="w-4 h-4 text-gray-300 dark:text-gray-600 text-center leading-4 text-xs">&times;</span>
+                                {% endif %}
                             {% endif %}
                             <span class="text-sm {% if p in rol.permisos.all %}text-gray-900 dark:text-white{% else %}text-gray-400 dark:text-gray-500{% endif %}">
                                 {{ p.nombrePermiso }}
                             </span>
-                        </div>
+                        </label>
                         {% endfor %}
                     </div>
                 </div>
@@ -68,12 +85,78 @@
 </div>
 
 <script>
+const csrfToken = '{{ csrf_token }}';
+
+// Estado original de checkboxes por rol
+const originalState = {};
+
 function toggleRolPermisos(rolId) {
     const panel = document.getElementById('permisos-' + rolId);
     const chevron = document.getElementById('chevron-' + rolId);
     if (panel) {
         panel.classList.toggle('hidden');
-        chevron.classList.toggle('rotate-180');
+        if (chevron) chevron.style.transform = panel.classList.contains('hidden') ? '' : 'rotate(180deg)';
+    }
+    // Guardar estado original al abrir por primera vez
+    if (!originalState[rolId]) {
+        saveOriginalState(rolId);
+    }
+}
+
+function saveOriginalState(rolId) {
+    const checkboxes = document.querySelectorAll(`input[data-rol="${rolId}"]`);
+    originalState[rolId] = {};
+    checkboxes.forEach(cb => {
+        originalState[rolId][cb.dataset.permiso] = cb.checked;
+    });
+}
+
+function markDirty(rolId) {
+    const actions = document.getElementById('actions-' + rolId);
+    if (actions) actions.classList.remove('hidden');
+    document.getElementById('save-status-' + rolId).textContent = 'Sin guardar';
+}
+
+function undoPermisos(rolId) {
+    if (!originalState[rolId]) return;
+    const checkboxes = document.querySelectorAll(`input[data-rol="${rolId}"]`);
+    checkboxes.forEach(cb => {
+        cb.checked = originalState[rolId][cb.dataset.permiso] || false;
+    });
+    document.getElementById('actions-' + rolId).classList.add('hidden');
+}
+
+async function savePermisos(rolId) {
+    const checkboxes = document.querySelectorAll(`input[data-rol="${rolId}"]:checked`);
+    const permisos = Array.from(checkboxes).map(cb => parseInt(cb.dataset.permiso));
+    const statusEl = document.getElementById('save-status-' + rolId);
+    statusEl.textContent = 'Guardando...';
+
+    try {
+        const res = await fetch(`/api/admin/roles/${rolId}/permisos/`, {
+            method: 'PATCH',
+            headers: { 'Content-Type': 'application/json', 'X-CSRFToken': csrfToken },
+            body: JSON.stringify({ permisos }),
+        });
+        const data = await res.json();
+        if (!res.ok) {
+            const msg = typeof data === 'object' ? Object.values(data).flat().join('. ') : 'Error al guardar.';
+            statusEl.textContent = msg;
+            statusEl.classList.add('text-red-500');
+            return;
+        }
+        statusEl.textContent = 'Guardado';
+        statusEl.classList.remove('text-red-500');
+        // Actualizar estado original y counter
+        saveOriginalState(rolId);
+        const countEl = document.getElementById('permisos-count-' + rolId);
+        if (countEl) countEl.textContent = permisos.length;
+        setTimeout(() => {
+            document.getElementById('actions-' + rolId).classList.add('hidden');
+        }, 1500);
+    } catch (e) {
+        statusEl.textContent = 'Error de conexión.';
+        statusEl.classList.add('text-red-500');
     }
 }
 </script>

@@ -1,8 +1,9 @@
 from datetime import date
 from rest_framework import serializers
 from django.db import transaction
+from django.contrib.auth.models import User
 from .models import (Auditoria, Evidencia, DetalleAuditoria, Pregunta, TipoAuditoria,
-                      Usuario, Carnet, ChecklistItem, ChecklistRespuesta, EvidenciaChecklist)
+                      Usuario, Rol, Permiso, Carnet, ChecklistItem, ChecklistRespuesta, EvidenciaChecklist)
 
 class AuditoriaCreacionSerializer(serializers.ModelSerializer):
 
@@ -184,3 +185,88 @@ class EvidenciaChecklistSerializer(serializers.ModelSerializer):
         model = EvidenciaChecklist
         fields = ('idEvidenciaChecklistPK', 'idChecklistRespuestaFK', 'archivo', 'fechaSubido')
         read_only_fields = ('idEvidenciaChecklistPK', 'fechaSubido')
+
+
+# ─── Admin Panel Serializers ────────────────────────────────────────
+
+class AdminUsuarioEditSerializer(serializers.ModelSerializer):
+    """Editar rol, estado y jefe de un usuario existente."""
+    rol_nombre = serializers.ReadOnlyField(source='idRolFK.nombreRol')
+
+    class Meta:
+        model = Usuario
+        fields = ('idUsuarioPK', 'idRolFK', 'estado', 'idJefeFK', 'rol_nombre')
+        read_only_fields = ('idUsuarioPK', 'rol_nombre')
+
+    def validate(self, data):
+        instance = self.instance
+        nuevo_rol = data.get('idRolFK', instance.idRolFK)
+        nuevo_estado = data.get('estado', instance.estado)
+
+        # No permitir activar usuario cuyo empleado está inactivo
+        if nuevo_estado and instance.idEmpleadoFK and not instance.idEmpleadoFK.estado:
+            raise serializers.ValidationError(
+                {'estado': "No se puede activar un usuario cuyo empleado está inactivo."}
+            )
+
+        # Si el nuevo rol no es admin, debe tener empleado
+        if nuevo_rol and nuevo_rol.nombreRol.lower() != "administrador" and not instance.idEmpleadoFK:
+            raise serializers.ValidationError(
+                {'idRolFK': "Este rol requiere un empleado vinculado."}
+            )
+
+        return data
+
+
+class AdminUsuarioCreateSerializer(serializers.Serializer):
+    """Crear usuario bypass signup. Crea User + Usuario atómicamente."""
+    username = serializers.CharField(max_length=50)
+    email = serializers.EmailField(required=False, allow_blank=True)
+    password = serializers.CharField(write_only=True, min_length=8)
+    idRolFK = serializers.PrimaryKeyRelatedField(queryset=Rol.objects.all())
+    idJefeFK = serializers.PrimaryKeyRelatedField(queryset=Usuario.objects.all(), required=False, allow_null=True)
+
+    def validate_username(self, value):
+        if User.objects.filter(username=value).exists():
+            raise serializers.ValidationError("Ya existe un usuario con ese nombre.")
+        if Usuario.objects.filter(nombreUsuario=value).exists():
+            raise serializers.ValidationError("Ya existe un usuario con ese nombre.")
+        return value
+
+    def create(self, validated_data):
+        with transaction.atomic():
+            user = User.objects.create_user(
+                username=validated_data['username'],
+                email=validated_data.get('email', ''),
+                password=validated_data['password'],
+            )
+            usuario = Usuario(
+                user=user,
+                nombreUsuario=validated_data['username'],
+                email=validated_data.get('email', ''),
+                idRolFK=validated_data['idRolFK'],
+                idJefeFK=validated_data.get('idJefeFK'),
+                estado=True,
+            )
+            # Bypass full_clean para admins sin empleado
+            if validated_data['idRolFK'].nombreRol.lower() == "administrador":
+                usuario.save()
+            else:
+                usuario.full_clean()
+                usuario.save()
+            return usuario
+
+
+class AdminRolPermisosSerializer(serializers.Serializer):
+    """Setear los permisos de un rol (lista de IDs)."""
+    permisos = serializers.ListField(
+        child=serializers.IntegerField(),
+        allow_empty=True,
+    )
+
+    def validate_permisos(self, value):
+        existentes = set(Permiso.objects.values_list('idPermisoPK', flat=True))
+        invalidos = set(value) - existentes
+        if invalidos:
+            raise serializers.ValidationError(f"Permisos no encontrados: {invalidos}")
+        return value

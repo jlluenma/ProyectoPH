@@ -4,7 +4,7 @@
 from .helpers import get_tiendas_jurisdiccion, check_and_expire_audit, generate_pie_chart_svg
 
 from .auth import (
-    SignIn, signup, logout_view, lobby,
+    SignIn, signup, logout_view, lobby, suspendido_view,
     csrf_failure_view, axes_lockout_response,
 )
 
@@ -38,4 +38,8 @@ from .empleados import (
     GestionEmpleadosView, EmpleadoAPIView, EmpleadoImportExcelAPIView, ConsultaDNIView,
 )
 
-from .admin_panel import admin_dashboard, admin_usuarios, admin_roles
+from .admin_panel import (
+    admin_dashboard, admin_usuarios, admin_roles, admin_suspensiones,
+    AdminUsuarioEditAPIView, AdminUsuarioCreateAPIView, AdminRolPermisosAPIView,
+    AdminSuspensionToggleAPIView,
+)

@@ -45,6 +45,10 @@ def SignIn(request):
                         form.add_error(None, "Tu cuenta está inactiva o pendiente de aprobación.")
                         return render(request, 'html/signin.html', {'form': form})
 
+                    if perfil.suspendido and not user.is_superuser:
+                        form.add_error(None, "Tu cuenta ha sido suspendida. Contacta al administrador.")
+                        return render(request, 'html/signin.html', {'form': form})
+
                 except AttributeError:
                     if not user.is_superuser:
                         form.add_error(None, "Error de perfil. Contacte al administrador.")
@@ -113,6 +117,18 @@ def logout_view(request):
         logger.error("Error de BD durante logout, forzando cierre de sesión", exc_info=True)
         request.session.flush()
     return redirect('signin')
+
+
+@login_required
+def suspendido_view(request):
+    """Página que ven los usuarios suspendidos."""
+    try:
+        perfil = request.user.cuenta_usuario
+        if not perfil.suspendido:
+            return redirect('home')
+    except AttributeError:
+        return redirect('home')
+    return render(request, 'html/suspendido.html')
 
 
 @login_required

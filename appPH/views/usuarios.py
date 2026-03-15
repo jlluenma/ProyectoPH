@@ -8,6 +8,7 @@ from django.http import HttpResponse
 from django.views.generic.edit import UpdateView
 from django.urls import reverse_lazy
 from django.core.management import call_command
+from django.core.paginator import Paginator
 
 from rest_framework.response import Response
 from rest_framework import status, permissions, generics
@@ -32,12 +33,15 @@ def panelAprobacion(request):
         messages.error(request, "No tienes permiso para acceder al panel de aprobación de usuarios.")
         return redirect('home')
 
-    usuarios_pendientes = Usuario.objects.filter(
+    qs = Usuario.objects.filter(
         estado=False
     ).select_related('idRolFK', 'idEmpleadoFK').order_by('idUsuarioPK')
 
+    paginator = Paginator(qs, 20)
+    page_obj = paginator.get_page(request.GET.get('page'))
+
     return render(request, 'html/panel-aprobacion.html', {
-        'usuarios_pendientes': usuarios_pendientes,
+        'usuarios_pendientes': page_obj,
     })
 
 

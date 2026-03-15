@@ -1,7 +1,43 @@
 import logging
 import time
 
+from django.http import JsonResponse
+from django.shortcuts import redirect
+
 logger = logging.getLogger('appPH')
+
+
+class SuspensionMiddleware:
+    """
+    Bloquea el acceso a usuarios suspendidos por falta de pago.
+    Redirige a /suspendido/ para paginas, retorna 403 JSON para APIs.
+    """
+    EXEMPT_PREFIXES = ('/suspendido/', '/logout/', '/static/', '/media/')
+    EXEMPT_EXACT = ('/',)
+
+    def __init__(self, get_response):
+        self.get_response = get_response
+
+    def __call__(self, request):
+        path = request.path
+        if (
+            request.user.is_authenticated
+            and path not in self.EXEMPT_EXACT
+            and not path.startswith(self.EXEMPT_PREFIXES)
+        ):
+            try:
+                perfil = request.user.cuenta_usuario
+                if perfil.suspendido and not request.user.is_superuser:
+                    if path.startswith('/api/'):
+                        return JsonResponse(
+                            {"error": "Cuenta suspendida."},
+                            status=403
+                        )
+                    return redirect('suspendido')
+            except AttributeError:
+                pass
+
+        return self.get_response(request)
 
 class AccessLogMiddleware:
     """

@@ -41,7 +41,15 @@ DATABASE_URL="<DATABASE_PUBLIC_URL>" python manage.py migrate --no-input
 - **`static/`** — CSS output, JSON geo-data (departamentos, provincias, distritos)
 
 ### URL Routing
-All routes are centralized in `ProyectoPH/urls.py` (~73 patterns). There is **no** app-level `appPH/urls.py`. API endpoints are prefixed with `/api/` (audits, evidence, users, carnets, checklist, admin utilities). Page views use flat paths (`/panel-auditorias/`, `/historial-auditorias/`, etc.).
+All routes are centralized in `ProyectoPH/urls.py` (~76 patterns). There is **no** app-level `appPH/urls.py`. API endpoints are prefixed with `/api/` (audits, evidence, users, carnets, checklist, admin utilities). Page views use flat paths (`/panel-auditorias/`, `/historial-auditorias/`, etc.).
+
+### Pagination, Search & Filters
+Server-side pagination (Django `Paginator`) and GET-based filters are used across listing views:
+- **historialAuditorias** — 10/page, AJAX "load more", filters by tienda + tipo auditoria
+- **admin_usuarios** — 20/page, search (nombre, DNI), filters (estado, rol)
+- **GestionEmpleadosView** — 25/page, search (nombre, DNI)
+- **GestionTiendasView** — search by codigo/distrito/dirección
+- **panelAprobacion** — 20/page
 
 ### Models (`appPH/models/`)
 Models are split into individual files (one per model, 14 total), re-exported via `__init__.py` star imports. Key naming convention:
@@ -55,7 +63,7 @@ Core domain: `Marca` > `Tienda` > `Empleado`. Audits flow: `TipoAuditoria` > `Ca
 ### Views (`appPH/views/`)
 Views are split into a package with modules by domain, re-exported via `__init__.py` so `urls.py` imports remain unchanged:
 - `helpers.py` — `get_tiendas_jurisdiccion()`, `check_and_expire_audit()`, `generate_pie_chart_svg()`
-- `auth.py` — SignIn, signup, logout, lobby, csrf_failure, axes_lockout
+- `auth.py` — SignIn, signup, logout, lobby, suspendido_view, csrf_failure, axes_lockout
 - `home.py` — Dashboard home
 - `auditorias.py` — Panel, responder, historial, APIs (crear, finalizar, cancelar, evidencia, detalle)
 - `checklist.py` — Checklist municipal APIs, carnets por tienda
@@ -64,7 +72,7 @@ Views are split into a package with modules by domain, re-exported via `__init__
 - `usuarios.py` — Panel aprobación, estado update, perfil edit, run_migrations
 - `tiendas.py` — Gestión tiendas, crear, desactivar
 - `empleados.py` — Gestión empleados, API, import Excel, consulta DNI
-- `admin_panel.py` — Panel admin: dashboard, gestión usuarios, roles y permisos
+- `admin_panel.py` — Panel admin: dashboard, gestión usuarios, roles y permisos, suspensiones por GA
 
 Function-based views (camelCase) render pages; class-based DRF views (PascalCase, using `APIView` and `generics`) handle API endpoints. All protected with `@login_required` or `permission_classes = [IsAuthenticated]`.
 
@@ -75,7 +83,7 @@ Key helper functions: `get_tiendas_jurisdiccion()` (returns set of tienda IDs th
 `EmpleadoImportExcelAPIView` (`POST /api/empleados/import-excel/`) — Bulk import employees from `.xlsx` files for a specific store. Requires `tienda_id` in form data. Filters Excel rows by store code (column `Tienda`) using numeric extraction — both DB value (`PH 030`) and Excel value (`PH 030 - CHICLAYO`) are reduced to their numeric part (`30`) for comparison. For each DNI: queries RENIEC API for full name (fallback: parses Excel `Colaborador` column). Maps cargo from `Cargo Irest`/`Cargo Micros` columns to system values. Skips existing employees. Security: same hardening as carnet import (magic bytes, zip bomb check, file size limit, jurisdiction validation).
 
 ### Serializers (`appPH/serializers.py`)
-DRF serializers handle validation and atomic creation: `AuditoriaCreacionSerializer` (bulk-creates DetalleAuditoria), `EvidenciaSerializer`, `DetalleAuditoriaSerializer` (blocks changes to finalized audits), `CarnetSerializer` (date validation), `ChecklistRespuestaSerializer` (8 read-only fields from related ChecklistItem).
+DRF serializers handle validation and atomic creation: `AuditoriaCreacionSerializer` (bulk-creates DetalleAuditoria), `EvidenciaSerializer`, `DetalleAuditoriaSerializer` (blocks changes to finalized audits), `CarnetSerializer` (date validation), `ChecklistRespuestaSerializer` (8 read-only fields from related ChecklistItem). Admin panel serializers: `AdminUsuarioEditSerializer` (editar rol/estado/jefe), `AdminUsuarioCreateSerializer` (crear usuario bypass signup, atómico User+Usuario), `AdminRolPermisosSerializer` (set permisos de un rol).
 
 ### Forms (`appPH/forms.py`)
 - **`RegistroUsuarioForm`** — Validates DNI against `Empleado` table, auto-assigns role based on cargo, atomically creates both `User` and `Usuario`
@@ -88,7 +96,8 @@ Registered via `AppConfig.ready()`:
 - Django auth signals → Log login/logout/failure with IP addresses
 
 ### Middleware (`appPH/middleware.py`)
-Custom `AccessLogMiddleware` logs all requests (excluding `/static/` and `/media/`) with user, method, path, status, and duration.
+- `SuspensionMiddleware` — Blocks suspended users (`suspendido=True`) from accessing the system. Redirects pages to `/suspendido/`, returns 403 JSON for `/api/` calls. Exempt paths: `/suspendido/`, `/logout/`, `/static/`, `/media/`, `/` (signin).
+- `AccessLogMiddleware` — Logs all requests (excluding `/static/` and `/media/`) with user, method, path, status, and duration.
 
 ### Frontend
 - Tailwind CSS v4 loaded via CDN in `base.html` (not built/bundled)
@@ -129,7 +138,7 @@ Multi-tenancy: role-based tienda access — store managers see their store, area
 
 ### Permission System
 
-28 permisos granulares con formato `{entidad}_{accion}` (ej: `usuario_editar`, `tienda_crear`, `carnet_escanear`) asignados a roles via M2M `Rol.permisos`. Creados y asignados por defecto via `python manage.py seed_permisos` (idempotente). Verificación: `usuario.tiene_permiso('permiso')`. Catálogo completo en `docs/PLAN-ADMIN-PANEL.md` sección 3, seed data en `appPH/management/commands/seed_permisos.py`.
+29 permisos granulares con formato `{entidad}_{accion}` (ej: `usuario_editar`, `tienda_crear`, `carnet_escanear`) asignados a roles via M2M `Rol.permisos`. Creados y asignados por defecto via `python manage.py seed_permisos` (idempotente). Verificación: `usuario.tiene_permiso('permiso')`. Catálogo completo en `docs/PLAN-ADMIN-PANEL.md` sección 3, seed data en `appPH/management/commands/seed_permisos.py`.
 
 **Estado:** Todos los checks de autorización usan `tiene_permiso()`. Los checks de jurisdicción (data-scoping: qué datos ve cada rol) permanecen basados en `rol_lower` por diseño, centralizados en `get_tiendas_jurisdiccion()` y queries de cada vista.
 
@@ -139,10 +148,18 @@ Multi-tenancy: role-based tienda access — store managers see their store, area
 
 Panel de administración accesible con permiso `admin_panel` (solo administradores por defecto):
 - **Dashboard** (`/panel-admin/`) — KPIs (pendientes, activos, tiendas, carnets), acciones rápidas, distribución de roles
-- **Usuarios** (`/panel-admin/usuarios/`) — Tabla paginada con filtros (estado, rol) y búsqueda (nombre, DNI)
-- **Roles** (`/panel-admin/roles/`) — Vista de permisos por rol, collapsible por entidad
+- **Usuarios** (`/panel-admin/usuarios/`) — Tabla paginada con filtros (estado, rol) y búsqueda (nombre, DNI). CRUD completo: botón editar por fila (modal: cambiar rol, estado, jefe), botón crear usuario (modal: bypass signup, asigna rol directamente, activo inmediato)
+- **Roles** (`/panel-admin/roles/`) — Permisos por rol con checkboxes editables (si tiene `rol_editar`). Guardar/deshacer inline. Sin permiso: solo vista con iconos check/x
+
+- **Suspensiones** (`/panel-admin/suspensiones/`) — Lista de Gerentes de Area con sus grupos de tiendas. Toggle para suspender/reactivar acceso por falta de pago. Cascada: al suspender un GA, se suspenden todos los usuarios de sus tiendas y subordinados directos. Al reactivar, solo se reactivan los que fueron suspendidos por esa accion (via `suspendidoPor` FK).
+
+APIs admin: `PATCH /api/admin/usuarios/<pk>/editar/` (requiere `usuario_editar`), `POST /api/admin/usuarios/crear/` (requiere `usuario_crear`), `PATCH /api/admin/roles/<pk>/permisos/` (requiere `rol_editar`), `POST /api/admin/suspensiones/<pk>/toggle/` (requiere `suspension_gestionar`). Protección: no se puede editar el propio rol/estado.
 
 Templates en `templates/html/admin/`. Base layout: `base-admin.html` extiende `base.html` con sidebar y breadcrumbs. Plan completo en `docs/PLAN-ADMIN-PANEL.md`.
+
+### Suspension System
+
+Model fields: `Usuario.suspendido` (BooleanField) y `Usuario.suspendidoPor` (FK a self). Separate from `estado` to track non-payment suspensions independently. `SuspensionMiddleware` blocks access at middleware level. Login also checks `suspendido` before granting access. Permiso: `suspension_gestionar` (29 permisos totales). Only Gerentes de Area can be targeted for suspension cascade.
 
 ## Security
 

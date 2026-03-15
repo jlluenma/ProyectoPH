@@ -447,6 +447,16 @@ def historialAuditorias(request):
     ).select_related(
         'idTiendaFK', 'idTipoFK', 'idGerenteFK'
     )
+
+    # --- FILTROS ---
+    filtro_tienda = request.GET.get('tienda', '')
+    filtro_tipo = request.GET.get('tipo', '')
+
+    if filtro_tienda:
+        auditorias_historial = auditorias_historial.filter(idTiendaFK__codigoTienda=filtro_tienda)
+    if filtro_tipo:
+        auditorias_historial = auditorias_historial.filter(idTipoFK_id=filtro_tipo)
+
     auditorias_historial = auditorias_historial.order_by('-fechaHora')
 
     # --- PAGINACIÓN ---
@@ -460,13 +470,17 @@ def historialAuditorias(request):
             'auditorias': page_obj
         })
 
-    tiendas_codigos = list(
-        Tienda.objects.filter(idTiendaPK__in=tiendas_permitidas_ids)
-        .values_list('codigoTienda', flat=True)
-    )
+    tiendas_para_filtro = Tienda.objects.filter(
+        idTiendaPK__in=tiendas_permitidas_ids
+    ).order_by('codigoTienda')
+    tipos_auditoria = TipoAuditoria.objects.all().order_by('nombreTipo')
 
     return render(request, 'html/historial-auditorias.html', {
         'auditorias': page_obj,
-        'tiendas_codigos': tiendas_codigos,
-        'total_pages': paginator.num_pages
+        'tiendas_codigos': list(tiendas_para_filtro.values_list('codigoTienda', flat=True)),
+        'tiendas_para_filtro': tiendas_para_filtro,
+        'tipos_auditoria': tipos_auditoria,
+        'filtro_tienda': filtro_tienda,
+        'filtro_tipo': filtro_tipo,
+        'total_pages': paginator.num_pages,
     })

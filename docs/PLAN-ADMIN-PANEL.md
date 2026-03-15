@@ -419,8 +419,8 @@ Fase 1.1 ✅ Crear seed_permisos (28 permisos, 5 roles con asignación por defec
 Fase 1.2 ✅ Reemplazar checks hardcodeados por tiene_permiso() (7 archivos, -78/+38 líneas)
 Fase 1.3 ✅ Crear crearadmin command + fix Usuario.clean() para admin sin empleado
 Fase 2   ✅ Panel admin base (dashboard + usuarios + roles con sidebar y dark mode)
-Fase 3   → CRUD usuarios + roles en panel admin (editar rol/estado, crear usuario)
-Fase 4   → Paginación/búsqueda/filtros en vistas existentes
+Fase 3   ✅ CRUD usuarios + roles en panel admin (3 APIs, modales editar/crear, checkboxes permisos)
+Fase 4   ✅ Paginación/búsqueda/filtros en vistas existentes (4 vistas mejoradas)
 ```
 
 Cada fase es un commit independiente y desplegable. No se rompe funcionalidad existente en ningún paso.

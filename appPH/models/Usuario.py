@@ -20,6 +20,14 @@ class Usuario(models.Model):
     numeroTelefono = models.CharField(max_length=50, null=True, blank=True)
     estado = models.BooleanField(default=False)
 
+    # Suspensión por falta de pago (independiente de estado)
+    suspendido = models.BooleanField(default=False)
+    suspendidoPor = models.ForeignKey(
+        'self', on_delete=models.SET_NULL, null=True, blank=True,
+        related_name='suspendidos_por_mi',
+        help_text="Gerente de Área cuya suspensión cascadeó a este usuario"
+    )
+
     def __str__(self):
         rol_nombre = getattr(self.idRolFK, 'nombreRol', 'Sin Rol')
         return f"{self.nombreUsuario} ({rol_nombre})"

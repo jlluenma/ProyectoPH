@@ -23,7 +23,9 @@ from appPH.views import (
     CarnetListCreateAPIView, CarnetRetrieveUpdateAPIView, CarnetImportExcelAPIView,
     EmpleadoImportExcelAPIView,
     ChecklistRespuestaListAPIView, ChecklistRespuestaUpdateAPIView,
-    EvidenciaChecklistCreateAPIView, CarnetsByTiendaAPIView)
+    EvidenciaChecklistCreateAPIView, CarnetsByTiendaAPIView,
+    AdminUsuarioEditAPIView, AdminUsuarioCreateAPIView, AdminRolPermisosAPIView,
+    AdminSuspensionToggleAPIView)
 from appPH import views
 from django.conf import settings
 from django.conf.urls.static import static
@@ -77,6 +79,14 @@ urlpatterns = [
     path('panel-admin/', views.admin_dashboard, name='admin_dashboard'),
     path('panel-admin/usuarios/', views.admin_usuarios, name='admin_usuarios'),
     path('panel-admin/roles/', views.admin_roles, name='admin_roles'),
+    # Admin APIs
+    path('api/admin/usuarios/<int:pk>/editar/', AdminUsuarioEditAPIView.as_view(), name='admin-usuario-editar'),
+    path('api/admin/usuarios/crear/', AdminUsuarioCreateAPIView.as_view(), name='admin-usuario-crear'),
+    path('api/admin/roles/<int:pk>/permisos/', AdminRolPermisosAPIView.as_view(), name='admin-rol-permisos'),
+    # Suspensiones
+    path('suspendido/', views.suspendido_view, name='suspendido'),
+    path('panel-admin/suspensiones/', views.admin_suspensiones, name='admin_suspensiones'),
+    path('api/admin/suspensiones/<int:pk>/toggle/', AdminSuspensionToggleAPIView.as_view(), name='admin-suspension-toggle'),
 ]
 
 if settings.DEBUG:

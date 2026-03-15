@@ -23,6 +23,42 @@
     </p>
 </div>
 
+<!-- Filtros -->
+<div class="bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700 p-4 mb-6">
+    <form method="get" class="flex flex-wrap gap-3 items-end">
+        <div>
+            <label class="block text-xs font-medium text-gray-500 dark:text-gray-400 mb-1">Tienda</label>
+            <select name="tienda"
+                class="rounded-md border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white text-sm shadow-sm focus:border-red-500 focus:ring-red-500 px-3 py-2">
+                <option value="">Todas</option>
+                {% for t in tiendas_para_filtro %}
+                <option value="{{ t.codigoTienda }}" {% if filtro_tienda == t.codigoTienda %}selected{% endif %}>{{ t.codigoTienda }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div>
+            <label class="block text-xs font-medium text-gray-500 dark:text-gray-400 mb-1">Tipo</label>
+            <select name="tipo"
+                class="rounded-md border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white text-sm shadow-sm focus:border-red-500 focus:ring-red-500 px-3 py-2">
+                <option value="">Todos</option>
+                {% for tipo in tipos_auditoria %}
+                <option value="{{ tipo.idTipoAuditoriaPK }}" {% if filtro_tipo == tipo.idTipoAuditoriaPK|stringformat:"s" %}selected{% endif %}>{{ tipo.nombreTipo }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <button type="submit"
+            class="bg-pizza-red text-white px-4 py-2 rounded-md text-sm font-medium hover:bg-red-700 transition">
+            Filtrar
+        </button>
+        {% if filtro_tienda or filtro_tipo %}
+        <a href="{% url 'historial_auditorias' %}"
+            class="text-sm text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-200 px-3 py-2">
+            Limpiar
+        </a>
+        {% endif %}
+    </form>
+</div>
+
 {% if auditorias %}
 <div class="bg-white dark:bg-gray-800 shadow-sm rounded-xl border border-gray-200 dark:border-gray-700 overflow-hidden flex flex-col">
 
@@ -119,9 +155,12 @@
             btn.addClass('hidden');
             $('#loadingText').removeClass('hidden');
 
+            // Pasar filtros activos al cargar más
+            const params = new URLSearchParams(window.location.search);
+            params.set('page', nextPage);
+
             $.ajax({
-                url: window.location.pathname,
-                data: { 'page': nextPage },
+                url: window.location.pathname + '?' + params.toString(),
                 type: 'GET',
                 success: function (response) {
                     if (response.trim() === '') {

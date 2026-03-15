@@ -49,6 +49,9 @@ CATALOGO_PERMISOS = [
     # Reportes
     ('reporte_ver', 'Ver reportes y dashboards'),
     ('reporte_exportar', 'Exportar PDF/Excel'),
+
+    # Suspensiones
+    ('suspension_gestionar', 'Suspender/reactivar acceso de Gerentes de Area'),
 ]
 
 

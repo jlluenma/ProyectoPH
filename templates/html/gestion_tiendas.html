@@ -36,6 +36,24 @@
     </div>
 </div>
 
+<!-- Búsqueda -->
+<div class="mb-6">
+    <form method="get" class="flex gap-3 items-center">
+        <input type="text" name="q" value="{{ busqueda }}" placeholder="Buscar por código, distrito..."
+            class="flex-1 max-w-sm rounded-md border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white text-sm shadow-sm focus:border-red-500 focus:ring-red-500 px-3 py-2">
+        <button type="submit"
+            class="bg-pizza-red text-white px-4 py-2 rounded-md text-sm font-medium hover:bg-red-700 transition">
+            Buscar
+        </button>
+        {% if busqueda %}
+        <a href="{% url 'gestion_tiendas' %}"
+            class="text-sm text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-200">
+            Limpiar
+        </a>
+        {% endif %}
+    </form>
+</div>
+
 <div class="space-y-6">
     {% for tienda in tiendas %}
     <div

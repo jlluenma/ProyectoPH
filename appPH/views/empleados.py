@@ -7,10 +7,12 @@ from django.contrib.auth.decorators import login_required
 from django.utils.decorators import method_decorator
 from django.contrib import messages
 from django.db import transaction
+from django.db.models import Q
 from django.forms import ValidationError
 from django.http import JsonResponse
 from django.views.generic import View
 from django.contrib.auth.models import User
+from django.core.paginator import Paginator
 
 from rest_framework.views import APIView
 from rest_framework.response import Response
@@ -34,9 +36,26 @@ class GestionEmpleadosView(View):
             return redirect('gestion_tiendas')
 
         empleados = tienda.empleado_set.all().order_by('nombres')
+
+        # Búsqueda
+        busqueda = request.GET.get('q', '').strip()
+        if busqueda:
+            empleados = empleados.filter(
+                Q(nombres__icontains=busqueda) |
+                Q(apellidosPater__icontains=busqueda) |
+                Q(apellidosMater__icontains=busqueda) |
+                Q(dni__icontains=busqueda)
+            )
+
+        # Paginación
+        paginator = Paginator(empleados, 25)
+        page_obj = paginator.get_page(request.GET.get('page'))
+
         return render(request, 'html/gestion_empleados.html', {
             'tienda': tienda,
-            'empleados': empleados
+            'empleados': page_obj,
+            'busqueda': busqueda,
+            'total_empleados': paginator.count,
         })
 
 
