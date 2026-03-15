@@ -5,9 +5,8 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Sistema de Auditoría Pizza Hut</title>
+    <title>{% block title %}Sistema de Auditoría{% endblock %} · Pizza Hut</title>
     <link rel="icon" type="image/png" href="{% static 'images/favicon.png' %}">
-
     <link rel="apple-touch-icon" href="{% static 'images/favicon.png' %}">
 
     <script src="https://cdn.tailwindcss.com"></script>
@@ -19,147 +18,116 @@
                 extend: {
                     colors: {
                         pizza: {
-                            red: '#D7000F',    // Rojo Pizza Hut
-                            dark: '#2d2d2d',   // Negro suave
-                            bg: '#f3f4f6',     // Gris fondo
+                            red: '#D7000F',
+                            dark: '#1a1a1a',
+                            bg: '#FAFAF9',
+                        },
+                        surface: {
+                            DEFAULT: '#FFFFFF',
+                            alt: '#F5F5F4',
+                            dark: '#1C1C1E',
+                            'dark-alt': '#2C2C2E',
                         }
                     },
                     fontFamily: {
-                        sans: ['Inter', 'sans-serif'],
+                        sans: ['Inter', 'system-ui', 'sans-serif'],
+                        mono: ['JetBrains Mono', 'Menlo', 'monospace'],
                     }
                 }
             }
         }
     </script>
 
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 
     <style>
-        body {
-            font-family: 'Inter', sans-serif;
-            background-color: #f3f4f6;
-        }
+        body { font-family: 'Inter', system-ui, sans-serif; }
+        * { -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; }
 
-        * {
-            -webkit-font-smoothing: antialiased;
-            -moz-osx-font-smoothing: grayscale;
-        }
+        /* Scrollbar mínimo */
+        .scrollbar-thin::-webkit-scrollbar { width: 4px; }
+        .scrollbar-thin::-webkit-scrollbar-track { background: transparent; }
+        .scrollbar-thin::-webkit-scrollbar-thumb { background: #d4d4d4; border-radius: 2px; }
+        .scrollbar-thin::-webkit-scrollbar-thumb:hover { background: #a3a3a3; }
+        .dark .scrollbar-thin::-webkit-scrollbar-thumb { background: #404040; }
+        .dark .scrollbar-thin::-webkit-scrollbar-thumb:hover { background: #525252; }
 
-        /* Scrollbar estilizado para listas */
-        .scrollbar-thin::-webkit-scrollbar { width: 6px; }
-        .scrollbar-thin::-webkit-scrollbar-track { background: transparent; border-radius: 3px; }
-        .scrollbar-thin::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 3px; }
-        .scrollbar-thin::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
-        .dark .scrollbar-thin::-webkit-scrollbar-thumb { background: #475569; }
-        .dark .scrollbar-thin::-webkit-scrollbar-thumb:hover { background: #64748b; }
+        /* Transición suave para dark mode */
+        html.transitioning, html.transitioning *, html.transitioning *::before, html.transitioning *::after {
+            transition: background-color 300ms ease, border-color 300ms ease, color 200ms ease !important;
+        }
     </style>
 </head>
 
-<body
-    class="text-gray-800 antialiased min-h-screen flex flex-col bg-gray-50 dark:bg-gray-900 dark:text-gray-100 transition-colors duration-200">
+<body class="antialiased min-h-screen flex flex-col bg-stone-50 text-stone-800 dark:bg-[#111] dark:text-stone-200">
 
     <script>
-        // Check local storage only. Default to Light if not set.
         if (localStorage.theme === 'dark') {
             document.documentElement.classList.add('dark')
-        } else {
-            document.documentElement.classList.remove('dark')
         }
     </script>
 
-    <nav class="bg-white border-b border-gray-200 shadow-sm sticky top-0 z-50 dark:bg-gray-800 dark:border-gray-700">
-        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-            <div class="flex justify-between h-16">
+    <!-- NAV -->
+    <nav class="sticky top-0 z-50 bg-white/80 backdrop-blur-lg border-b border-stone-200/60 dark:bg-[#111]/80 dark:border-stone-800">
+        <div class="max-w-6xl mx-auto px-5 sm:px-8">
+            <div class="flex justify-between h-14">
 
-                <div class="flex items-center gap-3">
-                    <img src="{% static 'images/logo_ph.png' %}" alt="Logo Pizza Hut"
-                        class="w-8 h-8 rounded-full object-cover shadow-sm"
+                <a href="{% url 'home' %}" class="flex items-center gap-2.5 no-underline">
+                    <img src="{% static 'images/logo_ph.png' %}" alt="Pizza Hut"
+                        class="w-7 h-7 rounded-full object-cover"
                         onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';" />
-
-                    <div class="w-8 h-8 bg-pizza-red rounded-full flex items-center justify-center text-white font-bold"
+                    <div class="w-7 h-7 bg-pizza-red rounded-full flex items-center justify-center text-white text-xs font-bold"
                         style="display:none;">PH</div>
-
-                    <span class="font-bold text-xl tracking-tight text-gray-900 dark:text-white">Sistema de
-                        Auditoría</span>
-                </div>
+                    <span class="font-semibold text-stone-900 dark:text-white tracking-tight text-[15px]">Auditoría</span>
+                </a>
 
                 {% if user.is_authenticated %}
                 <div class="flex items-center">
-                    <div class="relative inline-block text-left">
-
+                    <div class="relative">
                         <button id="userMenuButton" type="button"
-                            class="inline-flex justify-center items-center gap-2 rounded-lg p-2 text-sm font-medium text-gray-700 hover:bg-gray-100 focus:outline-none focus:ring-2 focus:ring-red-500 transition duration-150 dark:text-gray-200 dark:hover:bg-gray-700">
-
-                            <span class="font-semibold hidden sm:block">Hola, {{ user.username }}</span>
-
-                            <div
-                                class="h-8 w-8 rounded-full bg-pizza-red flex items-center justify-center text-white text-sm shadow-sm">
+                            class="flex items-center gap-2 rounded-full py-1.5 pl-3 pr-1.5 text-sm hover:bg-stone-100 dark:hover:bg-stone-800 transition-colors">
+                            <span class="text-stone-600 dark:text-stone-400 hidden sm:block text-[13px]">{{ user.username }}</span>
+                            <div class="h-7 w-7 rounded-full bg-pizza-red flex items-center justify-center text-white text-xs font-semibold">
                                 {{ user.username|slice:":1"|upper }}
                             </div>
                         </button>
 
                         <div id="userMenu"
-                            class="origin-top-right absolute right-0 mt-2 w-56 rounded-md shadow-lg bg-white dark:bg-gray-800 ring-1 ring-black ring-opacity-5 dark:ring-gray-700 focus:outline-none hidden z-50"
+                            class="origin-top-right absolute right-0 mt-1.5 w-52 rounded-xl bg-white dark:bg-stone-900 shadow-lg ring-1 ring-stone-200 dark:ring-stone-700 hidden z-50 overflow-hidden"
                             role="menu">
 
-                            <div class="py-1" role="none">
-                                <div class="px-4 py-2 text-sm text-gray-700 dark:text-gray-200 border-b border-gray-100 dark:border-gray-700">
-                                    <p class="font-bold">{{ user.username }}</p>
-                                    <p class="text-xs text-gray-500 dark:text-gray-400 truncate">{{ user.email|default:"Sin email" }}</p>
-                                </div>
+                            <div class="px-4 py-3 border-b border-stone-100 dark:border-stone-800">
+                                <p class="text-sm font-semibold text-stone-900 dark:text-white">{{ user.username }}</p>
+                                <p class="text-xs text-stone-500 dark:text-stone-500 truncate mt-0.5">{{ user.email|default:"Sin email" }}</p>
+                            </div>
 
+                            <div class="py-1">
                                 <a href="{% url 'user_edit' %}"
-                                    class="flex items-center px-4 py-2 text-sm text-gray-700 dark:text-gray-200 hover:bg-gray-100 dark:hover:bg-gray-700 transition"
+                                    class="block px-4 py-2 text-sm text-stone-700 dark:text-stone-300 hover:bg-stone-50 dark:hover:bg-stone-800 transition-colors"
                                     role="menuitem">
-                                    <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 mr-2" fill="none"
-                                        viewBox="0 0 24 24" stroke="currentColor">
-                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                            d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-7-1l4-4m-4 4a5 5 0 0110 0v1m-4 4h.01M16 8l-4-4m0 0L8 8m4-4v12" />
-                                    </svg>
-                                    Editar Mis Datos
+                                    Editar perfil
                                 </a>
 
                                 <a href="{% url 'password_change' %}"
-                                    class="flex items-center px-4 py-2 text-sm text-gray-700 dark:text-gray-200 hover:bg-gray-100 dark:hover:bg-gray-700 transition"
+                                    class="block px-4 py-2 text-sm text-stone-700 dark:text-stone-300 hover:bg-stone-50 dark:hover:bg-stone-800 transition-colors"
                                     role="menuitem">
-                                    <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 mr-2" fill="none"
-                                        viewBox="0 0 24 24" stroke="currentColor">
-                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                            d="M15 7a2 2 0 012 2v5.5a2 2 0 01-2 2H5a2 2 0 01-2-2V9a2 2 0 012-2h1m11 0a2 2 0 012 2v5.5a2 2 0 01-2 2H5a2 2 0 01-2-2V9a2 2 0 012-2h1m11 0a2 2 0 012 2v5.5a2 2 0 01-2 2H5a2 2 0 01-2-2V9a2 2 0 012-2h1" />
-                                    </svg>
-                                    Cambiar Contraseña
+                                    Cambiar contraseña
                                 </a>
 
                                 <button id="darkModeToggle"
-                                    class="w-full flex items-center px-4 py-2 text-sm text-gray-700 dark:text-gray-200 hover:bg-gray-100 dark:hover:bg-gray-700 transition text-left"
+                                    class="w-full text-left px-4 py-2 text-sm text-stone-700 dark:text-stone-300 hover:bg-stone-50 dark:hover:bg-stone-800 transition-colors"
                                     role="menuitem">
-                                    <!-- Sun Icon (Hidden manually via JS if needed, or swapped) -->
-                                    <svg id="iconSun" xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 mr-2 hidden"
-                                        fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                            d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z" />
-                                    </svg>
-                                    <!-- Moon Icon -->
-                                    <svg id="iconMoon" xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 mr-2"
-                                        fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                            d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z" />
-                                    </svg>
-                                    <span id="darkModeText">Modo Oscuro</span>
+                                    <span id="darkModeText">Modo oscuro</span>
                                 </button>
+                            </div>
 
-                                <div class="border-t border-gray-100 dark:border-gray-700"></div>
+                            <div class="border-t border-stone-100 dark:border-stone-800">
                                 <form method="post" action="{% url 'logout' %}">
                                     {% csrf_token %}
                                     <button type="submit"
-                                        class="flex items-center w-full px-4 py-2 text-sm text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-900/20 transition"
+                                        class="w-full text-left px-4 py-2.5 text-sm text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/30 transition-colors"
                                         role="menuitem">
-                                        <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 mr-2" fill="none"
-                                            viewBox="0 0 24 24" stroke="currentColor">
-                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                                d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" />
-                                        </svg>
-                                        Cerrar Sesión
+                                        Cerrar sesión
                                     </button>
                                 </form>
                             </div>
@@ -171,16 +139,18 @@
         </div>
     </nav>
 
+    <!-- CONTENT -->
     <main class="flex-grow">
-        <div class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        <div class="max-w-5xl mx-auto px-5 sm:px-8 py-8">
             {% block content %}
             {% endblock %}
         </div>
     </main>
 
-    <footer class="bg-white border-t border-gray-200 mt-auto py-6 dark:bg-gray-800 dark:border-gray-700">
-        <div class="max-w-7xl mx-auto px-4 text-center text-sm text-gray-400 dark:text-gray-500">
-            &copy; {% now "Y" %} Pizza Hut Audit System. Uso interno.
+    <!-- FOOTER -->
+    <footer class="mt-auto py-6 border-t border-stone-200/60 dark:border-stone-800/60">
+        <div class="max-w-6xl mx-auto px-5 text-center">
+            <p class="text-xs text-stone-400 dark:text-stone-600 tracking-wide">&copy; {% now "Y" %} Pizza Hut · Uso interno</p>
         </div>
     </footer>
 
@@ -190,13 +160,9 @@
             const menu = document.getElementById('userMenu');
 
             if (button && menu) {
-                function toggleMenu() {
-                    menu.classList.toggle('hidden');
-                }
-
                 button.addEventListener('click', function (e) {
                     e.stopPropagation();
-                    toggleMenu();
+                    menu.classList.toggle('hidden');
                 });
 
                 document.addEventListener('click', function (event) {
@@ -204,39 +170,32 @@
                         menu.classList.add('hidden');
                     }
                 });
+
+                document.addEventListener('keydown', function (e) {
+                    if (e.key === 'Escape') menu.classList.add('hidden');
+                });
             }
 
-            // --- Dark Mode Logic ---
+            // Dark Mode
             const toggleBtn = document.getElementById('darkModeToggle');
-            const iconSun = document.getElementById('iconSun');
-            const iconMoon = document.getElementById('iconMoon');
             const text = document.getElementById('darkModeText');
 
-            function updateIcons() {
-                if (document.documentElement.classList.contains('dark')) {
-                    iconSun.classList.remove('hidden');
-                    iconMoon.classList.add('hidden');
-                    text.textContent = 'Modo Claro';
-                } else {
-                    iconSun.classList.add('hidden');
-                    iconMoon.classList.remove('hidden');
-                    text.textContent = 'Modo Oscuro';
-                }
+            function updateLabel() {
+                if (!text) return;
+                text.textContent = document.documentElement.classList.contains('dark')
+                    ? 'Modo claro'
+                    : 'Modo oscuro';
             }
 
-            // Init icons state
-            updateIcons();
+            updateLabel();
 
             if (toggleBtn) {
                 toggleBtn.addEventListener('click', function () {
-                    if (document.documentElement.classList.contains('dark')) {
-                        document.documentElement.classList.remove('dark');
-                        localStorage.theme = 'light';
-                    } else {
-                        document.documentElement.classList.add('dark');
-                        localStorage.theme = 'dark';
-                    }
-                    updateIcons();
+                    document.documentElement.classList.add('transitioning');
+                    document.documentElement.classList.toggle('dark');
+                    localStorage.theme = document.documentElement.classList.contains('dark') ? 'dark' : 'light';
+                    updateLabel();
+                    setTimeout(() => document.documentElement.classList.remove('transitioning'), 350);
                 });
             }
         });

@@ -3,25 +3,17 @@
 
 {% block content %}
 
-<div class="mb-6">
+<div class="mb-8">
     <a href="{% url 'gestion_tiendas' %}"
-        class="inline-flex items-center text-sm font-medium text-gray-500 dark:text-gray-400 hover:text-pizza-red dark:hover:text-pizza-red transition-colors duration-200 group">
-        <svg xmlns="http://www.w3.org/2000/svg"
-            class="h-5 w-5 mr-1 transform group-hover:-translate-x-1 transition-transform duration-200" fill="none"
-            viewBox="0 0 24 24" stroke="currentColor">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18" />
-        </svg>
-        Volver a Tiendas
+        class="inline-flex items-center text-sm text-stone-400 dark:text-stone-500 hover:text-pizza-red transition-colors mb-4">
+        &larr; <span class="ml-1">Tiendas</span>
     </a>
+    <h1 class="text-2xl font-bold text-stone-900 dark:text-white">Personal — Tienda {{ tienda.codigoTienda }}</h1>
+    <p class="text-stone-500 dark:text-stone-400 mt-1 text-sm">{{ tienda.distrito }} · {{ tienda.direccion }}</p>
 </div>
 
-<div class="mb-10">
-    <h1 class="text-3xl font-extrabold text-gray-900 dark:text-gray-100">Personal - Tienda {{ tienda.codigoTienda }}</h1>
-    <p class="text-gray-500 dark:text-gray-400 mt-2">{{ tienda.distrito }} | {{ tienda.direccion }}</p>
-</div>
-
-<div class="bg-white dark:bg-gray-800 rounded-xl shadow-lg border border-gray-200 dark:border-gray-700 overflow-hidden">
-    <div class="p-6 border-b border-gray-200 dark:border-gray-700 flex justify-between items-center bg-gray-50 dark:bg-gray-700">
+<div class="bg-white dark:bg-stone-900 rounded-xl shadow-lg border border-gray-200 dark:border-stone-700 overflow-hidden">
+    <div class="p-6 border-b border-gray-200 dark:border-stone-700 flex justify-between items-center bg-gray-50 dark:bg-stone-800">
         <h2 class="text-lg font-bold text-gray-800 dark:text-gray-100">Lista de Empleados</h2>
         <div class="flex gap-3">
             <button onclick="document.getElementById('importEmpleadosModal').classList.remove('hidden')"
@@ -46,28 +38,28 @@
 
     <div class="overflow-x-auto">
         <table class="min-w-full divide-y divide-gray-200 dark:divide-gray-700">
-            <thead class="bg-gray-100 dark:bg-gray-700">
+            <thead class="bg-gray-100 dark:bg-stone-800">
                 <tr>
-                    <th class="px-6 py-3 text-left text-xs font-bold text-gray-500 dark:text-gray-400 uppercase tracking-wider">Nombre
+                    <th class="px-6 py-3 text-left text-xs font-bold text-stone-500 dark:text-stone-400 uppercase tracking-wider">Nombre
                         Completo</th>
-                    <th class="px-6 py-3 text-left text-xs font-bold text-gray-500 dark:text-gray-400 uppercase tracking-wider">DNI</th>
-                    <th class="px-6 py-3 text-left text-xs font-bold text-gray-500 dark:text-gray-400 uppercase tracking-wider">Cargo</th>
-                    <th class="px-6 py-3 text-left text-xs font-bold text-gray-500 dark:text-gray-400 uppercase tracking-wider">Estado</th>
-                    <th class="px-6 py-3 text-right text-xs font-bold text-gray-500 dark:text-gray-400 uppercase tracking-wider">Acciones
+                    <th class="px-6 py-3 text-left text-xs font-bold text-stone-500 dark:text-stone-400 uppercase tracking-wider">DNI</th>
+                    <th class="px-6 py-3 text-left text-xs font-bold text-stone-500 dark:text-stone-400 uppercase tracking-wider">Cargo</th>
+                    <th class="px-6 py-3 text-left text-xs font-bold text-stone-500 dark:text-stone-400 uppercase tracking-wider">Estado</th>
+                    <th class="px-6 py-3 text-right text-xs font-bold text-stone-500 dark:text-stone-400 uppercase tracking-wider">Acciones
                     </th>
                 </tr>
             </thead>
-            <tbody class="bg-white dark:bg-gray-800 divide-y divide-gray-200 dark:divide-gray-700">
+            <tbody class="bg-white dark:bg-stone-900 divide-y divide-gray-200 dark:divide-gray-700">
                 {% for emp in empleados %}
                 <tr class="hover:bg-gray-50 dark:hover:bg-gray-700 transition">
                     <td class="px-6 py-4 whitespace-nowrap">
-                        <div class="text-sm font-medium text-gray-900 dark:text-gray-100">
+                        <div class="text-sm font-medium text-stone-900 dark:text-stone-100">
                             {{ emp.nombres }} {{ emp.apellidosPater }} {{ emp.apellidosMater }}</div>
                     </td>
-                    <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500 dark:text-gray-400">
+                    <td class="px-6 py-4 whitespace-nowrap text-sm text-stone-500 dark:text-stone-400">
                         {{ emp.dni|default:"-" }}
                     </td>
-                    <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500 dark:text-gray-400">
+                    <td class="px-6 py-4 whitespace-nowrap text-sm text-stone-500 dark:text-stone-400">
                         {{ emp.cargo|default:"-" }}
                     </td>
                     <td class="px-6 py-4 whitespace-nowrap">
@@ -89,7 +81,7 @@
                 </tr>
                 {% empty %}
                 <tr>
-                    <td colspan="5" class="px-6 py-10 text-center text-gray-500 dark:text-gray-400">
+                    <td colspan="5" class="px-6 py-10 text-center text-stone-500 dark:text-stone-400">
                         No hay empleados registrados en esta tienda.
                     </td>
                 </tr>
@@ -102,10 +94,10 @@
 <!-- MODAL FORMULARIO -->
 <div id="empleadoModal" class="fixed inset-0 z-[100] hidden bg-black bg-opacity-75 overflow-y-auto transition-opacity">
     <div class="flex items-center justify-center min-h-screen p-4">
-        <div class="relative w-full max-w-lg bg-white dark:bg-gray-800 rounded-xl shadow-2xl p-8 transform transition-all">
+        <div class="relative w-full max-w-lg bg-white dark:bg-stone-900 rounded-xl shadow-2xl p-8 transform transition-all">
 
             <div class="flex justify-between items-center mb-6">
-                <h3 id="modalTitle" class="text-2xl font-bold text-gray-900 dark:text-gray-100">Registrar Empleado</h3>
+                <h3 id="modalTitle" class="text-2xl font-bold text-stone-900 dark:text-stone-100">Registrar Empleado</h3>
                 <button onclick="closeEmpleadoModal()" class="text-gray-400 hover:text-gray-600 dark:hover:text-gray-300 focus:outline-none">
                     <svg class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
@@ -126,7 +118,7 @@
                         <div class="flex gap-2">
                             <input type="text" id="dni" name="dni" maxlength="8" pattern="[0-9]{8}"
                                 placeholder="Ingrese DNI"
-                                class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-pizza-red focus:border-pizza-red outline-none transition bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100">
+                                class="w-full px-3 py-2 border border-gray-300 dark:border-stone-700 rounded-lg focus:ring-2 focus:ring-pizza-red focus:border-pizza-red outline-none transition bg-white dark:bg-stone-800 text-stone-900 dark:text-stone-100">
                             <button type="button" id="btnBuscarDNI"
                                 class="bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-700 shadow-sm transition font-bold text-sm flex items-center gap-1">
                                 <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24"
@@ -145,13 +137,13 @@
                             <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Nombres</label>
                             <input type="text" id="nombres" name="nombres" required readonly
                                 placeholder="(Autocompletado)"
-                                class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-pizza-red focus:border-pizza-red outline-none transition bg-gray-100 dark:bg-gray-600 text-gray-900 dark:text-gray-100 cursor-not-allowed">
+                                class="w-full px-3 py-2 border border-gray-300 dark:border-stone-700 rounded-lg focus:ring-2 focus:ring-pizza-red focus:border-pizza-red outline-none transition bg-gray-100 dark:bg-gray-600 text-stone-900 dark:text-stone-100 cursor-not-allowed">
                         </div>
                         <div>
                             <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Apellidos Paterno</label>
                             <input type="text" id="apellidosPater" name="apellidosPater" required readonly
                                 placeholder="(Autocompletado)"
-                                class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-pizza-red focus:border-pizza-red outline-none transition bg-gray-100 dark:bg-gray-600 text-gray-900 dark:text-gray-100 cursor-not-allowed">
+                                class="w-full px-3 py-2 border border-gray-300 dark:border-stone-700 rounded-lg focus:ring-2 focus:ring-pizza-red focus:border-pizza-red outline-none transition bg-gray-100 dark:bg-gray-600 text-stone-900 dark:text-stone-100 cursor-not-allowed">
                         </div>
                     </div>
 
@@ -160,7 +152,7 @@
                             <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Apellidos Materno</label>
                             <input type="text" id="apellidosMater" name="apellidosMater" required readonly
                                 placeholder="(Autocompletado)"
-                                class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-pizza-red focus:border-pizza-red outline-none transition bg-gray-100 dark:bg-gray-600 text-gray-900 dark:text-gray-100 cursor-not-allowed">
+                                class="w-full px-3 py-2 border border-gray-300 dark:border-stone-700 rounded-lg focus:ring-2 focus:ring-pizza-red focus:border-pizza-red outline-none transition bg-gray-100 dark:bg-gray-600 text-stone-900 dark:text-stone-100 cursor-not-allowed">
                         </div>
                         <div>
                             <!-- Spacer -->
@@ -170,7 +162,7 @@
                     <div>
                         <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Cargo</label>
                         <select id="cargo" name="cargo"
-                            class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-pizza-red focus:border-pizza-red outline-none bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100">
+                            class="w-full px-3 py-2 border border-gray-300 dark:border-stone-700 rounded-lg focus:ring-2 focus:ring-pizza-red focus:border-pizza-red outline-none bg-white dark:bg-stone-800 text-stone-900 dark:text-stone-100">
                             <option value="Gerente de tienda">Gerente de tienda</option>
                             <option value="Asistente gerencial">Asistente gerencial</option>
                             <option value="Entrenador">Entrenador</option>
@@ -192,7 +184,7 @@
 
                 <div class="mt-8 flex justify-end gap-3">
                     <button type="button" onclick="closeEmpleadoModal()"
-                        class="px-4 py-2 bg-gray-100 dark:bg-gray-700 hover:bg-gray-200 dark:hover:bg-gray-600 text-gray-700 dark:text-gray-300 rounded-lg font-medium transition">
+                        class="px-4 py-2 bg-gray-100 dark:bg-stone-800 hover:bg-gray-200 dark:hover:bg-gray-600 text-gray-700 dark:text-gray-300 rounded-lg font-medium transition">
                         Cancelar
                     </button>
                     <button type="submit" id="submitBtn"
@@ -208,10 +200,10 @@
 <!-- MODAL IMPORTAR EXCEL -->
 <div id="importEmpleadosModal" class="fixed inset-0 z-[100] hidden bg-black bg-opacity-75 overflow-y-auto">
     <div class="flex items-center justify-center min-h-screen p-4">
-        <div class="relative w-full max-w-2xl bg-white dark:bg-gray-800 rounded-lg shadow-2xl p-6">
+        <div class="relative w-full max-w-2xl bg-white dark:bg-stone-900 rounded-lg shadow-2xl p-6">
 
-            <h2 class="text-2xl font-bold text-gray-900 dark:text-gray-100 mb-2">Importar Empleados desde Excel</h2>
-            <p class="text-sm text-gray-500 dark:text-gray-400 mb-4">
+            <h2 class="text-2xl font-bold text-stone-900 dark:text-stone-100 mb-2">Importar Empleados desde Excel</h2>
+            <p class="text-sm text-stone-500 dark:text-stone-400 mb-4">
                 Sube el archivo <strong>.xlsx</strong> de control de personal.
                 Se filtrarán automáticamente los empleados de la tienda <strong>{{ tienda.codigoTienda }}</strong>
                 y se consultará RENIEC para obtener nombres completos.
@@ -223,17 +215,17 @@
                     <div>
                         <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Archivo Excel</label>
                         <input type="file" id="empleadoExcelFile" name="archivo" accept=".xlsx,.xls" required
-                            class="block w-full text-sm text-gray-500 dark:text-gray-400 file:mr-4 file:py-2 file:px-4 file:rounded-md file:border-0 file:bg-green-50 file:text-green-700 dark:file:bg-green-900/40 dark:file:text-green-300 hover:file:bg-green-100 dark:hover:file:bg-green-900/60">
+                            class="block w-full text-sm text-stone-500 dark:text-stone-400 file:mr-4 file:py-2 file:px-4 file:rounded-md file:border-0 file:bg-green-50 file:text-green-700 dark:file:bg-green-900/40 dark:file:text-green-300 hover:file:bg-green-100 dark:hover:file:bg-green-900/60">
                     </div>
 
                     <div id="importEmpleadosResults" class="hidden">
-                        <div id="importEmpleadosSummary" class="p-4 rounded-lg bg-gray-50 dark:bg-gray-700 mb-3"></div>
+                        <div id="importEmpleadosSummary" class="p-4 rounded-lg bg-gray-50 dark:bg-stone-800 mb-3"></div>
                         <div id="importEmpleadosDetails" class="max-h-60 overflow-y-auto custom-scrollbar text-sm space-y-2"></div>
                     </div>
 
                     <div class="flex justify-end pt-4 gap-3">
                         <button type="button" onclick="closeImportEmpleadosModal()"
-                            class="bg-gray-200 hover:bg-gray-300 dark:bg-gray-700 dark:hover:bg-gray-600 text-gray-800 dark:text-gray-200 py-2 px-4 rounded-lg transition-colors">
+                            class="bg-gray-200 hover:bg-gray-300 dark:bg-stone-800 dark:hover:bg-gray-600 text-gray-800 dark:text-gray-200 py-2 px-4 rounded-lg transition-colors">
                             Cerrar
                         </button>
                         <button type="submit" id="importEmpleadosBtn"

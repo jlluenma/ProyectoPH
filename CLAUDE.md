@@ -81,10 +81,26 @@ Custom `AccessLogMiddleware` logs all requests (excluding `/static/` and `/media
 - Tailwind CSS v4 loaded via CDN in `base.html` (not built/bundled)
 - Vanilla JavaScript inline in templates, no framework
 - AJAX via Fetch API for all REST endpoints
-- Dark mode: class-based (`dark` on `<html>`), toggled via JS, stored in `localStorage`
+- Dark mode: class-based (`dark` on `<html>`), toggled via JS, stored in `localStorage`. Smooth transitions via `.transitioning` class on `<html>`
 
-### Custom Tailwind Colors (defined inline in `base.html`)
-- `pizza-red: #D7000F`, `pizza-dark: #2d2d2d`, `pizza-bg: #f3f4f6`
+### Design System (UX Redesign v2)
+**Color palette** — `stone-*` scale (warm gray) instead of `gray-*`. Custom colors in `base.html` tailwind config:
+- `pizza-red: #D7000F`, `pizza-dark: #1a1a1a`, `pizza-bg: #FAFAF9`
+- `surface: #FFFFFF`, `surface-alt: #F5F5F4`, `surface-dark: #1C1C1E`, `surface-dark-alt: #2C2C2E`
+- Dark mode body: `bg-[#111]`, not `bg-gray-900`
+
+**Component patterns:**
+- Cards: `bg-white dark:bg-stone-900 rounded-2xl ring-1 ring-stone-200/80 dark:ring-stone-800` (no `shadow-sm border`)
+- Inputs: `ring-1 ring-stone-200 dark:ring-stone-700 border-0` with `focus:ring-2 focus:ring-pizza-red`
+- Back-links: `&larr; Text` (HTML entity), NOT SVG arrow icons
+- Buttons: `font-semibold` (not `font-bold`), no `shadow-md`
+- Empty states: circle with count/text, NOT large SVG icons
+- Section labels: `text-xs font-bold text-stone-400 uppercase tracking-widest`
+- Module cards on home: colored bar (`w-8 h-1 bg-{color}-500 rounded-full`) as identifier, NOT icon+arrow
+
+**Icon policy:** Minimal icon usage. Use typography, color, spacing, and layout to communicate hierarchy. Icons only where there's genuine ambiguity (e.g., loading spinners). Never decorate every button/card/action with SVG icons — that creates a generic AI-generated look.
+
+**Nav:** Compact h-14, backdrop-blur, text-only dropdown menu items (no icons per item). Escape key closes menu.
 
 ## Key Business Rules
 
@@ -159,7 +175,7 @@ CSRF trusted origin: `https://proyecto-ph-production.up.railway.app`. WhiteNoise
 - Signals in `signals.py` registered via `AppConfig.ready()`
 - Logger name: `appPH`
 - PDF templates (`reporte_auditoria.html`, `reporte_carnets_pdf.html`) use hardcoded CSS — never apply dark mode classes to them
-- Dark mode pattern: `bg-white dark:bg-gray-800` for cards, `text-gray-900 dark:text-gray-100` for primary text
+- Dark mode pattern: `bg-white dark:bg-stone-900` for cards, `text-stone-900 dark:text-stone-100` for primary text, `dark:bg-stone-800` for alt surfaces
 - Language: Spanish for UI, variable names, and comments throughout the codebase
 - Upload paths follow pattern: `{MARCA}/{CODIGO}/evidencias/{YYYY}/{MM}/{filename}.webp`
 - Constants in `appPH/constantes.py` (e.g., `ROLES_GERENCIALES` list)

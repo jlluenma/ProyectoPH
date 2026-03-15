@@ -1,73 +1,51 @@
 {% extends 'base.html' %}
 {% load static %}
 
+{% block title %}Aprobación de Usuarios{% endblock %}
+
 {% block content %}
 
-
-<div class="mb-6">
-    <a href="{% url 'home' %}"
-        class="inline-flex items-center text-sm font-medium text-gray-500 dark:text-gray-400 hover:text-pizza-red dark:hover:text-pizza-red transition-colors duration-200 group">
-
-        <svg xmlns="http://www.w3.org/2000/svg"
-            class="h-5 w-5 mr-1 transform group-hover:-translate-x-1 transition-transform duration-200" fill="none"
-            viewBox="0 0 24 24" stroke="currentColor">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18" />
-        </svg>
-        Volver al Inicio
-    </a>
-</div>
-
-
 <div class="mb-8">
-    <h1 class="text-3xl font-extrabold text-gray-900 dark:text-gray-100">Panel de Aprobación de Usuarios</h1>
-    <p class="text-gray-500 dark:text-gray-400 mt-2">Revisa y activa las solicitudes de registro pendientes.</p>
+    <a href="{% url 'home' %}"
+        class="inline-flex items-center text-sm text-stone-400 dark:text-stone-500 hover:text-pizza-red transition-colors mb-4">
+        &larr; <span class="ml-1">Inicio</span>
+    </a>
+    <h1 class="text-2xl font-bold text-stone-900 dark:text-white">Aprobación de Usuarios</h1>
+    <p class="text-stone-500 dark:text-stone-400 mt-1 text-sm">Revisa y activa solicitudes de registro pendientes.</p>
 </div>
 
-<div class="bg-white dark:bg-gray-800 shadow-sm rounded-xl border border-gray-200 dark:border-gray-700 overflow-hidden">
+<div class="bg-white dark:bg-stone-900 rounded-2xl ring-1 ring-stone-200/80 dark:ring-stone-800 overflow-hidden">
     <div class="overflow-x-auto">
-        <table class="min-w-full divide-y divide-gray-200 dark:divide-gray-700">
-            <thead class="bg-gray-50 dark:bg-gray-700">
-                <tr>
-                    <th scope="col"
-                        class="px-6 py-3 text-left text-xs font-bold text-gray-500 dark:text-gray-400 uppercase tracking-wider">Usuario /
-                        Rol</th>
-                    <th scope="col"
-                        class="px-6 py-3 text-left text-xs font-bold text-gray-500 dark:text-gray-400 uppercase tracking-wider">Empleado
-                        Asociado</th>
-                    <th scope="col"
-                        class="px-6 py-3 text-left text-xs font-bold text-gray-500 dark:text-gray-400 uppercase tracking-wider">Contacto
-                    </th>
-                    <th scope="col"
-                        class="px-6 py-3 text-left text-xs font-bold text-gray-500 dark:text-gray-400 uppercase tracking-wider">Acciones
-                    </th>
+        <table class="min-w-full">
+            <thead>
+                <tr class="border-b border-stone-200 dark:border-stone-700">
+                    <th class="px-6 py-3 text-left text-[11px] font-bold text-stone-400 dark:text-stone-500 uppercase tracking-widest">Usuario / Rol</th>
+                    <th class="px-6 py-3 text-left text-[11px] font-bold text-stone-400 dark:text-stone-500 uppercase tracking-widest">Empleado Asociado</th>
+                    <th class="px-6 py-3 text-left text-[11px] font-bold text-stone-400 dark:text-stone-500 uppercase tracking-widest">Contacto</th>
+                    <th class="px-6 py-3 text-left text-[11px] font-bold text-stone-400 dark:text-stone-500 uppercase tracking-widest">Acciones</th>
                 </tr>
             </thead>
-            <tbody class="bg-white dark:bg-gray-800 divide-y divide-gray-200 dark:divide-gray-700" id="userList">
+            <tbody class="divide-y divide-stone-100 dark:divide-stone-800" id="userList">
                 {% for u in usuarios_pendientes %}
-                <tr id="user-row-{{ u.idUsuarioPK }}">
-                    <td class="px-6 py-4 whitespace-nowrap">
-                        <div class="text-sm font-medium text-gray-900 dark:text-gray-100">{{ u.nombreUsuario }}</div>
-                        <div class="text-xs text-gray-500 dark:text-gray-400">{{ u.idRolFK.nombreRol|default:"[ROL PENDIENTE]"|upper }}
-                        </div>
+                <tr id="user-row-{{ u.idUsuarioPK }}" class="hover:bg-stone-50 dark:hover:bg-stone-800/50 transition-colors">
+                    <td class="px-6 py-3.5 whitespace-nowrap">
+                        <p class="text-sm font-medium text-stone-900 dark:text-stone-100">{{ u.nombreUsuario }}</p>
+                        <p class="text-xs text-stone-500 dark:text-stone-400 uppercase tracking-wide">{{ u.idRolFK.nombreRol|default:"Pendiente" }}</p>
                     </td>
-                    <td class="px-6 py-4 whitespace-nowrap">
+                    <td class="px-6 py-3.5 whitespace-nowrap">
                         {% if u.idEmpleadoFK %}
-                        <div class="text-sm text-gray-900 dark:text-gray-100">
-                            {{ u.idEmpleadoFK.nombres }} {{ u.idEmpleadoFK.apellidosPater }}
-                        </div>
-                        <div class="text-xs text-gray-500 dark:text-gray-400">
-                            DNI: {{ u.idEmpleadoFK.dni|default:'N/A' }}
-                        </div>
+                        <p class="text-sm text-stone-800 dark:text-stone-200">{{ u.idEmpleadoFK.nombres }} {{ u.idEmpleadoFK.apellidosPater }}</p>
+                        <p class="text-xs text-stone-500 dark:text-stone-400">DNI: {{ u.idEmpleadoFK.dni|default:'N/A' }}</p>
                         {% else %}
-                        <span class="text-sm text-orange-500">Sin Empleado asociado</span>
+                        <span class="text-sm text-amber-500">Sin empleado asociado</span>
                         {% endif %}
                     </td>
-                    <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-600 dark:text-gray-300">
+                    <td class="px-6 py-3.5 whitespace-nowrap text-sm text-stone-600 dark:text-stone-400">
                         {{ u.email|default:'N/A' }}
                     </td>
-                    <td class="px-6 py-4 whitespace-nowrap text-sm font-medium">
+                    <td class="px-6 py-3.5 whitespace-nowrap">
                         <button data-user-id="{{ u.idUsuarioPK }}" data-status="true"
-                            class="js-approve-btn bg-green-500 hover:bg-green-600 text-white font-bold py-1.5 px-4 rounded-lg text-xs transition shadow-sm">
+                            class="js-approve-btn bg-green-600 hover:bg-green-700 text-white font-semibold py-1.5 px-4 rounded-lg text-xs transition-colors">
                             Activar
                         </button>
                     </td>
@@ -96,15 +74,11 @@
     }
     const csrftoken = getCookie('csrftoken');
 
-    // --- FUNCIÓN DE ACTUALIZACIÓN ---
     function updateUserStatus(userId, status, buttonElement) {
         const row = $(`#user-row-${userId}`);
         const originalButtonText = $(buttonElement).text();
-        const actionVerb = status ? 'Activado' : 'Ignorado';
 
-        // 1. Deshabilitar y mostrar estado de carga
         $(buttonElement).prop('disabled', true).text('Procesando...').addClass('opacity-50');
-        // Deshabilitar los botones de la misma fila
         row.find('button').not(buttonElement).prop('disabled', true);
 
         $.ajax({
@@ -114,34 +88,25 @@
             data: JSON.stringify({ estado: status }),
             headers: { 'X-CSRFToken': csrftoken },
             success: function (response) {
-                // 2. Éxito: Removemos la fila con feedback
                 row.css('background-color', status ? '#d1e7dd' : '#f8d7da')
                     .fadeOut(800, function () {
                         $(this).remove();
                     });
             },
             error: function (xhr) {
-                // 3. Fallo: Reactivamos los botones y mostramos el error
                 alert(`Error al actualizar el usuario: ${JSON.stringify(xhr.responseJSON)}`);
                 $(buttonElement).prop('disabled', false).text(originalButtonText).removeClass('opacity-50');
-                row.find('button').not(buttonElement).prop('disabled', false); // Reactivar el otro botón
+                row.find('button').not(buttonElement).prop('disabled', false);
             }
         });
     }
 
-    // Esto se ejecuta SÓLO cuando el DOM está completamente cargado.
     $(document).ready(function () {
-
-        // 1. Adjuntar listener a los botones de ACTUACIÓN
         $('.js-approve-btn').on('click', function () {
             const userId = $(this).data('user-id');
-            // Convertir la cadena 'true'/'false' a booleano
             const status = $(this).data('status') === true;
-
-            // Llamar a la función de actualización
             updateUserStatus(userId, status, this);
         });
-
     });
 </script>
 {% endblock content %}
