@@ -19,7 +19,10 @@
       "Bash(cd \"/c/Users/JORGE/Documents/PizzaHut/ProyectoPH\" && railway logs --tail 50 2>&1)",
       "Bash(cd \"/c/Users/JORGE/Documents/PizzaHut/ProyectoPH\" && railway logs --tail 40 2>&1)",
       "Bash(pip show:*)",
-      "Bash(railway run:*)"
+      "Bash(railway run:*)",
+      "Bash(git reset:*)",
+      "Bash(railway logs:*)",
+      "Bash(python3:*)"
     ]
   }
 }
