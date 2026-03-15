@@ -233,6 +233,11 @@ class AdminUsuarioCreateSerializer(serializers.Serializer):
             raise serializers.ValidationError("Ya existe un usuario con ese nombre.")
         return value
 
+    def validate_password(self, value):
+        from django.contrib.auth.password_validation import validate_password as django_validate_pw
+        django_validate_pw(value)
+        return value
+
     def create(self, validated_data):
         with transaction.atomic():
             user = User.objects.create_user(

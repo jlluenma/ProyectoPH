@@ -202,8 +202,14 @@ class AdminUsuarioEditAPIView(APIView):
 
         serializer = AdminUsuarioEditSerializer(target, data=request.data, partial=True)
         if serializer.is_valid():
+            # Solo admins pueden asignar el rol Administrador
+            nuevo_rol = serializer.validated_data.get('idRolFK')
+            if nuevo_rol and nuevo_rol.nombreRol.lower() == 'administrador':
+                if not admin_usuario.idRolFK or admin_usuario.idRolFK.nombreRol.lower() != 'administrador':
+                    return Response({"error": "Solo administradores pueden asignar el rol Administrador."}, status=status.HTTP_403_FORBIDDEN)
+
             serializer.save()
-            logger.info("Admin %s editó usuario %s (pk=%s): %s", admin_usuario.nombreUsuario, target.nombreUsuario, pk, request.data)
+            logger.info("Admin %s editó usuario %s (pk=%s): campos=%s", admin_usuario.nombreUsuario, target.nombreUsuario, pk, list(serializer.validated_data.keys()))
             return Response(serializer.data)
         return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
 
@@ -247,6 +253,20 @@ class AdminRolPermisosAPIView(APIView):
         serializer = AdminRolPermisosSerializer(data=request.data)
         if serializer.is_valid():
             permisos_ids = serializer.validated_data['permisos']
+
+            # Proteger permisos criticos del rol Administrador
+            if rol.nombreRol.lower() == 'administrador':
+                PERMISOS_CRITICOS = {'admin_panel', 'rol_editar', 'suspension_gestionar', 'usuario_editar'}
+                nombres_nuevos = set(Permiso.objects.filter(
+                    idPermisoPK__in=permisos_ids
+                ).values_list('nombrePermiso', flat=True))
+                faltantes = PERMISOS_CRITICOS - nombres_nuevos
+                if faltantes:
+                    return Response(
+                        {"error": f"No se pueden quitar permisos criticos del Administrador: {', '.join(faltantes)}"},
+                        status=status.HTTP_400_BAD_REQUEST
+                    )
+
             rol.permisos.set(permisos_ids)
             logger.info("Admin %s actualizó permisos del rol %s: %s", admin_usuario.nombreUsuario, rol.nombreRol, permisos_ids)
             return Response({
@@ -309,7 +329,11 @@ def admin_suspensiones(request):
         return redirect('admin_dashboard')
 
     # Buscar el rol GA por contenido (evita problemas de tildes con iexact en SQLite)
-    rol_ga = Rol.objects.filter(nombreRol__icontains='rea').first()
+    rol_ga = Rol.objects.filter(
+        nombreRol__icontains='gerente de'
+    ).filter(
+        nombreRol__icontains='rea'
+    ).first()
 
     ga_data = []
     if rol_ga:
