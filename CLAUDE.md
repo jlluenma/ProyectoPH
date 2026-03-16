@@ -169,7 +169,7 @@ Panel de administración accesible con permiso `admin_panel` (solo administrador
 
 - **Suspensiones** (`/panel-admin/suspensiones/`) — Lista de Gerentes de Area con sus grupos de tiendas. Toggle para suspender/reactivar acceso por falta de pago. Cascada: al suspender un GA, se suspenden todos los usuarios de sus tiendas y subordinados directos. Al reactivar, solo se reactivan los que fueron suspendidos por esa accion (via `suspendidoPor` FK).
 
-APIs admin: `PATCH /api/admin/usuarios/<pk>/editar/` (requiere `usuario_editar`), `POST /api/admin/usuarios/crear/` (requiere `usuario_crear`), `PATCH /api/admin/roles/<pk>/permisos/` (requiere `rol_editar`), `POST /api/admin/suspensiones/<pk>/toggle/` (requiere `suspension_gestionar`). Protección: no se puede editar el propio rol/estado.
+APIs admin: `PATCH /api/admin/usuarios/<pk>/editar/` (requiere `usuario_editar`), `POST /api/admin/usuarios/crear/` (requiere `usuario_crear`), `PATCH /api/admin/usuarios/<pk>/toggle-demo/` (requiere `usuario_editar`, toggle `esDemo`), `PATCH /api/admin/roles/<pk>/permisos/` (requiere `rol_editar`), `POST /api/admin/suspensiones/<pk>/toggle/` (requiere `suspension_gestionar`). Protección: no se puede editar el propio rol/estado ni el propio modo demo.
 
 Templates en `templates/html/admin/`. Base layout: `base-admin.html` extiende `base.html` con sidebar y breadcrumbs. Plan completo en `docs/PLAN-ADMIN-PANEL.md`.
 
@@ -179,7 +179,17 @@ Model fields: `Usuario.suspendido` (BooleanField) y `Usuario.suspendidoPor` (FK 
 
 ### Demo Mode
 
-Read-only mode for presenting the system to potential clients. Model field: `Usuario.esDemo` (BooleanField, default=False). `DemoMiddleware` intercepts all write methods (POST/PUT/PATCH/DELETE) for demo users — returns 403 JSON with `{"demo": true}` for API calls, redirects with message for page requests. `/logout/` is exempt. Context processor `appPH.context_processors.demo_mode` injects `es_demo` into all templates. `base.html` shows a persistent amber banner and monkey-patches `window.fetch` to display toast notifications on blocked actions. Admin panel toggle on user edit modal to enable/disable demo mode. Command: `python manage.py creardemo --username demo` (default password: `demo1234ph`, default role: Administrador).
+Read-only mode for presenting the system to potential clients. Model field: `Usuario.esDemo` (BooleanField, default=False).
+
+**Middleware:** `DemoMiddleware` (after `SuspensionMiddleware` in settings) intercepts all write methods (POST/PUT/PATCH/DELETE) for demo users. Returns 403 JSON with `{"demo": true}` for `/api/` calls, redirects with `messages.warning` for page requests. `/logout/` is exempt. Both `SuspensionMiddleware` and `DemoMiddleware` share a cached `cuenta_usuario` via `_get_perfil(request)` to avoid duplicate DB queries per request.
+
+**Frontend:** Context processor `appPH.context_processors.demo_mode` injects `es_demo` into all templates. `base.html` shows a persistent amber banner and monkey-patches `window.fetch` to display toast notifications on 403 responses with `data.demo === true`.
+
+**Admin toggle:** `esDemo` is read-only in `AdminUsuarioEditSerializer`. Dedicated endpoint `PATCH /api/admin/usuarios/<pk>/toggle-demo/` (`AdminToggleDemoAPIView`, requires `usuario_editar`) flips `esDemo`. Cannot toggle your own flag. Admin usuarios modal has a switch toggle that calls this endpoint directly.
+
+**Command:** `python manage.py creardemo --username demo` (default password: `demo`, default role: Administrador). Uses `User.objects.create_user()` + updates the signal-created `Usuario` (bypasses `clean()`). Does not echo password in output.
+
+**Production credentials:** `demo` / `demo` (Administrador, esDemo=True).
 
 ## Security
 

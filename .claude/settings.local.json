@@ -22,7 +22,16 @@
       "Bash(railway run:*)",
       "Bash(git reset:*)",
       "Bash(railway logs:*)",
-      "Bash(python3:*)"
+      "Bash(python3:*)",
+      "Bash(git checkout:*)",
+      "Bash(git stash:*)",
+      "Bash(railway service:*)",
+      "Bash(DATABASE_URL=\"postgresql://postgres:tyAozSkPZutJLGTwpygbbGIfgdwgtkHD@yamanote.proxy.rlwy.net:34828/railway\" python manage.py migrate --no-input 2>&1)",
+      "Bash(DATABASE_URL=\"postgresql://postgres:tyAozSkPZutJLGTwpygbbGIfgdwgtkHD@yamanote.proxy.rlwy.net:34828/railway\" python manage.py seed_permisos 2>&1})",
+      "Bash(DATABASE_URL=\"postgresql://postgres:tyAozSkPZutJLGTwpygbbGIfgdwgtkHD@yamanote.proxy.rlwy.net:34828/railway\" python manage.py shell -c \"\nfrom appPH.models import Rol\nfor r in Rol.objects.all\\(\\):\n    print\\(f'{r.idRolPK}: {repr\\(r.nombreRol\\)}'\\)\n\" 2>&1)",
+      "Bash(railway status:*)",
+      "Bash(pip install:*)",
+      "Bash(cd:*)"
     ]
   }
 }
