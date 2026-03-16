@@ -43,20 +43,20 @@ def panelAuditorias(request):
         if rol_lower in roles_multi_tienda:
             permitir_seleccion = True
             if rol_lower == "administrador":
-                sub_tiendas = Tienda.objects.all().order_by('codigoTienda')
+                sub_tiendas = Tienda.objects.filter(estado=True).order_by('codigoTienda')
             else:
-                sub_tiendas = Tienda.objects.filter(idGerenteFK__idJefeFK=usuario).order_by('codigoTienda')
+                sub_tiendas = Tienda.objects.filter(idGerenteFK__idJefeFK=usuario, estado=True).order_by('codigoTienda')
 
             for t in sub_tiendas:
                 tiendas_disponibles.append(t)
 
-            if usuario.idEmpleadoFK and usuario.idEmpleadoFK.idTiendaFK:
+            if usuario.idEmpleadoFK and usuario.idEmpleadoFK.idTiendaFK and usuario.idEmpleadoFK.idTiendaFK.estado:
                 if usuario.idEmpleadoFK.idTiendaFK not in tiendas_disponibles:
                     tiendas_disponibles.insert(0, usuario.idEmpleadoFK.idTiendaFK)
 
         else:
             permitir_seleccion = False
-            if usuario.idEmpleadoFK and usuario.idEmpleadoFK.idTiendaFK:
+            if usuario.idEmpleadoFK and usuario.idEmpleadoFK.idTiendaFK and usuario.idEmpleadoFK.idTiendaFK.estado:
                 tiendas_disponibles.append(usuario.idEmpleadoFK.idTiendaFK)
 
         ids_tiendas = [t.idTiendaPK for t in tiendas_disponibles]
