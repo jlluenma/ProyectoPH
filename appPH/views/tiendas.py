@@ -44,7 +44,10 @@ class GestionTiendasView(ListView):
                 q_filter |= Q(idGerenteFK__idJefeFK=usuario)
                 q_filter |= Q(idGerenteFK__isnull=True, empleado__usuario_sistema__idJefeFK=usuario)
 
-            qs = Tienda.objects.filter(q_filter, estado=True).select_related('idGerenteFK', 'idGerenteFK__idEmpleadoFK').prefetch_related('empleado_set').distinct().order_by('-idTiendaPK')
+            if "gerente de área" in rol_lower or "gerente regional" in rol_lower:
+                qs = Tienda.objects.filter(q_filter).select_related('idGerenteFK', 'idGerenteFK__idEmpleadoFK').prefetch_related('empleado_set').distinct().order_by('estado', '-idTiendaPK')
+            else:
+                qs = Tienda.objects.filter(q_filter, estado=True).select_related('idGerenteFK', 'idGerenteFK__idEmpleadoFK').prefetch_related('empleado_set').distinct().order_by('-idTiendaPK')
 
         # Búsqueda
         busqueda = self.request.GET.get('q', '').strip()
@@ -202,4 +205,47 @@ class TiendaDeactivateAPIView(View):
 
         except Exception as e:
             logger.error(f"Error dando de baja tienda {pk}: {e}")
+            return JsonResponse({'error': 'Error interno del servidor.'}, status=500)
+
+
+@method_decorator(login_required(login_url='signin'), name='dispatch')
+class TiendaActivateAPIView(View):
+    def post(self, request, pk):
+        try:
+            tienda = get_object_or_404(Tienda, pk=pk)
+            usuario = Usuario.objects.get(user=request.user)
+
+            if tienda.estado:
+                return JsonResponse({'error': 'Esta tienda ya está activa.'}, status=400)
+
+            puede_activar = usuario.tiene_permiso('tienda_activar')
+            es_jefe_directo = False
+
+            if not puede_activar:
+                rol_lower = usuario.idRolFK.nombreRol.lower() if usuario.idRolFK else ""
+                if "administrador" in rol_lower:
+                    es_jefe_directo = True
+                elif "gerente de área" in rol_lower or "gerente regional" in rol_lower:
+                    # Verificar jurisdiccion: el gerente debe tener subordinados
+                    # vinculados a esta tienda (el link idJefeFK persiste tras la baja)
+                    es_jefe_directo = Usuario.objects.filter(
+                        idJefeFK=usuario, idEmpleadoFK__idTiendaFK=tienda
+                    ).exists()
+
+            if not (puede_activar or es_jefe_directo):
+                return JsonResponse({'error': 'No tienes permiso para reactivar esta tienda.'}, status=403)
+
+            with transaction.atomic():
+                tienda.estado = True
+                tienda.save()
+
+                tienda.empleado_set.update(estado=True)
+
+                Usuario.objects.filter(idEmpleadoFK__idTiendaFK=tienda).update(estado=True)
+
+            logger.info(f"TIENDA REACTIVADA: Tienda=[{tienda.codigoTienda}] ID=[{tienda.pk}] por Usuario=[{request.user.username}]")
+            return JsonResponse({'success': True, 'message': 'Tienda reactivada correctamente.'})
+
+        except Exception as e:
+            logger.error(f"Error reactivando tienda {pk}: {e}")
             return JsonResponse({'error': 'Error interno del servidor.'}, status=500)

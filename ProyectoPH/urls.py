@@ -68,6 +68,7 @@ urlpatterns = [
     path('api/empleados/import-excel/', EmpleadoImportExcelAPIView.as_view(), name='empleado-import-excel'),
     path('api/tiendas/create/', views.TiendaCreateAPIView.as_view(), name='tienda_create_api'),
     path('api/tiendas/<int:pk>/deactivate/', views.TiendaDeactivateAPIView.as_view(), name='tienda_deactivate_api'),
+    path('api/tiendas/<int:pk>/activate/', views.TiendaActivateAPIView.as_view(), name='tienda_activate_api'),
     path('reporte-carnets-pdf/', views.generar_reporte_carnets_pdf, name='reporte_carnets_pdf'),
     path('api/consulta-dni/', views.ConsultaDNIView.as_view(), name='consulta_dni_api'),
     # Checklist Municipal

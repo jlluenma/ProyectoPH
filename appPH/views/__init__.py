@@ -32,7 +32,7 @@ from .usuarios import (
     panelAprobacion, UsuarioEstadoUpdateAPIView, UsuarioUpdateView, run_migrations,
 )
 
-from .tiendas import GestionTiendasView, TiendaCreateAPIView, TiendaDeactivateAPIView
+from .tiendas import GestionTiendasView, TiendaCreateAPIView, TiendaDeactivateAPIView, TiendaActivateAPIView
 
 from .empleados import (
     GestionEmpleadosView, EmpleadoAPIView, EmpleadoImportExcelAPIView, ConsultaDNIView,

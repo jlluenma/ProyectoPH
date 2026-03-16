@@ -44,7 +44,7 @@
 <div class="space-y-6">
     {% for tienda in tiendas %}
     <div
-        class="bg-white rounded-xl shadow-sm border {% if not tienda.idGerenteFK %}border-yellow-400 border-l-8{% else %}border-gray-200 dark:border-stone-700{% endif %} overflow-hidden dark:bg-stone-900">
+        class="bg-white rounded-xl shadow-sm border {% if not tienda.estado %}border-red-400 border-l-8 opacity-60{% elif not tienda.idGerenteFK %}border-yellow-400 border-l-8{% else %}border-gray-200 dark:border-stone-700{% endif %} overflow-hidden dark:bg-stone-900">
         <div
             class="bg-gray-50 px-6 py-4 border-b border-gray-200 flex flex-col md:flex-row md:items-center justify-between gap-4 dark:bg-stone-800 dark:border-stone-700">
             <div>
@@ -52,7 +52,15 @@
                     <span class="bg-pizza-red text-white text-xs px-2 py-1 rounded">
                         Tienda {{ tienda.codigoTienda }} </span>
                     {{ tienda.distrito }}
-                    {% if not tienda.idGerenteFK %}
+                    {% if not tienda.estado %}
+                    <span
+                        class="bg-red-100 text-red-800 text-xs px-2 py-1 rounded border border-red-200 font-bold flex items-center gap-2">
+                        <span class="relative flex h-2 w-2">
+                            <span class="relative inline-flex rounded-full h-2 w-2 bg-red-500"></span>
+                        </span>
+                        INACTIVA
+                    </span>
+                    {% elif not tienda.idGerenteFK %}
                     <span
                         class="bg-yellow-100 text-yellow-800 text-xs px-2 py-1 rounded border border-yellow-200 font-bold flex items-center gap-2">
                         <span class="relative flex h-2 w-2">
@@ -108,7 +116,17 @@
                     {% endif %}
                 </div>
                 {% endif %}
-                <!-- Dar de Baja Action -->
+                {% if not tienda.estado %}
+                <button onclick="reactivarTienda('{{ tienda.idTiendaPK }}', '{{ tienda.codigoTienda }}')"
+                    class="p-2 text-gray-400 hover:text-green-600 hover:bg-green-50 rounded-full transition"
+                    title="Reactivar Tienda">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24"
+                        stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                            d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+                    </svg>
+                </button>
+                {% else %}
                 <button onclick="confirmarBajaTienda('{{ tienda.idTiendaPK }}', '{{ tienda.codigoTienda }}')"
                     class="p-2 text-gray-400 hover:text-red-500 hover:bg-red-50 rounded-full transition"
                     title="Dar de Baja Tienda">
@@ -118,6 +136,7 @@
                             d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
                     </svg>
                 </button>
+                {% endif %}
             </div>
         </div>
 
@@ -637,7 +656,7 @@
 
     // --- TIENDA DEACTIVATION ---
     function confirmarBajaTienda(id, codigo) {
-        if (!confirm(`¿Estás seguro de que deseas DAR DE BAJA la tienda ${codigo}?\n\nEsta acción:\n- Ocultará la tienda de tu gestión.\n- Desactivará a todoss sus empleados.\n- Bloqueará el acceso a los usuarios de esa tienda.\n\n¿Confirmar Baja Definitiva?`)) {
+        if (!confirm(`¿Estás seguro de que deseas DAR DE BAJA la tienda ${codigo}?\n\nEsta acción:\n- Ocultará la tienda de tu gestión.\n- Desactivará a todos sus empleados.\n- Bloqueará el acceso a los usuarios de esa tienda.\n\n¿Confirmar Baja Definitiva?`)) {
             return;
         }
 
@@ -651,6 +670,30 @@
             },
             error: function (xhr) {
                 let msg = "Error al dar de baja.";
+                if (xhr.responseJSON && xhr.responseJSON.error) {
+                    msg = xhr.responseJSON.error;
+                }
+                alert(msg);
+            }
+        });
+    }
+
+    // --- TIENDA REACTIVATION ---
+    function reactivarTienda(id, codigo) {
+        if (!confirm(`¿Reactivar la tienda ${codigo}?\n\nEsta acción:\n- Activará la tienda nuevamente.\n- Reactivará a sus empleados vinculados.\n- Restaurará el acceso a los usuarios de esa tienda.\n\n¿Confirmar?`)) {
+            return;
+        }
+
+        $.ajax({
+            url: `/api/tiendas/${id}/activate/`,
+            method: 'POST',
+            headers: { 'X-CSRFToken': '{{ csrf_token }}' },
+            success: function (response) {
+                alert("Tienda reactivada con éxito.");
+                location.reload();
+            },
+            error: function (xhr) {
+                let msg = "Error al reactivar.";
                 if (xhr.responseJSON && xhr.responseJSON.error) {
                     msg = xhr.responseJSON.error;
                 }
