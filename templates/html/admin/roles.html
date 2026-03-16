@@ -1,58 +1,53 @@
 {% extends "html/admin/base-admin.html" %}
 
 {% block admin_content %}
-<h1 class="text-2xl font-bold text-gray-900 dark:text-white mb-6">Roles y Permisos</h1>
+<h1 class="text-2xl font-bold text-stone-900 dark:text-white mb-6">Roles y Permisos</h1>
 
 <!-- Roles Cards -->
 <div class="space-y-4 mb-8">
     {% for rol in roles %}
-    <div class="bg-white dark:bg-gray-800 rounded-lg shadow-sm border border-gray-200 dark:border-gray-700 overflow-hidden">
+    <div class="bg-white dark:bg-stone-900 rounded-2xl ring-1 ring-stone-200/80 dark:ring-stone-800 overflow-hidden">
         <div class="p-4 flex items-center justify-between cursor-pointer" onclick="toggleRolPermisos({{ rol.idRolPK }})">
             <div class="flex items-center gap-3">
-                <div class="p-2 rounded-lg
-                    {% if rol.nombreRol == 'Administrador' %}bg-purple-100 dark:bg-purple-900/30
-                    {% elif rol.nombreRol == 'Pendiente' %}bg-gray-100 dark:bg-gray-700
-                    {% else %}bg-blue-100 dark:bg-blue-900/30{% endif %}">
-                    <span class="text-lg font-bold
-                        {% if rol.nombreRol == 'Administrador' %}text-purple-600 dark:text-purple-400
-                        {% elif rol.nombreRol == 'Pendiente' %}text-gray-500
-                        {% else %}text-blue-600 dark:text-blue-400{% endif %}">
-                        {{ rol.nombreRol|slice:":1"|upper }}
-                    </span>
+                <div class="w-10 h-10 rounded-full flex items-center justify-center text-sm font-bold
+                    {% if rol.nombreRol == 'Administrador' %}bg-purple-100 text-purple-700 dark:bg-purple-900/30 dark:text-purple-400
+                    {% elif rol.nombreRol == 'Pendiente' %}bg-stone-100 text-stone-500 dark:bg-stone-800 dark:text-stone-400
+                    {% else %}bg-blue-100 text-blue-700 dark:bg-blue-900/30 dark:text-blue-400{% endif %}">
+                    {{ rol.nombreRol|slice:":1"|upper }}
                 </div>
                 <div>
-                    <h3 class="font-semibold text-gray-900 dark:text-white">{{ rol.nombreRol }}</h3>
-                    <p class="text-xs text-gray-500 dark:text-gray-400">
+                    <h3 class="font-semibold text-stone-900 dark:text-white">{{ rol.nombreRol }}</h3>
+                    <p class="text-xs text-stone-400 dark:text-stone-500">
                         {{ rol.usuarios_count }} usuario{{ rol.usuarios_count|pluralize:"s" }}
                         &middot;
                         <span id="permisos-count-{{ rol.idRolPK }}">{{ rol.permisos.count }}</span> permiso{{ rol.permisos.count|pluralize:"s" }}
                     </p>
                 </div>
             </div>
-            <span id="chevron-{{ rol.idRolPK }}" class="text-gray-400 transition-transform inline-block">&#9660;</span>
+            <span id="chevron-{{ rol.idRolPK }}" class="text-stone-400 transition-transform inline-block text-xs">&#9660;</span>
         </div>
 
         <!-- Permisos (collapsible) -->
-        <div id="permisos-{{ rol.idRolPK }}" class="hidden border-t border-gray-200 dark:border-gray-700 p-4">
+        <div id="permisos-{{ rol.idRolPK }}" class="hidden border-t border-stone-200/80 dark:border-stone-800 p-4">
             {% if puede_editar_roles %}
             <!-- Action bar -->
-            <div id="actions-{{ rol.idRolPK }}" class="hidden flex items-center gap-3 mb-4 pb-3 border-b border-gray-200 dark:border-gray-700">
+            <div id="actions-{{ rol.idRolPK }}" class="hidden flex items-center gap-3 mb-4 pb-3 border-b border-stone-200/80 dark:border-stone-800">
                 <button onclick="savePermisos({{ rol.idRolPK }})"
-                    class="text-sm font-medium text-white bg-pizza-red px-3 py-1.5 rounded-md hover:bg-red-700 transition">
+                    class="text-sm font-semibold text-white bg-pizza-red px-3 py-1.5 rounded-lg hover:bg-red-700 transition">
                     Guardar
                 </button>
                 <button onclick="undoPermisos({{ rol.idRolPK }})"
-                    class="text-sm font-medium text-gray-600 dark:text-gray-400 border border-gray-300 dark:border-gray-600 px-3 py-1.5 rounded-md hover:bg-gray-50 dark:hover:bg-gray-700 transition">
+                    class="text-sm font-semibold text-stone-600 dark:text-stone-400 ring-1 ring-stone-200 dark:ring-stone-700 px-3 py-1.5 rounded-lg hover:bg-stone-50 dark:hover:bg-stone-800 transition">
                     Deshacer
                 </button>
-                <span id="save-status-{{ rol.idRolPK }}" class="text-xs text-gray-400 dark:text-gray-500 ml-auto"></span>
+                <span id="save-status-{{ rol.idRolPK }}" class="text-xs text-stone-400 dark:text-stone-500 ml-auto"></span>
             </div>
             {% endif %}
 
             <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
                 {% for entidad, permisos_list in permisos_agrupados.items %}
                 <div>
-                    <h4 class="text-xs font-bold text-gray-500 dark:text-gray-400 uppercase tracking-wider mb-2">{{ entidad }}</h4>
+                    <h4 class="text-xs font-bold text-stone-400 dark:text-stone-500 uppercase tracking-widest mb-2">{{ entidad }}</h4>
                     <div class="space-y-1.5">
                         {% for p in permisos_list %}
                         <label class="flex items-center gap-2 {% if puede_editar_roles %}cursor-pointer{% endif %}">
@@ -62,15 +57,15 @@
                                 data-permiso="{{ p.idPermisoPK }}"
                                 {% if p in rol.permisos.all %}checked{% endif %}
                                 onchange="markDirty({{ rol.idRolPK }})"
-                                class="rounded border-gray-300 dark:border-gray-600 text-pizza-red focus:ring-pizza-red dark:bg-gray-700">
+                                class="rounded ring-1 ring-stone-200 dark:ring-stone-700 border-0 text-pizza-red focus:ring-pizza-red dark:bg-stone-800">
                             {% else %}
                                 {% if p in rol.permisos.all %}
                                 <span class="w-4 h-4 text-green-500 text-center leading-4 text-xs font-bold">&check;</span>
                                 {% else %}
-                                <span class="w-4 h-4 text-gray-300 dark:text-gray-600 text-center leading-4 text-xs">&times;</span>
+                                <span class="w-4 h-4 text-stone-300 dark:text-stone-600 text-center leading-4 text-xs">&times;</span>
                                 {% endif %}
                             {% endif %}
-                            <span class="text-sm {% if p in rol.permisos.all %}text-gray-900 dark:text-white{% else %}text-gray-400 dark:text-gray-500{% endif %}">
+                            <span class="text-sm {% if p in rol.permisos.all %}text-stone-900 dark:text-white{% else %}text-stone-400 dark:text-stone-500{% endif %}">
                                 {{ p.nombrePermiso }}
                             </span>
                         </label>
@@ -87,7 +82,6 @@
 <script>
 const csrfToken = '{{ csrf_token }}';
 
-// Estado original de checkboxes por rol
 const originalState = {};
 
 function toggleRolPermisos(rolId) {
@@ -97,7 +91,6 @@ function toggleRolPermisos(rolId) {
         panel.classList.toggle('hidden');
         if (chevron) chevron.style.transform = panel.classList.contains('hidden') ? '' : 'rotate(180deg)';
     }
-    // Guardar estado original al abrir por primera vez
     if (!originalState[rolId]) {
         saveOriginalState(rolId);
     }
@@ -147,7 +140,6 @@ async function savePermisos(rolId) {
         }
         statusEl.textContent = 'Guardado';
         statusEl.classList.remove('text-red-500');
-        // Actualizar estado original y counter
         saveOriginalState(rolId);
         const countEl = document.getElementById('permisos-count-' + rolId);
         if (countEl) countEl.textContent = permisos.length;

@@ -3,26 +3,25 @@
 {% block admin_content %}
 <div class="flex items-center justify-between mb-6">
     <div>
-        <h1 class="text-2xl font-bold text-gray-900 dark:text-white">Suspensiones</h1>
-        <p class="text-sm text-gray-500 dark:text-gray-400 mt-1">Suspender o reactivar acceso por Gerente de Area (falta de pago)</p>
+        <h1 class="text-2xl font-bold text-stone-900 dark:text-white">Suspensiones</h1>
+        <p class="text-sm text-stone-400 dark:text-stone-500 mt-1">Suspender o reactivar acceso por Gerente de Area (falta de pago)</p>
     </div>
 </div>
 
 {% if not ga_data %}
-<div class="bg-white dark:bg-gray-800 rounded-lg shadow-sm border border-gray-200 dark:border-gray-700 p-8 text-center">
-    <svg class="w-12 h-12 text-gray-300 dark:text-gray-600 mx-auto mb-3" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-            d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
-    </svg>
-    <p class="text-gray-500 dark:text-gray-400">No hay Gerentes de Area registrados.</p>
+<div class="bg-white dark:bg-stone-900 rounded-2xl ring-1 ring-stone-200/80 dark:ring-stone-800 p-8 text-center">
+    <div class="w-12 h-12 rounded-full bg-stone-100 dark:bg-stone-800 flex items-center justify-center mx-auto mb-3">
+        <span class="text-stone-400 dark:text-stone-500 text-lg font-bold">0</span>
+    </div>
+    <p class="text-stone-400 dark:text-stone-500">No hay Gerentes de Area registrados.</p>
 </div>
 {% else %}
 
 <div class="space-y-4">
     {% for item in ga_data %}
     <div id="ga-card-{{ item.usuario.idUsuarioPK }}"
-        class="bg-white dark:bg-gray-800 rounded-lg shadow-sm border border-gray-200 dark:border-gray-700 overflow-hidden
-               {% if item.usuario.suspendido %}border-l-4 border-l-orange-500{% endif %}">
+        class="bg-white dark:bg-stone-900 rounded-2xl ring-1 ring-stone-200/80 dark:ring-stone-800 overflow-hidden
+               {% if item.usuario.suspendido %}ring-orange-300 dark:ring-orange-700{% endif %}">
 
         <!-- Header -->
         <div class="p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
@@ -33,19 +32,19 @@
                     {{ item.usuario.nombreUsuario|first|upper }}
                 </div>
                 <div>
-                    <h3 class="text-lg font-semibold text-gray-900 dark:text-white">{{ item.usuario.nombreUsuario }}</h3>
+                    <h3 class="text-lg font-semibold text-stone-900 dark:text-white">{{ item.usuario.nombreUsuario }}</h3>
                     <div class="flex flex-wrap items-center gap-2 mt-1">
                         {% if item.usuario.idEmpleadoFK %}
-                        <span class="text-sm text-gray-500 dark:text-gray-400">
+                        <span class="text-sm text-stone-500 dark:text-stone-400">
                             {{ item.usuario.idEmpleadoFK.nombres }} {{ item.usuario.idEmpleadoFK.apellidosPater }}
                         </span>
                         {% endif %}
                         {% if item.usuario.suspendido %}
-                        <span class="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-orange-100 text-orange-800 dark:bg-orange-900/30 dark:text-orange-400">
+                        <span class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-orange-100 text-orange-800 dark:bg-orange-900/30 dark:text-orange-400">
                             SUSPENDIDO
                         </span>
                         {% else %}
-                        <span class="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-400">
+                        <span class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-400">
                             ACTIVO
                         </span>
                         {% endif %}
@@ -56,11 +55,11 @@
             <!-- Stats + Action -->
             <div class="flex items-center gap-4">
                 <div class="text-right hidden sm:block">
-                    <div class="text-sm text-gray-500 dark:text-gray-400">
-                        <span class="font-semibold text-gray-900 dark:text-white">{{ item.tiendas_count }}</span> tienda{{ item.tiendas_count|pluralize:"s" }}
+                    <div class="text-sm text-stone-500 dark:text-stone-400">
+                        <span class="font-semibold text-stone-900 dark:text-white">{{ item.tiendas_count }}</span> tienda{{ item.tiendas_count|pluralize:"s" }}
                     </div>
-                    <div class="text-sm text-gray-500 dark:text-gray-400">
-                        <span class="font-semibold text-gray-900 dark:text-white" id="afectados-{{ item.usuario.idUsuarioPK }}">{{ item.usuarios_afectados }}</span> usuarios en grupo
+                    <div class="text-sm text-stone-500 dark:text-stone-400">
+                        <span class="font-semibold text-stone-900 dark:text-white" id="afectados-{{ item.usuario.idUsuarioPK }}">{{ item.usuarios_afectados }}</span> usuarios en grupo
                     </div>
                     {% if item.suspendidos_count > 0 %}
                     <div class="text-xs text-orange-500">
@@ -72,7 +71,7 @@
                 <button
                     onclick="toggleSuspension({{ item.usuario.idUsuarioPK }}, {{ item.usuario.suspendido|yesno:'true,false' }})"
                     data-pk="{{ item.usuario.idUsuarioPK }}"
-                    class="js-toggle-btn px-5 py-2.5 rounded-lg text-sm font-bold transition shadow-sm
+                    class="js-toggle-btn px-5 py-2.5 rounded-lg text-sm font-bold transition
                         {% if item.usuario.suspendido %}
                             bg-green-500 hover:bg-green-600 text-white
                         {% else %}
@@ -89,24 +88,18 @@
 
         <!-- Tiendas expandible -->
         {% if item.tiendas %}
-        <div class="border-t border-gray-200 dark:border-gray-700">
+        <div class="border-t border-stone-200/80 dark:border-stone-800">
             <button onclick="toggleTiendas({{ item.usuario.idUsuarioPK }})"
-                class="w-full px-5 py-2.5 flex items-center justify-between text-sm text-gray-500 dark:text-gray-400 hover:bg-gray-50 dark:hover:bg-gray-700/50 transition">
+                class="w-full px-5 py-2.5 flex items-center justify-between text-sm text-stone-400 dark:text-stone-500 hover:bg-stone-50 dark:hover:bg-stone-800/50 transition">
                 <span>Ver tiendas del grupo</span>
-                <svg id="chevron-{{ item.usuario.idUsuarioPK }}" class="w-4 h-4 transform transition-transform" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" />
-                </svg>
+                <span id="chevron-{{ item.usuario.idUsuarioPK }}" class="transition-transform inline-block text-xs">&#9660;</span>
             </button>
             <div id="tiendas-{{ item.usuario.idUsuarioPK }}" class="hidden px-5 pb-4">
                 <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
                     {% for tienda in item.tiendas %}
-                    <div class="flex items-center gap-2 p-2 rounded bg-gray-50 dark:bg-gray-700/50 text-sm">
-                        <svg class="w-4 h-4 text-gray-400 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4" />
-                        </svg>
-                        <span class="text-gray-700 dark:text-gray-300 font-medium">{{ tienda.codigoTienda }}</span>
-                        <span class="text-gray-500 dark:text-gray-400 truncate">{{ tienda.distrito }}</span>
+                    <div class="flex items-center gap-2 p-2 rounded-lg bg-stone-50 dark:bg-stone-800/50 text-sm">
+                        <span class="text-stone-700 dark:text-stone-300 font-medium">{{ tienda.codigoTienda }}</span>
+                        <span class="text-stone-400 dark:text-stone-500 truncate">{{ tienda.distrito }}</span>
                     </div>
                     {% endfor %}
                 </div>
@@ -137,7 +130,7 @@ function toggleTiendas(pk) {
     const el = document.getElementById('tiendas-' + pk);
     const chevron = document.getElementById('chevron-' + pk);
     el.classList.toggle('hidden');
-    chevron.classList.toggle('rotate-180');
+    chevron.style.transform = el.classList.contains('hidden') ? '' : 'rotate(180deg)';
 }
 
 function toggleSuspension(pk, estaActualmenteSuspendido) {
@@ -166,7 +159,6 @@ function toggleSuspension(pk, estaActualmenteSuspendido) {
         return r.json();
     })
     .then(data => {
-        // Recargar para reflejar cambios
         window.location.reload();
     })
     .catch(err => {

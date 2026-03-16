@@ -195,8 +195,8 @@ class AdminUsuarioEditSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = Usuario
-        fields = ('idUsuarioPK', 'idRolFK', 'estado', 'idJefeFK', 'rol_nombre')
-        read_only_fields = ('idUsuarioPK', 'rol_nombre')
+        fields = ('idUsuarioPK', 'idRolFK', 'estado', 'idJefeFK', 'rol_nombre', 'esDemo')
+        read_only_fields = ('idUsuarioPK', 'rol_nombre', 'esDemo')
 
     def validate(self, data):
         instance = self.instance

@@ -28,6 +28,9 @@ class Usuario(models.Model):
         help_text="Gerente de Área cuya suspensión cascadeó a este usuario"
     )
 
+    # Modo demostración (solo lectura)
+    esDemo = models.BooleanField(default=False)
+
     def __str__(self):
         rol_nombre = getattr(self.idRolFK, 'nombreRol', 'Sin Rol')
         return f"{self.nombreUsuario} ({rol_nombre})"

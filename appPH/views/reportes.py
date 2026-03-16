@@ -165,37 +165,40 @@ def generar_reporte_pdf(request, pk):
 
         logger.info(f"PDF auditoría {pk} generado: {len(pdf_bytes)} bytes ({len(pdf_bytes) / 1024 / 1024:.1f} MB)")
 
-        # --- 4. SUBIR A CLOUDINARY ---
-        CLOUDINARY_MAX_SIZE = 10 * 1024 * 1024  # 10 MB
+        # --- 4. SUBIR A CLOUDINARY (no bloquea la entrega del PDF) ---
+        try:
+            CLOUDINARY_MAX_SIZE = 10 * 1024 * 1024  # 10 MB
 
-        tienda = auditoria.idTiendaFK
-        marca, codigo = get_tienda_path_components(tienda)
-        ahora = datetime.now()
-        public_id = f"{marca}/{codigo}/reportes/{ahora.year}/{ahora.month:02d}/Reporte_Auditoria_{pk}.pdf"
+            tienda = auditoria.idTiendaFK
+            marca, codigo = get_tienda_path_components(tienda)
+            ahora = datetime.now()
+            public_id = f"{marca}/{codigo}/reportes/{ahora.year}/{ahora.month:02d}/Reporte_Auditoria_{pk}.pdf"
 
-        cloud_name = getattr(app_settings, 'CLOUDINARY_CLOUD_NAME', None)
+            cloud_name = getattr(app_settings, 'CLOUDINARY_CLOUD_NAME', None)
 
-        if cloud_name and cloud_name != 'dummy':
-            if len(pdf_bytes) <= CLOUDINARY_MAX_SIZE:
-                import cloudinary.uploader
-                result = cloudinary.uploader.upload(
-                    io.BytesIO(pdf_bytes),
-                    resource_type='raw',
-                    public_id=public_id,
-                    overwrite=True,
-                )
-                url_publica = result['secure_url']
-                Auditoria.objects.filter(pk=pk).update(rutaArchivo=url_publica)
+            if cloud_name and cloud_name != 'dummy':
+                if len(pdf_bytes) <= CLOUDINARY_MAX_SIZE:
+                    import cloudinary.uploader
+                    result = cloudinary.uploader.upload(
+                        io.BytesIO(pdf_bytes),
+                        resource_type='raw',
+                        public_id=public_id,
+                        overwrite=True,
+                    )
+                    url_publica = result['secure_url']
+                    Auditoria.objects.filter(pk=pk).update(rutaArchivo=url_publica)
+                else:
+                    logger.warning(
+                        f"PDF auditoría {pk} excede límite de Cloudinary "
+                        f"({len(pdf_bytes) / 1024 / 1024:.1f} MB > 10 MB). "
+                        f"Se sirve sin cache."
+                    )
             else:
-                logger.warning(
-                    f"PDF auditoría {pk} excede límite de Cloudinary "
-                    f"({len(pdf_bytes) / 1024 / 1024:.1f} MB > 10 MB). "
-                    f"Se sirve sin cache."
-                )
-        else:
-            default_storage.save(public_id, ContentFile(pdf_bytes))
-            url_publica = request.build_absolute_uri(f'{app_settings.MEDIA_URL}{public_id}')
-            Auditoria.objects.filter(pk=pk).update(rutaArchivo=url_publica)
+                default_storage.save(public_id, ContentFile(pdf_bytes))
+                url_publica = request.build_absolute_uri(f'{app_settings.MEDIA_URL}{public_id}')
+                Auditoria.objects.filter(pk=pk).update(rutaArchivo=url_publica)
+        except Exception as e:
+            logger.warning(f"No se pudo cachear PDF auditoría {pk}: {e}")
 
         response = HttpResponse(pdf_bytes, content_type='application/pdf')
         response['Content-Disposition'] = f'attachment; filename="Reporte_{pk}.pdf"'

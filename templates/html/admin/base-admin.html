@@ -5,51 +5,35 @@
 
     <!-- Sidebar -->
     <aside id="adminSidebar"
-        class="hidden lg:block w-64 shrink-0 bg-white dark:bg-gray-800 border-r border-gray-200 dark:border-gray-700 rounded-lg shadow-sm self-start sticky top-24">
-        <div class="p-4 border-b border-gray-200 dark:border-gray-700">
-            <h2 class="text-sm font-bold text-gray-500 dark:text-gray-400 uppercase tracking-wider">Panel Admin</h2>
+        class="hidden lg:block w-56 shrink-0 self-start sticky top-24">
+        <div class="px-4 py-3">
+            <p class="text-xs font-bold text-stone-400 dark:text-stone-500 uppercase tracking-widest">Panel Admin</p>
         </div>
-        <nav class="p-2 space-y-1">
+        <nav class="px-2 space-y-0.5">
             <a href="{% url 'admin_dashboard' %}"
-                class="flex items-center gap-3 px-3 py-2 rounded-md text-sm font-medium transition
-                       {% if active_section == 'dashboard' %}bg-red-50 text-pizza-red dark:bg-red-900/20 dark:text-red-400{% else %}text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700{% endif %}">
-                <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                        d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6" />
-                </svg>
+                class="block px-3 py-2 rounded-lg text-sm font-medium transition
+                       {% if active_section == 'dashboard' %}bg-pizza-red/10 text-pizza-red dark:text-red-400{% else %}text-stone-600 dark:text-stone-400 hover:bg-stone-100 dark:hover:bg-stone-800{% endif %}">
                 Dashboard
             </a>
 
             <a href="{% url 'admin_usuarios' %}"
-                class="flex items-center gap-3 px-3 py-2 rounded-md text-sm font-medium transition
-                       {% if active_section == 'usuarios' %}bg-red-50 text-pizza-red dark:bg-red-900/20 dark:text-red-400{% else %}text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700{% endif %}">
-                <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                        d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z" />
-                </svg>
+                class="flex items-center justify-between px-3 py-2 rounded-lg text-sm font-medium transition
+                       {% if active_section == 'usuarios' %}bg-pizza-red/10 text-pizza-red dark:text-red-400{% else %}text-stone-600 dark:text-stone-400 hover:bg-stone-100 dark:hover:bg-stone-800{% endif %}">
                 Usuarios
                 {% if pendientes_count %}
-                <span class="ml-auto bg-red-500 text-white text-xs font-bold px-2 py-0.5 rounded-full">{{ pendientes_count }}</span>
+                <span class="bg-pizza-red text-white text-xs font-bold px-2 py-0.5 rounded-full">{{ pendientes_count }}</span>
                 {% endif %}
             </a>
 
             <a href="{% url 'admin_roles' %}"
-                class="flex items-center gap-3 px-3 py-2 rounded-md text-sm font-medium transition
-                       {% if active_section == 'roles' %}bg-red-50 text-pizza-red dark:bg-red-900/20 dark:text-red-400{% else %}text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700{% endif %}">
-                <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                        d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" />
-                </svg>
+                class="block px-3 py-2 rounded-lg text-sm font-medium transition
+                       {% if active_section == 'roles' %}bg-pizza-red/10 text-pizza-red dark:text-red-400{% else %}text-stone-600 dark:text-stone-400 hover:bg-stone-100 dark:hover:bg-stone-800{% endif %}">
                 Roles y Permisos
             </a>
 
             <a href="{% url 'admin_suspensiones' %}"
-                class="flex items-center gap-3 px-3 py-2 rounded-md text-sm font-medium transition
-                       {% if active_section == 'suspensiones' %}bg-red-50 text-pizza-red dark:bg-red-900/20 dark:text-red-400{% else %}text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700{% endif %}">
-                <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                        d="M18.364 18.364A9 9 0 005.636 5.636m12.728 12.728A9 9 0 015.636 5.636m12.728 12.728L5.636 5.636" />
-                </svg>
+                class="block px-3 py-2 rounded-lg text-sm font-medium transition
+                       {% if active_section == 'suspensiones' %}bg-pizza-red/10 text-pizza-red dark:text-red-400{% else %}text-stone-600 dark:text-stone-400 hover:bg-stone-100 dark:hover:bg-stone-800{% endif %}">
                 Suspensiones
             </a>
         </nav>
@@ -66,13 +50,13 @@
     <!-- Main content -->
     <div class="flex-1 min-w-0">
         <!-- Breadcrumbs -->
-        <nav class="mb-4 text-sm text-gray-500 dark:text-gray-400">
-            <a href="{% url 'home' %}" class="hover:text-gray-700 dark:hover:text-gray-200">Inicio</a>
-            <span class="mx-1">/</span>
-            <a href="{% url 'admin_dashboard' %}" class="hover:text-gray-700 dark:hover:text-gray-200">Admin</a>
+        <nav class="mb-5 text-sm text-stone-400 dark:text-stone-500">
+            <a href="{% url 'home' %}" class="hover:text-stone-600 dark:hover:text-stone-300">&larr; Inicio</a>
+            <span class="mx-1.5">/</span>
+            <a href="{% url 'admin_dashboard' %}" class="hover:text-stone-600 dark:hover:text-stone-300">Admin</a>
             {% if breadcrumb_title %}
-            <span class="mx-1">/</span>
-            <span class="text-gray-700 dark:text-gray-200">{{ breadcrumb_title }}</span>
+            <span class="mx-1.5">/</span>
+            <span class="text-stone-700 dark:text-stone-200">{{ breadcrumb_title }}</span>
             {% endif %}
         </nav>
 
@@ -91,7 +75,9 @@ document.addEventListener('DOMContentLoaded', function() {
             sidebar.classList.toggle('fixed');
             sidebar.classList.toggle('inset-0');
             sidebar.classList.toggle('z-50');
-            sidebar.classList.toggle('w-64');
+            sidebar.classList.toggle('w-56');
+            sidebar.classList.toggle('bg-white');
+            sidebar.classList.toggle('dark:bg-stone-900');
         });
     }
 });

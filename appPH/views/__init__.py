@@ -41,5 +41,5 @@ from .empleados import (
 from .admin_panel import (
     admin_dashboard, admin_usuarios, admin_roles, admin_suspensiones,
     AdminUsuarioEditAPIView, AdminUsuarioCreateAPIView, AdminRolPermisosAPIView,
-    AdminSuspensionToggleAPIView,
+    AdminToggleDemoAPIView, AdminSuspensionToggleAPIView,
 )

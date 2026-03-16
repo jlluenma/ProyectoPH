@@ -276,6 +276,29 @@ class AdminRolPermisosAPIView(APIView):
         return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
 
 
+class AdminToggleDemoAPIView(APIView):
+    """PATCH /api/admin/usuarios/<pk>/toggle-demo/ — Activar/desactivar modo demo."""
+    permission_classes = [IsAuthenticated]
+
+    def patch(self, request, pk):
+        admin_usuario, error = _get_admin_usuario(request, 'usuario_editar')
+        if error:
+            return error
+
+        try:
+            target = Usuario.objects.get(idUsuarioPK=pk)
+        except Usuario.DoesNotExist:
+            return Response({"error": "Usuario no encontrado."}, status=status.HTTP_404_NOT_FOUND)
+
+        if target.idUsuarioPK == admin_usuario.idUsuarioPK:
+            return Response({"error": "No puedes cambiar tu propio modo demo."}, status=status.HTTP_400_BAD_REQUEST)
+
+        target.esDemo = not target.esDemo
+        target.save(update_fields=['esDemo'])
+        logger.info("Admin %s toggle demo %s para usuario %s (pk=%s)", admin_usuario.nombreUsuario, target.esDemo, target.nombreUsuario, pk)
+        return Response({"esDemo": target.esDemo, "nombreUsuario": target.nombreUsuario})
+
+
 # ─── Suspensiones ────────────────────────────────────────────────────
 
 def _get_tiendas_de_gerente_area(gerente_area):

@@ -65,6 +65,7 @@ MIDDLEWARE = [
     'django.middleware.csrf.CsrfViewMiddleware',
     'django.contrib.auth.middleware.AuthenticationMiddleware',
     'appPH.middleware.SuspensionMiddleware',
+    'appPH.middleware.DemoMiddleware',
     'appPH.middleware.AccessLogMiddleware', # <--- Nuevo Logger Middleware
     'django.contrib.messages.middleware.MessageMiddleware',
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
@@ -88,6 +89,7 @@ TEMPLATES = [
                 'django.template.context_processors.request',
                 'django.contrib.auth.context_processors.auth',
                 'django.contrib.messages.context_processors.messages',
+                'appPH.context_processors.demo_mode',
             ],
         },
     },

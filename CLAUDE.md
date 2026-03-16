@@ -177,6 +177,10 @@ Templates en `templates/html/admin/`. Base layout: `base-admin.html` extiende `b
 
 Model fields: `Usuario.suspendido` (BooleanField) y `Usuario.suspendidoPor` (FK a self). Separate from `estado` to track non-payment suspensions independently. `SuspensionMiddleware` blocks access at middleware level. Login also checks `suspendido` before granting access. Permiso: `suspension_gestionar` (29 permisos totales). Only Gerentes de Area can be targeted for suspension cascade.
 
+### Demo Mode
+
+Read-only mode for presenting the system to potential clients. Model field: `Usuario.esDemo` (BooleanField, default=False). `DemoMiddleware` intercepts all write methods (POST/PUT/PATCH/DELETE) for demo users — returns 403 JSON with `{"demo": true}` for API calls, redirects with message for page requests. `/logout/` is exempt. Context processor `appPH.context_processors.demo_mode` injects `es_demo` into all templates. `base.html` shows a persistent amber banner and monkey-patches `window.fetch` to display toast notifications on blocked actions. Admin panel toggle on user edit modal to enable/disable demo mode. Command: `python manage.py creardemo --username demo` (default password: `demo1234ph`, default role: Administrador).
+
 ## Security
 
 ### Brute-force protection (django-axes)
@@ -222,6 +226,13 @@ Railway via `Procfile` (Gunicorn). The Procfile runs `migrate` and `collectstati
 **IMPORTANT:** `railway run` executes locally and CANNOT resolve `postgres.railway.internal`. To run migrations on production, use the public DATABASE_URL (`DATABASE_PUBLIC_URL` from the Postgres service variables). The `logout_view` has a `try/except` around `logout()` with fallback to `session.flush()` to prevent axes DB errors from breaking logout.
 
 CSRF trusted origin: `https://proyecto-ph-production.up.railway.app`. WhiteNoise serves static files with 1-year cache (`WHITENOISE_MANIFEST_STRICT = False`). Timezone: `America/Lima`, language: `es-pe`.
+
+## Roadmap & Future Plans
+
+- **Excel to Web Transition**: See `docs/PLAN-EVOLUCION-EXCEL.md` for the strategic roadmap of migrating the corporate managers from legacy Excel tools to the web platform, including proposals for:
+  - Gerencial Dashboards (Metrics & averages)
+  - Exports (CSV/Excel data dumps)
+  - Action Plans (Ticketing system for non-compliant audit answers)
 
 ## Conventions
 

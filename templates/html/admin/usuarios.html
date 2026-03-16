@@ -2,36 +2,36 @@
 
 {% block admin_content %}
 <div class="flex items-center justify-between mb-6">
-    <h1 class="text-2xl font-bold text-gray-900 dark:text-white">Usuarios</h1>
+    <h1 class="text-2xl font-bold text-stone-900 dark:text-white">Usuarios</h1>
     {% if puede_crear %}
     <button onclick="openCreateModal()"
-        class="bg-pizza-red text-white px-4 py-2 rounded-md text-sm font-medium hover:bg-red-700 transition">
+        class="bg-pizza-red text-white px-4 py-2 rounded-lg text-sm font-semibold hover:bg-red-700 transition">
         + Nuevo Usuario
     </button>
     {% endif %}
 </div>
 
 <!-- Filtros -->
-<div class="bg-white dark:bg-gray-800 rounded-lg shadow-sm border border-gray-200 dark:border-gray-700 p-4 mb-6">
+<div class="bg-white dark:bg-stone-900 rounded-2xl ring-1 ring-stone-200/80 dark:ring-stone-800 p-4 mb-6">
     <form method="get" class="flex flex-wrap gap-3 items-end">
         <div class="flex-1 min-w-[200px]">
-            <label class="block text-xs font-medium text-gray-500 dark:text-gray-400 mb-1">Buscar</label>
+            <label class="block text-xs font-bold text-stone-400 dark:text-stone-500 uppercase tracking-widest mb-1">Buscar</label>
             <input type="text" name="q" value="{{ busqueda }}" placeholder="Nombre, DNI, usuario..."
-                class="w-full rounded-md border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white text-sm shadow-sm focus:border-red-500 focus:ring-red-500 px-3 py-2">
+                class="w-full rounded-lg ring-1 ring-stone-200 dark:ring-stone-700 border-0 dark:bg-stone-800 dark:text-white text-sm focus:ring-2 focus:ring-pizza-red px-3 py-2">
         </div>
         <div>
-            <label class="block text-xs font-medium text-gray-500 dark:text-gray-400 mb-1">Estado</label>
+            <label class="block text-xs font-bold text-stone-400 dark:text-stone-500 uppercase tracking-widest mb-1">Estado</label>
             <select name="estado"
-                class="rounded-md border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white text-sm shadow-sm focus:border-red-500 focus:ring-red-500 px-3 py-2">
+                class="rounded-lg ring-1 ring-stone-200 dark:ring-stone-700 border-0 dark:bg-stone-800 dark:text-white text-sm focus:ring-2 focus:ring-pizza-red px-3 py-2">
                 <option value="">Todos</option>
                 <option value="activo" {% if filtro_estado == 'activo' %}selected{% endif %}>Activo</option>
                 <option value="inactivo" {% if filtro_estado == 'inactivo' %}selected{% endif %}>Inactivo</option>
             </select>
         </div>
         <div>
-            <label class="block text-xs font-medium text-gray-500 dark:text-gray-400 mb-1">Rol</label>
+            <label class="block text-xs font-bold text-stone-400 dark:text-stone-500 uppercase tracking-widest mb-1">Rol</label>
             <select name="rol"
-                class="rounded-md border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white text-sm shadow-sm focus:border-red-500 focus:ring-red-500 px-3 py-2">
+                class="rounded-lg ring-1 ring-stone-200 dark:ring-stone-700 border-0 dark:bg-stone-800 dark:text-white text-sm focus:ring-2 focus:ring-pizza-red px-3 py-2">
                 <option value="">Todos</option>
                 {% for rol in roles %}
                 <option value="{{ rol.nombreRol }}" {% if filtro_rol == rol.nombreRol %}selected{% endif %}>{{ rol.nombreRol }}</option>
@@ -39,12 +39,12 @@
             </select>
         </div>
         <button type="submit"
-            class="bg-pizza-red text-white px-4 py-2 rounded-md text-sm font-medium hover:bg-red-700 transition">
+            class="bg-pizza-red text-white px-4 py-2 rounded-lg text-sm font-semibold hover:bg-red-700 transition">
             Filtrar
         </button>
         {% if busqueda or filtro_estado or filtro_rol %}
         <a href="{% url 'admin_usuarios' %}"
-            class="text-sm text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-200 px-3 py-2">
+            class="text-sm text-stone-400 dark:text-stone-500 hover:text-stone-600 dark:hover:text-stone-300 px-3 py-2">
             Limpiar
         </a>
         {% endif %}
@@ -52,41 +52,41 @@
 </div>
 
 <!-- Tabla -->
-<div class="bg-white dark:bg-gray-800 rounded-lg shadow-sm border border-gray-200 dark:border-gray-700 overflow-hidden">
+<div class="bg-white dark:bg-stone-900 rounded-2xl ring-1 ring-stone-200/80 dark:ring-stone-800 overflow-hidden">
     <div class="overflow-x-auto">
         <table class="w-full text-sm">
-            <thead class="bg-gray-50 dark:bg-gray-700">
-                <tr>
-                    <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">Usuario</th>
-                    <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">Empleado</th>
-                    <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">Rol</th>
-                    <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">Tienda</th>
-                    <th class="px-4 py-3 text-center text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">Estado</th>
+            <thead>
+                <tr class="border-b border-stone-200/80 dark:border-stone-800">
+                    <th class="px-4 py-3 text-left text-xs font-bold text-stone-400 dark:text-stone-500 uppercase tracking-widest">Usuario</th>
+                    <th class="px-4 py-3 text-left text-xs font-bold text-stone-400 dark:text-stone-500 uppercase tracking-widest">Empleado</th>
+                    <th class="px-4 py-3 text-left text-xs font-bold text-stone-400 dark:text-stone-500 uppercase tracking-widest">Rol</th>
+                    <th class="px-4 py-3 text-left text-xs font-bold text-stone-400 dark:text-stone-500 uppercase tracking-widest">Tienda</th>
+                    <th class="px-4 py-3 text-center text-xs font-bold text-stone-400 dark:text-stone-500 uppercase tracking-widest">Estado</th>
                     {% if puede_editar %}
-                    <th class="px-4 py-3 text-center text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider w-20">Acción</th>
+                    <th class="px-4 py-3 text-center text-xs font-bold text-stone-400 dark:text-stone-500 uppercase tracking-widest w-20">Acción</th>
                     {% endif %}
                 </tr>
             </thead>
-            <tbody class="divide-y divide-gray-200 dark:divide-gray-700">
+            <tbody class="divide-y divide-stone-100 dark:divide-stone-800">
                 {% for u in usuarios %}
-                <tr id="row-{{ u.idUsuarioPK }}" class="hover:bg-gray-50 dark:hover:bg-gray-700/50 transition">
+                <tr id="row-{{ u.idUsuarioPK }}" class="hover:bg-stone-50 dark:hover:bg-stone-800/50 transition">
                     <td class="px-4 py-3">
                         <div class="flex items-center gap-3">
                             <div class="h-8 w-8 rounded-full bg-pizza-red flex items-center justify-center text-white text-xs font-bold shrink-0">
                                 {{ u.nombreUsuario|slice:":1"|upper }}
                             </div>
                             <div>
-                                <p class="font-medium text-gray-900 dark:text-white">{{ u.nombreUsuario }}</p>
-                                <p class="text-xs text-gray-500 dark:text-gray-400">{{ u.email|default:"-" }}</p>
+                                <p class="font-medium text-stone-900 dark:text-white">{{ u.nombreUsuario }}</p>
+                                <p class="text-xs text-stone-400 dark:text-stone-500">{{ u.email|default:"-" }}</p>
                             </div>
                         </div>
                     </td>
-                    <td class="px-4 py-3 text-gray-700 dark:text-gray-300">
+                    <td class="px-4 py-3 text-stone-700 dark:text-stone-300">
                         {% if u.idEmpleadoFK %}
                             {{ u.idEmpleadoFK.nombres }} {{ u.idEmpleadoFK.apellidosPater }}
-                            <span class="text-xs text-gray-400 dark:text-gray-500 block">DNI: {{ u.idEmpleadoFK.dni }}</span>
+                            <span class="text-xs text-stone-400 dark:text-stone-500 block">DNI: {{ u.idEmpleadoFK.dni }}</span>
                         {% else %}
-                            <span class="text-gray-400 dark:text-gray-500">Sin empleado</span>
+                            <span class="text-stone-400 dark:text-stone-500">Sin empleado</span>
                         {% endif %}
                     </td>
                     <td class="px-4 py-3">
@@ -98,14 +98,14 @@
                             {{ u.idRolFK.nombreRol }}
                         </span>
                         {% else %}
-                        <span class="text-gray-400 dark:text-gray-500">-</span>
+                        <span class="text-stone-400 dark:text-stone-500">-</span>
                         {% endif %}
                     </td>
-                    <td class="px-4 py-3 text-gray-700 dark:text-gray-300">
+                    <td class="px-4 py-3 text-stone-700 dark:text-stone-300">
                         {% if u.idEmpleadoFK and u.idEmpleadoFK.idTiendaFK %}
                             {{ u.idEmpleadoFK.idTiendaFK.codigoTienda }}
                         {% else %}
-                            <span class="text-gray-400 dark:text-gray-500">-</span>
+                            <span class="text-stone-400 dark:text-stone-500">-</span>
                         {% endif %}
                     </td>
                     <td class="px-4 py-3 text-center">
@@ -114,23 +114,26 @@
                             {% else %}bg-red-100 text-red-800 dark:bg-red-900/30 dark:text-red-300{% endif %}">
                             {% if u.estado %}Activo{% else %}Inactivo{% endif %}
                         </span>
+                        {% if u.esDemo %}
+                        <span class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-amber-100 text-amber-800 dark:bg-amber-900/30 dark:text-amber-300 ml-1">Demo</span>
+                        {% endif %}
                     </td>
                     {% if puede_editar %}
                     <td class="px-4 py-3 text-center">
                         {% if u.idUsuarioPK != usuario_actual_pk %}
-                        <button onclick="openEditModal({{ u.idUsuarioPK }}, '{{ u.nombreUsuario|escapejs }}', {{ u.idRolFK.idRolPK|default:'null' }}, {{ u.estado|yesno:'true,false' }}, {{ u.idJefeFK.idUsuarioPK|default:'null' }})"
-                            class="text-gray-400 hover:text-pizza-red transition text-sm font-medium">
+                        <button onclick="openEditModal({{ u.idUsuarioPK }}, '{{ u.nombreUsuario|escapejs }}', {{ u.idRolFK.idRolPK|default:'null' }}, {{ u.estado|yesno:'true,false' }}, {{ u.idJefeFK.idUsuarioPK|default:'null' }}, {{ u.esDemo|yesno:'true,false' }})"
+                            class="text-stone-400 hover:text-pizza-red transition text-sm font-medium">
                             Editar
                         </button>
                         {% else %}
-                        <span class="text-gray-300 dark:text-gray-600 text-xs">Tú</span>
+                        <span class="text-stone-300 dark:text-stone-600 text-xs">Tú</span>
                         {% endif %}
                     </td>
                     {% endif %}
                 </tr>
                 {% empty %}
                 <tr>
-                    <td colspan="{% if puede_editar %}6{% else %}5{% endif %}" class="px-4 py-8 text-center text-gray-500 dark:text-gray-400">
+                    <td colspan="{% if puede_editar %}6{% else %}5{% endif %}" class="px-4 py-8 text-center text-stone-400 dark:text-stone-500">
                         No se encontraron usuarios con los filtros aplicados.
                     </td>
                 </tr>
@@ -141,20 +144,20 @@
 
     <!-- Paginación -->
     {% if usuarios.has_other_pages %}
-    <div class="px-4 py-3 border-t border-gray-200 dark:border-gray-700 flex items-center justify-between">
-        <p class="text-sm text-gray-500 dark:text-gray-400">
+    <div class="px-4 py-3 border-t border-stone-200/80 dark:border-stone-800 flex items-center justify-between">
+        <p class="text-sm text-stone-400 dark:text-stone-500">
             Mostrando {{ usuarios.start_index }}-{{ usuarios.end_index }} de {{ usuarios.paginator.count }}
         </p>
         <div class="flex gap-1">
             {% if usuarios.has_previous %}
             <a href="?page={{ usuarios.previous_page_number }}&q={{ busqueda }}&estado={{ filtro_estado }}&rol={{ filtro_rol }}"
-                class="px-3 py-1 rounded text-sm border border-gray-300 dark:border-gray-600 hover:bg-gray-50 dark:hover:bg-gray-700 text-gray-700 dark:text-gray-300 transition">
+                class="px-3 py-1 rounded-lg text-sm ring-1 ring-stone-200 dark:ring-stone-700 hover:bg-stone-50 dark:hover:bg-stone-800 text-stone-700 dark:text-stone-300 transition">
                 Anterior
             </a>
             {% endif %}
             {% if usuarios.has_next %}
             <a href="?page={{ usuarios.next_page_number }}&q={{ busqueda }}&estado={{ filtro_estado }}&rol={{ filtro_rol }}"
-                class="px-3 py-1 rounded text-sm border border-gray-300 dark:border-gray-600 hover:bg-gray-50 dark:hover:bg-gray-700 text-gray-700 dark:text-gray-300 transition">
+                class="px-3 py-1 rounded-lg text-sm ring-1 ring-stone-200 dark:ring-stone-700 hover:bg-stone-50 dark:hover:bg-stone-800 text-stone-700 dark:text-stone-300 transition">
                 Siguiente
             </a>
             {% endif %}
@@ -166,51 +169,62 @@
 <!-- Modal Editar Usuario -->
 <div id="editModal" class="hidden fixed inset-0 z-50 flex items-center justify-center">
     <div class="absolute inset-0 bg-black/50" onclick="closeEditModal()"></div>
-    <div class="relative bg-white dark:bg-gray-800 rounded-xl shadow-2xl border border-gray-200 dark:border-gray-700 w-full max-w-md mx-4 p-6">
-        <h2 class="text-lg font-bold text-gray-900 dark:text-white mb-1">Editar Usuario</h2>
-        <p id="editModalUsername" class="text-sm text-gray-500 dark:text-gray-400 mb-5"></p>
+    <div class="relative bg-white dark:bg-stone-900 rounded-2xl ring-1 ring-stone-200/80 dark:ring-stone-800 w-full max-w-md mx-4 p-6">
+        <h2 class="text-lg font-bold text-stone-900 dark:text-white mb-1">Editar Usuario</h2>
+        <p id="editModalUsername" class="text-sm text-stone-400 dark:text-stone-500 mb-5"></p>
 
         <input type="hidden" id="editPk">
 
         <div class="space-y-4">
             <div>
-                <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Rol</label>
+                <label class="block text-sm font-medium text-stone-700 dark:text-stone-300 mb-1">Rol</label>
                 <select id="editRol"
-                    class="w-full rounded-md border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white text-sm px-3 py-2">
+                    class="w-full rounded-lg ring-1 ring-stone-200 dark:ring-stone-700 border-0 dark:bg-stone-800 dark:text-white text-sm focus:ring-2 focus:ring-pizza-red px-3 py-2">
                     {% for rol in roles %}
                     <option value="{{ rol.idRolPK }}">{{ rol.nombreRol }}</option>
                     {% endfor %}
                 </select>
             </div>
             <div>
-                <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Estado</label>
+                <label class="block text-sm font-medium text-stone-700 dark:text-stone-300 mb-1">Estado</label>
                 <select id="editEstado"
-                    class="w-full rounded-md border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white text-sm px-3 py-2">
+                    class="w-full rounded-lg ring-1 ring-stone-200 dark:ring-stone-700 border-0 dark:bg-stone-800 dark:text-white text-sm focus:ring-2 focus:ring-pizza-red px-3 py-2">
                     <option value="true">Activo</option>
                     <option value="false">Inactivo</option>
                 </select>
             </div>
             <div>
-                <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Jefe (superior)</label>
+                <label class="block text-sm font-medium text-stone-700 dark:text-stone-300 mb-1">Jefe (superior)</label>
                 <select id="editJefe"
-                    class="w-full rounded-md border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white text-sm px-3 py-2">
+                    class="w-full rounded-lg ring-1 ring-stone-200 dark:ring-stone-700 border-0 dark:bg-stone-800 dark:text-white text-sm focus:ring-2 focus:ring-pizza-red px-3 py-2">
                     <option value="">Sin jefe</option>
                     {% for j in jefes %}
                     <option value="{{ j.idUsuarioPK }}">{{ j.nombreUsuario }} ({{ j.idRolFK.nombreRol }})</option>
                     {% endfor %}
                 </select>
             </div>
+            <div class="flex items-center justify-between">
+                <div>
+                    <label class="text-sm font-medium text-stone-700 dark:text-stone-300">Modo demo</label>
+                    <p class="text-xs text-stone-400 dark:text-stone-500">Solo lectura, sin acciones de escritura</p>
+                </div>
+                <button type="button" id="editDemoToggle" onclick="toggleDemo()" role="switch"
+                    class="relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out bg-stone-200 dark:bg-stone-700">
+                    <span class="pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow ring-0 transition duration-200 ease-in-out translate-x-0"></span>
+                </button>
+                <input type="hidden" id="editDemo" value="false">
+            </div>
         </div>
 
-        <div id="editError" class="hidden mt-4 p-3 bg-red-50 dark:bg-red-900/30 text-red-700 dark:text-red-400 text-sm rounded-lg border border-red-200 dark:border-red-800"></div>
+        <div id="editError" class="hidden mt-4 p-3 bg-red-50 dark:bg-red-900/30 text-red-700 dark:text-red-400 text-sm rounded-lg ring-1 ring-red-200 dark:ring-red-800"></div>
 
         <div class="flex justify-end gap-3 mt-6">
             <button onclick="closeEditModal()"
-                class="px-4 py-2 text-sm font-medium text-gray-700 dark:text-gray-300 border border-gray-300 dark:border-gray-600 rounded-md hover:bg-gray-50 dark:hover:bg-gray-700 transition">
+                class="px-4 py-2 text-sm font-semibold text-stone-700 dark:text-stone-300 ring-1 ring-stone-200 dark:ring-stone-700 rounded-lg hover:bg-stone-50 dark:hover:bg-stone-800 transition">
                 Cancelar
             </button>
             <button id="editSubmitBtn" onclick="submitEdit()"
-                class="px-4 py-2 text-sm font-medium text-white bg-pizza-red rounded-md hover:bg-red-700 transition">
+                class="px-4 py-2 text-sm font-semibold text-white bg-pizza-red rounded-lg hover:bg-red-700 transition">
                 Guardar
             </button>
         </div>
@@ -220,41 +234,41 @@
 <!-- Modal Crear Usuario -->
 <div id="createModal" class="hidden fixed inset-0 z-50 flex items-center justify-center">
     <div class="absolute inset-0 bg-black/50" onclick="closeCreateModal()"></div>
-    <div class="relative bg-white dark:bg-gray-800 rounded-xl shadow-2xl border border-gray-200 dark:border-gray-700 w-full max-w-md mx-4 p-6">
-        <h2 class="text-lg font-bold text-gray-900 dark:text-white mb-5">Crear Usuario</h2>
+    <div class="relative bg-white dark:bg-stone-900 rounded-2xl ring-1 ring-stone-200/80 dark:ring-stone-800 w-full max-w-md mx-4 p-6">
+        <h2 class="text-lg font-bold text-stone-900 dark:text-white mb-5">Crear Usuario</h2>
 
         <div class="space-y-4">
             <div>
-                <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Nombre de usuario</label>
+                <label class="block text-sm font-medium text-stone-700 dark:text-stone-300 mb-1">Nombre de usuario</label>
                 <input type="text" id="createUsername"
-                    class="w-full rounded-md border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white text-sm px-3 py-2"
+                    class="w-full rounded-lg ring-1 ring-stone-200 dark:ring-stone-700 border-0 dark:bg-stone-800 dark:text-white text-sm focus:ring-2 focus:ring-pizza-red px-3 py-2"
                     placeholder="usuario123">
             </div>
             <div>
-                <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Email <span class="text-gray-400 font-normal">(opcional)</span></label>
+                <label class="block text-sm font-medium text-stone-700 dark:text-stone-300 mb-1">Email <span class="text-stone-400 font-normal">(opcional)</span></label>
                 <input type="email" id="createEmail"
-                    class="w-full rounded-md border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white text-sm px-3 py-2"
+                    class="w-full rounded-lg ring-1 ring-stone-200 dark:ring-stone-700 border-0 dark:bg-stone-800 dark:text-white text-sm focus:ring-2 focus:ring-pizza-red px-3 py-2"
                     placeholder="correo@ejemplo.com">
             </div>
             <div>
-                <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Contraseña</label>
+                <label class="block text-sm font-medium text-stone-700 dark:text-stone-300 mb-1">Contraseña</label>
                 <input type="password" id="createPassword"
-                    class="w-full rounded-md border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white text-sm px-3 py-2"
+                    class="w-full rounded-lg ring-1 ring-stone-200 dark:ring-stone-700 border-0 dark:bg-stone-800 dark:text-white text-sm focus:ring-2 focus:ring-pizza-red px-3 py-2"
                     placeholder="Mínimo 8 caracteres">
             </div>
             <div>
-                <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Rol</label>
+                <label class="block text-sm font-medium text-stone-700 dark:text-stone-300 mb-1">Rol</label>
                 <select id="createRol"
-                    class="w-full rounded-md border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white text-sm px-3 py-2">
+                    class="w-full rounded-lg ring-1 ring-stone-200 dark:ring-stone-700 border-0 dark:bg-stone-800 dark:text-white text-sm focus:ring-2 focus:ring-pizza-red px-3 py-2">
                     {% for rol in roles %}
                     <option value="{{ rol.idRolPK }}">{{ rol.nombreRol }}</option>
                     {% endfor %}
                 </select>
             </div>
             <div>
-                <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Jefe <span class="text-gray-400 font-normal">(opcional)</span></label>
+                <label class="block text-sm font-medium text-stone-700 dark:text-stone-300 mb-1">Jefe <span class="text-stone-400 font-normal">(opcional)</span></label>
                 <select id="createJefe"
-                    class="w-full rounded-md border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white text-sm px-3 py-2">
+                    class="w-full rounded-lg ring-1 ring-stone-200 dark:ring-stone-700 border-0 dark:bg-stone-800 dark:text-white text-sm focus:ring-2 focus:ring-pizza-red px-3 py-2">
                     <option value="">Sin jefe</option>
                     {% for j in jefes %}
                     <option value="{{ j.idUsuarioPK }}">{{ j.nombreUsuario }} ({{ j.idRolFK.nombreRol }})</option>
@@ -263,15 +277,15 @@
             </div>
         </div>
 
-        <div id="createError" class="hidden mt-4 p-3 bg-red-50 dark:bg-red-900/30 text-red-700 dark:text-red-400 text-sm rounded-lg border border-red-200 dark:border-red-800"></div>
+        <div id="createError" class="hidden mt-4 p-3 bg-red-50 dark:bg-red-900/30 text-red-700 dark:text-red-400 text-sm rounded-lg ring-1 ring-red-200 dark:ring-red-800"></div>
 
         <div class="flex justify-end gap-3 mt-6">
             <button onclick="closeCreateModal()"
-                class="px-4 py-2 text-sm font-medium text-gray-700 dark:text-gray-300 border border-gray-300 dark:border-gray-600 rounded-md hover:bg-gray-50 dark:hover:bg-gray-700 transition">
+                class="px-4 py-2 text-sm font-semibold text-stone-700 dark:text-stone-300 ring-1 ring-stone-200 dark:ring-stone-700 rounded-lg hover:bg-stone-50 dark:hover:bg-stone-800 transition">
                 Cancelar
             </button>
             <button id="createSubmitBtn" onclick="submitCreate()"
-                class="px-4 py-2 text-sm font-medium text-white bg-pizza-red rounded-md hover:bg-red-700 transition">
+                class="px-4 py-2 text-sm font-semibold text-white bg-pizza-red rounded-lg hover:bg-red-700 transition">
                 Crear
             </button>
         </div>
@@ -283,14 +297,60 @@ const csrfToken = document.querySelector('[name=csrfmiddlewaretoken]')?.value
     || '{{ csrf_token }}';
 
 // ─── Edit Modal ────────────────────────────────────────────────
-function openEditModal(pk, username, rolPk, estado, jefePk) {
+function openEditModal(pk, username, rolPk, estado, jefePk, esDemo) {
     document.getElementById('editPk').value = pk;
     document.getElementById('editModalUsername').textContent = username;
     document.getElementById('editRol').value = rolPk || '';
     document.getElementById('editEstado').value = estado ? 'true' : 'false';
     document.getElementById('editJefe').value = jefePk || '';
+    document.getElementById('editDemo').value = esDemo ? 'true' : 'false';
+    updateDemoToggle(esDemo);
     document.getElementById('editError').classList.add('hidden');
     document.getElementById('editModal').classList.remove('hidden');
+}
+
+async function toggleDemo() {
+    const pk = document.getElementById('editPk').value;
+    const input = document.getElementById('editDemo');
+    const btn = document.getElementById('editDemoToggle');
+    btn.style.opacity = '0.5';
+    try {
+        const res = await fetch(`/api/admin/usuarios/${pk}/toggle-demo/`, {
+            method: 'PATCH',
+            headers: { 'Content-Type': 'application/json', 'X-CSRFToken': csrfToken },
+        });
+        const data = await res.json();
+        if (res.ok) {
+            input.value = data.esDemo ? 'true' : 'false';
+            updateDemoToggle(data.esDemo);
+        } else {
+            const errorDiv = document.getElementById('editError');
+            errorDiv.textContent = data.error || 'Error al cambiar modo demo.';
+            errorDiv.classList.remove('hidden');
+        }
+    } catch (e) {
+        const errorDiv = document.getElementById('editError');
+        errorDiv.textContent = 'Error de conexión.';
+        errorDiv.classList.remove('hidden');
+    } finally {
+        btn.style.opacity = '1';
+    }
+}
+
+function updateDemoToggle(on) {
+    const btn = document.getElementById('editDemoToggle');
+    const dot = btn.querySelector('span');
+    if (on) {
+        btn.classList.remove('bg-stone-200', 'dark:bg-stone-700');
+        btn.classList.add('bg-amber-500');
+        dot.classList.remove('translate-x-0');
+        dot.classList.add('translate-x-5');
+    } else {
+        btn.classList.remove('bg-amber-500');
+        btn.classList.add('bg-stone-200', 'dark:bg-stone-700');
+        dot.classList.remove('translate-x-5');
+        dot.classList.add('translate-x-0');
+    }
 }
 
 function closeEditModal() {
@@ -326,7 +386,6 @@ async function submitEdit() {
             errorDiv.classList.remove('hidden');
             return;
         }
-        // Actualizar fila en la tabla sin recargar
         location.reload();
     } catch (e) {
         errorDiv.textContent = 'Error de conexión.';

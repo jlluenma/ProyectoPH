@@ -25,7 +25,7 @@ from appPH.views import (
     ChecklistRespuestaListAPIView, ChecklistRespuestaUpdateAPIView,
     EvidenciaChecklistCreateAPIView, CarnetsByTiendaAPIView,
     AdminUsuarioEditAPIView, AdminUsuarioCreateAPIView, AdminRolPermisosAPIView,
-    AdminSuspensionToggleAPIView)
+    AdminToggleDemoAPIView, AdminSuspensionToggleAPIView)
 from appPH import views
 from django.conf import settings
 from django.conf.urls.static import static
@@ -83,6 +83,7 @@ urlpatterns = [
     path('api/admin/usuarios/<int:pk>/editar/', AdminUsuarioEditAPIView.as_view(), name='admin-usuario-editar'),
     path('api/admin/usuarios/crear/', AdminUsuarioCreateAPIView.as_view(), name='admin-usuario-crear'),
     path('api/admin/roles/<int:pk>/permisos/', AdminRolPermisosAPIView.as_view(), name='admin-rol-permisos'),
+    path('api/admin/usuarios/<int:pk>/toggle-demo/', AdminToggleDemoAPIView.as_view(), name='admin-toggle-demo'),
     # Suspensiones
     path('suspendido/', views.suspendido_view, name='suspendido'),
     path('panel-admin/suspensiones/', views.admin_suspensiones, name='admin_suspensiones'),
