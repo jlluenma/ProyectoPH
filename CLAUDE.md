@@ -70,7 +70,7 @@ Views are split into a package with modules by domain, re-exported via `__init__
 - `carnets.py` — Panel carnets, CRUD carnets, import Excel
 - `reportes.py` — PDF auditoría, PDF carnets
 - `usuarios.py` — Panel aprobación, estado update, perfil edit, run_migrations
-- `tiendas.py` — Gestión tiendas, crear, desactivar
+- `tiendas.py` — Gestión tiendas, crear, desactivar, reactivar
 - `empleados.py` — Gestión empleados, API, import Excel, consulta DNI
 - `admin_panel.py` — Panel admin: dashboard, gestión usuarios, roles y permisos, suspensiones por GA
 
@@ -141,6 +141,8 @@ Users start as "Pendiente" after signup (redirected to `/lobby/`). Roles: `admin
 
 Multi-tenancy: role-based tienda access — store managers see their store, area/regional managers see multiple stores via `idJefeFK` hierarchy. Orphan stores (no `idGerenteFK`) are visible only to the area/regional manager who has a direct subordinate (`idJefeFK`) working in that store.
 
+**Inactive stores:** Admins and area/regional managers can see inactive stores in `GestionTiendasView` (sorted: active first). Store managers/assistants only see active stores. Inactive stores show a red "INACTIVA" badge and reduced opacity. Reactivation (`TiendaActivateAPIView`) re-enables the store, its employees, and linked users atomically. Jurisdiction check: area/regional managers can only reactivate stores where they have subordinates linked via `idJefeFK` (this link persists after deactivation since `TiendaDeactivateAPIView` only nullifies `idGerenteFK`, not `idJefeFK` on users).
+
 ### Role Hierarchy (top → bottom)
 
 | Rol | Jurisdicción | Requiere Empleado |
@@ -170,6 +172,8 @@ Panel de administración accesible con permiso `admin_panel` (solo administrador
 - **Suspensiones** (`/panel-admin/suspensiones/`) — Lista de Gerentes de Area con sus grupos de tiendas. Toggle para suspender/reactivar acceso por falta de pago. Cascada: al suspender un GA, se suspenden todos los usuarios de sus tiendas y subordinados directos. Al reactivar, solo se reactivan los que fueron suspendidos por esa accion (via `suspendidoPor` FK).
 
 APIs admin: `PATCH /api/admin/usuarios/<pk>/editar/` (requiere `usuario_editar`), `POST /api/admin/usuarios/crear/` (requiere `usuario_crear`), `PATCH /api/admin/usuarios/<pk>/toggle-demo/` (requiere `usuario_editar`, toggle `esDemo`), `PATCH /api/admin/roles/<pk>/permisos/` (requiere `rol_editar`), `POST /api/admin/suspensiones/<pk>/toggle/` (requiere `suspension_gestionar`). Protección: no se puede editar el propio rol/estado ni el propio modo demo.
+
+APIs tiendas: `POST /api/tiendas/create/` (requiere `tienda_crear`), `POST /api/tiendas/<pk>/deactivate/` (requiere `tienda_desactivar` o ser jefe directo), `POST /api/tiendas/<pk>/activate/` (requiere `tienda_activar` o ser admin, o ser gerente de área/regional con subordinados en esa tienda).
 
 Templates en `templates/html/admin/`. Base layout: `base-admin.html` extiende `base.html` con sidebar y breadcrumbs. Plan completo en `docs/PLAN-ADMIN-PANEL.md`.
 
