@@ -26,3 +26,5 @@ cloudinary
 django-cloudinary-storage
 django-axes
 openpyxl
+pytesseract
+python-dateutil

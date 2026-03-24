@@ -1,4 +1,7 @@
 import logging
+import re
+import base64
+from io import BytesIO
 from datetime import datetime, date
 
 from django.shortcuts import redirect, render
@@ -9,8 +12,10 @@ from django.forms import ValidationError
 
 from rest_framework.views import APIView
 from rest_framework.response import Response
-from rest_framework import status, permissions, generics
+from rest_framework import status, permissions, generics, throttling
 from rest_framework.parsers import MultiPartParser, FormParser
+
+from PIL import Image, ImageOps
 
 from ..models import Usuario, Tienda, Empleado, Carnet
 from ..serializers import CarnetSerializer
@@ -351,4 +356,252 @@ class CarnetImportExcelAPIView(APIView):
             "creados": creados,
             "omitidos": omitidos,
             "errores": errores
+        }, status=status.HTTP_200_OK)
+
+
+class ScanCarnetThrottle(throttling.UserRateThrottle):
+    rate = '10/min'
+
+
+class CarnetScanPhotoAPIView(APIView):
+    """
+    POST /api/carnets/scan-photo/
+    Recibe una foto de un carnet de sanidad y extrae datos via OCR (Tesseract).
+    Retorna DNI, código, fechas para que el frontend pre-llene el formulario.
+    """
+    permission_classes = [permissions.IsAuthenticated]
+    throttle_classes = [ScanCarnetThrottle]
+    parser_classes = (MultiPartParser, FormParser)
+
+    MAX_FILE_SIZE = 10 * 1024 * 1024  # 10 MB
+    ALLOWED_EXTENSIONS = {'jpg', 'jpeg', 'png', 'webp'}
+    MAGIC_BYTES = {
+        b'\xff\xd8\xff': 'image/jpeg',
+        b'\x89PNG': 'image/png',
+        b'RIFF': 'image/webp',
+    }
+
+    # Regex para extraer datos del carnet
+    RE_DNI = re.compile(r'\b(\d{8})\b')
+    RE_CODIGO = re.compile(r'CARNET\s*N[°o]?\s*:?\s*(.+)', re.IGNORECASE)
+    RE_FECHA_ISO = re.compile(r'(\d{4}[-/]\d{2}[-/]\d{2})')
+    RE_FECHA_DMY = re.compile(r'(\d{2}[-/]\d{2}[-/]\d{4})')
+    RE_FECHA_EMI = re.compile(r'(?:Fecha\s*Emi[.:\s]|Fec\.?\s*Reg[.:\s])\s*(\d{4}[-/]\d{2}[-/]\d{2}|\d{2}[-/]\d{2}[-/]\d{4})', re.IGNORECASE)
+    RE_FECHA_VENC = re.compile(r'(?:Fecha\s*Venc[.:\s]|Fec\.?\s*Venc[.:\s])\s*(\d{4}[-/]\d{2}[-/]\d{2}|\d{2}[-/]\d{2}[-/]\d{4})', re.IGNORECASE)
+    RE_VIGENCIA = re.compile(r'(?:VIGENCIA|VIG\.?)\s*:?\s*(\d+)\s*MESES?', re.IGNORECASE)
+
+    def _validate_image(self, archivo):
+        if archivo.size > self.MAX_FILE_SIZE:
+            return "La imagen excede el límite de 10 MB."
+
+        ext = archivo.name.rsplit('.', 1)[-1].lower() if '.' in archivo.name else ''
+        if ext not in self.ALLOWED_EXTENSIONS:
+            return f"Formato no soportado (.{ext}). Usa JPG, PNG o WebP."
+
+        header = archivo.read(8)
+        archivo.seek(0)
+        valid = any(header[:len(magic)] == magic for magic in self.MAGIC_BYTES)
+        if not valid:
+            return "El archivo no es una imagen válida."
+        return None
+
+    def _parse_fecha(self, fecha_str):
+        """Intenta parsear una fecha en varios formatos."""
+        fecha_str = fecha_str.replace('/', '-').strip()
+        for fmt in ('%Y-%m-%d', '%d-%m-%Y'):
+            try:
+                return datetime.strptime(fecha_str, fmt).strftime('%Y-%m-%d')
+            except ValueError:
+                continue
+        return None
+
+    def _extract_data(self, text):
+        """Extrae datos estructurados del texto OCR."""
+        datos = {
+            'dni': None,
+            'codigo': None,
+            'fecha_emision': None,
+            'fecha_vencimiento': None,
+            'vigencia_meses': None,
+            'confianza': 'baja',
+        }
+
+        # DNI — buscar todos los números de 8 dígitos, tomar el primero
+        dnis = self.RE_DNI.findall(text)
+        if dnis:
+            datos['dni'] = dnis[0]
+
+        # Código del carnet
+        m_codigo = self.RE_CODIGO.search(text)
+        if m_codigo:
+            codigo = m_codigo.group(1).strip()
+            # Limpiar caracteres basura del OCR
+            codigo = re.sub(r'[^\w\-./]', '', codigo)
+            if len(codigo) >= 3:
+                datos['codigo'] = codigo
+
+        # Fecha de emisión (buscar label específico primero)
+        m_emi = self.RE_FECHA_EMI.search(text)
+        if m_emi:
+            datos['fecha_emision'] = self._parse_fecha(m_emi.group(1))
+
+        # Fecha de vencimiento (buscar label específico primero)
+        m_venc = self.RE_FECHA_VENC.search(text)
+        if m_venc:
+            datos['fecha_vencimiento'] = self._parse_fecha(m_venc.group(1))
+
+        # Vigencia en meses
+        m_vig = self.RE_VIGENCIA.search(text)
+        if m_vig:
+            datos['vigencia_meses'] = int(m_vig.group(1))
+
+        # Si no hay fecha de vencimiento explícita pero hay emisión + vigencia, calcular
+        if not datos['fecha_vencimiento'] and datos['fecha_emision'] and datos['vigencia_meses']:
+            try:
+                from dateutil.relativedelta import relativedelta
+                fecha_em = datetime.strptime(datos['fecha_emision'], '%Y-%m-%d')
+                fecha_venc = fecha_em + relativedelta(months=datos['vigencia_meses'])
+                datos['fecha_vencimiento'] = fecha_venc.strftime('%Y-%m-%d')
+            except ImportError:
+                logger.error("python-dateutil no instalado — no se puede calcular fecha de vencimiento")
+            except ValueError as e:
+                logger.warning(f"Error calculando fecha vencimiento: {e}")
+
+        # Si no se encontraron fechas con labels, buscar fechas sueltas
+        if not datos['fecha_emision'] and not datos['fecha_vencimiento']:
+            fechas_iso = self.RE_FECHA_ISO.findall(text)
+            fechas_dmy = self.RE_FECHA_DMY.findall(text)
+            todas_fechas = []
+            for f in fechas_iso:
+                parsed = self._parse_fecha(f)
+                if parsed:
+                    todas_fechas.append(parsed)
+            for f in fechas_dmy:
+                parsed = self._parse_fecha(f)
+                if parsed:
+                    todas_fechas.append(parsed)
+            # Deduplicar y ordenar
+            todas_fechas = sorted(set(todas_fechas))
+            if len(todas_fechas) >= 2:
+                datos['fecha_emision'] = todas_fechas[0]
+                datos['fecha_vencimiento'] = todas_fechas[-1]
+            elif len(todas_fechas) == 1:
+                datos['fecha_vencimiento'] = todas_fechas[0]
+
+        # Calcular confianza
+        campos_encontrados = sum(1 for k in ('dni', 'fecha_vencimiento', 'codigo') if datos[k])
+        if campos_encontrados >= 3:
+            datos['confianza'] = 'alta'
+        elif campos_encontrados >= 2:
+            datos['confianza'] = 'media'
+
+        return datos
+
+    def post(self, request):
+        try:
+            usuario = Usuario.objects.select_related('idRolFK').get(user=request.user)
+        except Usuario.DoesNotExist:
+            return Response({"error": "Perfil no encontrado."}, status=status.HTTP_403_FORBIDDEN)
+
+        if not usuario.tiene_permiso('carnet_escanear'):
+            return Response({"error": "No tienes permisos para escanear carnets."}, status=status.HTTP_403_FORBIDDEN)
+
+        archivo = request.FILES.get('foto')
+        if not archivo:
+            return Response({"error": "No se envió ninguna imagen."}, status=status.HTTP_400_BAD_REQUEST)
+
+        error_validacion = self._validate_image(archivo)
+        if error_validacion:
+            return Response({"error": error_validacion}, status=status.HTTP_400_BAD_REQUEST)
+
+        # Procesar imagen para mejorar OCR
+        try:
+            img = Image.open(archivo)
+            img = ImageOps.exif_transpose(img)
+
+            # Limitar dimensiones para evitar decompression bombs
+            MAX_DIMENSION = 4000
+            if img.width > MAX_DIMENSION or img.height > MAX_DIMENSION:
+                img.thumbnail((MAX_DIMENSION, MAX_DIMENSION), Image.LANCZOS)
+
+            # Convertir a escala de grises para mejor OCR
+            img = img.convert('L')
+
+            # Redimensionar si es muy pequeña (OCR funciona mejor con imágenes grandes)
+            if max(img.size) < 1000:
+                factor = 1000 / max(img.size)
+                img = img.resize((int(img.width * factor), int(img.height * factor)), Image.LANCZOS)
+
+        except Exception:
+            return Response(
+                {"error": "No se pudo procesar la imagen."},
+                status=status.HTTP_400_BAD_REQUEST
+            )
+
+        # Ejecutar OCR
+        try:
+            import pytesseract
+            from django.conf import settings as django_settings
+            tesseract_cmd = getattr(django_settings, 'TESSERACT_CMD', None)
+            if tesseract_cmd:
+                pytesseract.pytesseract.tesseract_cmd = tesseract_cmd
+            text = pytesseract.image_to_string(img, lang='spa', config='--psm 6')
+        except Exception as e:
+            logger.error(f"Error en OCR de carnet: {e}")
+            return Response(
+                {"error": "Error al procesar la imagen con OCR. Verifica que la foto sea legible."},
+                status=status.HTTP_422_UNPROCESSABLE_ENTITY
+            )
+
+        if not text or len(text.strip()) < 10:
+            return Response({
+                "datos_extraidos": {
+                    "dni": None, "codigo": None,
+                    "fecha_emision": None, "fecha_vencimiento": None,
+                    "vigencia_meses": None, "confianza": "baja",
+                },
+                "empleado": None,
+                "carnet_existente": None,
+            }, status=status.HTTP_200_OK)
+
+        # Extraer datos estructurados
+        datos_extraidos = self._extract_data(text)
+
+        # Buscar empleado por DNI en la jurisdicción del usuario
+        empleado_info = None
+        carnet_existente_info = None
+        dni = datos_extraidos.get('dni')
+
+        if dni:
+            tiendas_permitidas = get_tiendas_jurisdiccion(request.user)
+            try:
+                empleado = Empleado.objects.select_related(
+                    'idTiendaFK', 'documento_carnet'
+                ).get(dni=dni, idTiendaFK_id__in=tiendas_permitidas, estado=True)
+
+                empleado_info = {
+                    "id": empleado.idEmpleadoPK,
+                    "nombre": f"{empleado.nombres} {empleado.apellidosPater} {empleado.apellidosMater or ''}".strip(),
+                    "dni": empleado.dni,
+                    "tienda_codigo": empleado.idTiendaFK.codigoTienda if empleado.idTiendaFK else None,
+                }
+
+                carnet = getattr(empleado, 'documento_carnet', None)
+                if carnet:
+                    carnet_existente_info = {
+                        "id": carnet.idCarnetPK,
+                        "codigo": carnet.codigo,
+                        "fecha_vencimiento": carnet.fechaVencimiento.strftime('%Y-%m-%d') if carnet.fechaVencimiento else None,
+                        "vigente": carnet.es_vigente,
+                    }
+
+            except Empleado.DoesNotExist:
+                pass
+            except Empleado.MultipleObjectsReturned:
+                empleado_info = {"error": "Se encontró más de un empleado con ese DNI."}
+
+        return Response({
+            "datos_extraidos": datos_extraidos,
+            "empleado": empleado_info,
+            "carnet_existente": carnet_existente_info,
         }, status=status.HTTP_200_OK)

@@ -67,7 +67,7 @@ Views are split into a package with modules by domain, re-exported via `__init__
 - `home.py` — Dashboard home
 - `auditorias.py` — Panel, responder, historial, APIs (crear, finalizar, cancelar, evidencia, detalle)
 - `checklist.py` — Checklist municipal APIs, carnets por tienda
-- `carnets.py` — Panel carnets, CRUD carnets, import Excel
+- `carnets.py` — Panel carnets, CRUD carnets, import Excel, OCR scan photo
 - `reportes.py` — PDF auditoría, PDF carnets
 - `usuarios.py` — Panel aprobación, estado update, perfil edit, run_migrations
 - `tiendas.py` — Gestión tiendas, crear, desactivar
@@ -79,6 +79,8 @@ Function-based views (camelCase) render pages; class-based DRF views (PascalCase
 Key helper functions: `get_tiendas_jurisdiccion()` (returns set of tienda IDs the user can access — includes subordinate stores and orphan stores with a direct subordinate), `check_and_expire_audit()` (auto-closes after 24h), `csrf_failure_view()` (redirects with warning), `axes_lockout_response()` (custom lockout view for brute-force protection), `generate_pie_chart_svg()` (SVG charts for PDF reports).
 
 `CarnetImportExcelAPIView` (`POST /api/carnets/import-excel/`) — Bulk import carnets from `.xlsx` files. Detects columns dynamically by header name (DNI, Carnet de Sanidad, Fecha Expiración). Matches employees by DNI within the user's jurisdiction. Creates new carnets or updates expired ones; skips employees with valid carnets. Returns detailed summary (created/skipped/errors). Uses `openpyxl`.
+
+`CarnetScanPhotoAPIView` (`POST /api/carnets/scan-photo/`) — OCR extraction from carnet photos using Tesseract (`pytesseract`). Receives an image, validates (magic bytes, 10MB limit, extension), converts to grayscale, caps at 4000px, runs OCR with `lang='spa'`. Extracts via regex: DNI (8 digits), código (CARNET N°), fecha emisión (Fecha Emi./Fec. Reg.), fecha vencimiento (Fecha Venc.), vigencia en meses. Calculates vencimiento from emisión + vigencia via `dateutil.relativedelta`. Looks up employee by DNI in user's jurisdiction. Returns `{datos_extraidos, empleado, carnet_existente}`. Throttled at 10 req/min. Requires `carnet_escanear` permission. Frontend flow: user takes photo from "Agregar/Renovar Carnet" button per employee, OCR pre-fills form fields, same photo is saved as carnet file attachment.
 
 `EmpleadoImportExcelAPIView` (`POST /api/empleados/import-excel/`) — Bulk import employees from `.xlsx` files for a specific store. Requires `tienda_id` in form data. Filters Excel rows by store code (column `Tienda`) using numeric extraction — both DB value (`PH 030`) and Excel value (`PH 030 - CHICLAYO`) are reduced to their numeric part (`30`) for comparison. For each DNI: queries RENIEC API for full name (fallback: parses Excel `Colaborador` column). Maps cargo from `Cargo Irest`/`Cargo Micros` columns to system values. Skips existing employees. Security: same hardening as carnet import (magic bytes, zip bomb check, file size limit, jurisdiction validation).
 
@@ -227,7 +229,7 @@ Required: `SECRET_KEY`, `DEBUG`, `ALLOWED_HOSTS`. Optional: `DATABASE_URL`, `CLO
 
 ## Key Dependencies
 
-Django 5.2, djangorestframework, django-axes (brute-force protection), Pillow (image processing), WeasyPrint (PDF generation — requires Cairo/Pango system deps), dj-database-url, cloudinary + django-cloudinary-storage, whitenoise (static serving), gunicorn, python-decouple, openpyxl (Excel import for carnets).
+Django 5.2, djangorestframework, django-axes (brute-force protection), Pillow (image processing), WeasyPrint (PDF generation — requires Cairo/Pango system deps), dj-database-url, cloudinary + django-cloudinary-storage, whitenoise (static serving), gunicorn, python-decouple, openpyxl (Excel import for carnets), pytesseract + tesseract-ocr (OCR for carnet photos — system dep installed via Dockerfile, Windows needs manual install).
 
 ## Deployment
 

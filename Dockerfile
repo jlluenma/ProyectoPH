@@ -16,6 +16,7 @@ RUN apt-get update \
     zlib1g-dev libjpeg-dev \
     libcairo2 libpango-1.0-0 libpangocairo-1.0-0 \
     libgdk-pixbuf-2.0-0 shared-mime-info \
+    tesseract-ocr tesseract-ocr-spa \
     && apt-get clean \
     && rm -rf /var/lib/apt/lists/*
 

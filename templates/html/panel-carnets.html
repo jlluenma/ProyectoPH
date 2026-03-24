@@ -143,7 +143,32 @@
         <div class="relative w-full max-w-lg bg-white dark:bg-stone-900 rounded-lg shadow-2xl p-6">
 
             <h2 id="modalTitle" class="text-2xl font-bold text-stone-900 dark:text-stone-100 mb-4"></h2>
-            <p id="modalEmployeeName" class="text-sm text-gray-600 dark:text-gray-400 mb-6"></p>
+            <p id="modalEmployeeName" class="text-sm text-gray-600 dark:text-gray-400 mb-2"></p>
+
+            <!-- Sección OCR: escanear foto -->
+            <div id="ocrSection" class="mb-4 p-4 rounded-lg bg-stone-50 dark:bg-stone-800 ring-1 ring-stone-200 dark:ring-stone-700">
+                <p class="text-xs font-bold text-stone-400 uppercase tracking-widest mb-2">Escaneo por foto</p>
+                <p class="text-xs text-stone-500 dark:text-stone-400 mb-3">Toma una foto del <strong>reverso</strong> del carnet, donde aparecen las fechas de emisión y vencimiento.</p>
+                <div class="flex items-center gap-3">
+                    <label for="ocrFileInput"
+                        class="cursor-pointer bg-stone-900 dark:bg-white text-white dark:text-stone-900 font-semibold py-2 px-4 rounded-lg text-sm hover:opacity-80 transition-opacity whitespace-nowrap">
+                        Subir foto del carnet
+                    </label>
+                    <input type="file" id="ocrFileInput" accept="image/jpeg,image/png,image/webp" class="hidden">
+                    <span id="ocrFileName" class="text-xs text-stone-400 truncate max-w-[200px]"></span>
+                </div>
+                <!-- Estado del OCR -->
+                <div id="ocrStatus" class="hidden mt-3">
+                    <div id="ocrLoading" class="flex items-center gap-2 text-sm text-stone-500">
+                        <svg class="animate-spin h-4 w-4" viewBox="0 0 24 24" fill="none">
+                            <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                            <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"></path>
+                        </svg>
+                        Procesando imagen...
+                    </div>
+                    <div id="ocrResult" class="hidden text-sm"></div>
+                </div>
+            </div>
 
             <form id="carnetForm" enctype="multipart/form-data">
                 {% csrf_token %}
@@ -159,20 +184,18 @@
                     </div>
 
                     <div>
+                        <label for="fechaEmision" class="block text-sm font-medium text-gray-700 dark:text-gray-300">Fecha de
+                            Emisión (Opcional)</label>
+                        <input type="date" id="fechaEmision" name="fechaEmision"
+                            class="mt-1 block w-full p-2 border border-gray-300 dark:border-stone-700 rounded-md bg-white dark:bg-stone-800 text-stone-900 dark:text-stone-100">
+                    </div>
+
+                    <div>
                         <label for="fechaVencimiento" class="block text-sm font-medium text-gray-700 dark:text-gray-300">Fecha de
                             Vencimiento</label>
                         <input type="date" id="fechaVencimiento" name="fechaVencimiento" required
                             class="mt-1 block w-full p-2 border border-gray-300 dark:border-stone-700 rounded-md bg-white dark:bg-stone-800 text-stone-900 dark:text-stone-100">
                     </div>
-                    <div>
-                        <label for="archivo" class="block text-sm font-medium text-gray-700 dark:text-gray-300">Archivo del Carnet
-                            (PDF/Imagen)</label>
-                        <input type="file" id="archivo" name="archivo"
-                            class="mt-1 block w-full text-sm text-stone-500 dark:text-stone-400 file:mr-4 file:py-2 file:px-4 file:rounded-md file:border-0 file:bg-blue-50 dark:file:bg-blue-900/40 dark:file:text-blue-300 hover:file:bg-blue-100 dark:hover:file:bg-blue-900/60">
-                        <small class="text-red-500 dark:text-red-400 mt-1" id="fileWarning">Si estás renovando, el archivo actual será
-                            reemplazado.</small>
-                    </div>
-
                     <div id="formErrors" class="text-red-600 dark:text-red-400 text-sm mt-3"></div>
 
                     <div class="flex justify-end pt-4 gap-3">
@@ -259,6 +282,113 @@
     const csrftoken = getCookie('csrftoken');
 
     // ---------------------------------------------------------
+    // 0. OCR — ESCANEO DE FOTO
+    // ---------------------------------------------------------
+    const SCAN_URL = "{% url 'carnet-scan-photo' %}";
+    let ocrFile = null; // Archivo del OCR para reusar como archivo del carnet
+
+    document.getElementById('ocrFileInput').addEventListener('change', function() {
+        const file = this.files[0];
+        if (!file) return;
+
+        ocrFile = file; // Guardar para reusar como archivo del carnet
+
+        const fileNameEl = document.getElementById('ocrFileName');
+        const statusEl = document.getElementById('ocrStatus');
+        const loadingEl = document.getElementById('ocrLoading');
+        const resultEl = document.getElementById('ocrResult');
+
+        fileNameEl.textContent = file.name;
+        statusEl.classList.remove('hidden');
+        loadingEl.classList.remove('hidden');
+        resultEl.classList.add('hidden');
+
+        const formData = new FormData();
+        formData.append('foto', file);
+
+        fetch(SCAN_URL, {
+            method: 'POST',
+            headers: { 'X-CSRFToken': csrftoken },
+            body: formData,
+        })
+        .then(resp => resp.json().then(data => ({ ok: resp.ok, data })))
+        .then(({ ok, data }) => {
+            loadingEl.classList.add('hidden');
+            resultEl.classList.remove('hidden');
+
+            if (!ok) {
+                resultEl.innerHTML = `<p class="text-red-500">${escapeHtml(data.error || 'Error al procesar.')}</p>`
+                    + '<p class="text-stone-400 text-xs mt-1">Completa los campos manualmente. La foto se guardará de todos modos.</p>';
+                return;
+            }
+
+            const d = data.datos_extraidos;
+            let filled = [];
+
+            // Pre-llenar campos del formulario
+            if (d.codigo) {
+                document.getElementById('codigo').value = d.codigo;
+                filled.push('código');
+            }
+            if (d.fecha_emision) {
+                document.getElementById('fechaEmision').value = d.fecha_emision;
+                filled.push('fecha emisión');
+            }
+            if (d.fecha_vencimiento) {
+                document.getElementById('fechaVencimiento').value = d.fecha_vencimiento;
+                filled.push('fecha vencimiento');
+            }
+
+            // Mostrar resultado
+            let html = '';
+            if (filled.length > 0) {
+                html += `<p class="text-green-600 dark:text-green-400">Datos extraídos: ${escapeHtml(filled.join(', '))}</p>`;
+            }
+            if (d.dni) {
+                html += `<p class="text-stone-500 text-xs mt-1">DNI detectado: ${escapeHtml(d.dni)}</p>`;
+            }
+
+            // Info del empleado encontrado
+            if (data.empleado && !data.empleado.error) {
+                html += `<p class="text-blue-600 dark:text-blue-400 text-xs mt-1">Empleado: ${escapeHtml(data.empleado.nombre)} (${escapeHtml(data.empleado.tienda_codigo || '')})</p>`;
+                // Si no había empleado seleccionado, setear el del OCR
+                if (!document.getElementById('employeePk').value) {
+                    document.getElementById('employeePk').value = data.empleado.id;
+                    document.getElementById('modalEmployeeName').textContent = 'Empleado: ' + data.empleado.nombre;
+                }
+            } else if (data.empleado && data.empleado.error) {
+                html += `<p class="text-yellow-600 text-xs mt-1">${escapeHtml(data.empleado.error)}</p>`;
+            }
+
+            // Carnet existente
+            if (data.carnet_existente) {
+                const c = data.carnet_existente;
+                const estado = c.vigente ? 'vigente' : 'expirado';
+                html += `<p class="text-yellow-600 dark:text-yellow-400 text-xs mt-1">Carnet existente (${estado}), vence: ${escapeHtml(c.fecha_vencimiento || '?')}</p>`;
+                // Setear para modo renovar
+                document.getElementById('carnetPk').value = c.id;
+                document.getElementById('modalTitle').textContent = 'Renovar Carnet';
+                document.getElementById('saveCarnetBtn').textContent = 'Renovar y Guardar';
+            }
+
+            if (d.confianza === 'baja' && filled.length === 0) {
+                html = '<p class="text-yellow-600 dark:text-yellow-400">No se pudieron extraer datos. Completa los campos manualmente o intenta con otra foto más clara.</p>'
+                    + '<p class="text-stone-400 text-xs mt-1">La foto se guardará de todos modos.</p>';
+            } else if (d.confianza !== 'alta') {
+                html += `<p class="text-stone-400 text-xs mt-1">Confianza: ${escapeHtml(d.confianza)} — verifica los datos antes de guardar.</p>`;
+            }
+
+            resultEl.innerHTML = html;
+        })
+        .catch(() => {
+            loadingEl.classList.add('hidden');
+            resultEl.classList.remove('hidden');
+            resultEl.innerHTML = '<p class="text-red-500">Error de conexión. Completa los campos manualmente o intenta de nuevo.</p>'
+                + '<p class="text-stone-400 text-xs mt-1">La foto se guardará de todos modos.</p>';
+        });
+    });
+
+    // ---------------------------------------------------------
     // 1. FUNCIONES GLOBALES (Para onclick en el HTML)
     // ---------------------------------------------------------
 
@@ -277,10 +407,9 @@
                 $('#fechaVencimiento').val(data.fechaVencimiento).prop('disabled', false);
                 $('#codigo').val(data.codigo || ''); // Codigo opcional
 
-                // Mostrar link al archivo actual
-                if (data.archivo) {
-                    const safeUrl = escapeHtml(data.archivo);
-                    $('#fileWarning').html(`Archivo actual: <a href="${safeUrl}" target="_blank" class="text-blue-600 hover:underline">Ver</a>. Subir uno nuevo lo reemplazará.`).show();
+                // Mostrar fecha de emisión si existe
+                if (data.fechaEmision) {
+                    $('#fechaEmision').val(data.fechaEmision);
                 }
             },
             error: function () {
@@ -298,22 +427,29 @@
         const form = $('#carnetForm');
 
         // Convertir strings a números/null
-        const employeePk = parseInt(employeePkStr);
+        const employeePk = employeePkStr ? parseInt(employeePkStr) : '';
         const carnetPk = (carnetPkStr === 'null' || carnetPkStr === '') ? null : parseInt(carnetPkStr);
 
         // 1. Resetear formulario
         form[0].reset();
         $('#formErrors').empty();
-        $('#employeePk').val(employeePk);
+        $('#employeePk').val(isNaN(employeePk) ? '' : employeePk);
         $('#carnetPk').val(carnetPk);
         $('#modalEmployeeName').text(`Empleado: ${employeeName}`);
+
+        // Resetear OCR
+        ocrFile = null;
+        $('#ocrFileInput').val('');
+        $('#ocrFileName').text('');
+        $('#ocrStatus').addClass('hidden');
+        $('#ocrResult').addClass('hidden').empty();
+        $('#ocrLoading').addClass('hidden');
 
         // 2. Configurar según modo
         if (carnetPk) {
             // MODO RENOVAR
             $('#modalTitle').text('Renovar Carnet');
             $('#saveCarnetBtn').text('Renovar y Guardar');
-            $('#archivo').prop('required', false); // No es obligatorio subir archivo de nuevo
 
             // Llamar a la función de carga de datos
             loadCarnetData(carnetPk);
@@ -321,8 +457,6 @@
             // MODO CREAR
             $('#modalTitle').text('Registrar Nuevo Carnet');
             $('#saveCarnetBtn').text('Guardar Carnet');
-            $('#archivo').prop('required', false); // Archivo opcional
-            $('#fileWarning').hide();
             $('#fechaVencimiento').prop('disabled', false);
         }
 
@@ -365,6 +499,14 @@
             e.preventDefault();
 
             const carnetPk = $('#carnetPk').val();
+            const employeePk = $('#employeePk').val();
+
+            // Validar que haya empleado seleccionado (puede venir del OCR o del botón)
+            if (!carnetPk && (!employeePk || isNaN(parseInt(employeePk)))) {
+                $('#formErrors').html('<p class="font-bold text-red-600">No se ha identificado un empleado. Usa el escaneo o selecciona uno desde la lista.</p>');
+                return;
+            }
+
             // Si hay PK es PUT (Actualizar), si no es POST (Crear)
             const url = carnetPk ? UPDATE_URL_BASE.replace('/0/', '/' + carnetPk + '/') : CREATE_URL;
             const method = carnetPk ? 'PATCH' : 'POST';
@@ -373,6 +515,11 @@
             btn.prop('disabled', true).text('Guardando...');
 
             const formData = new FormData(this);
+
+            // Adjuntar la foto del escaneo como archivo del carnet
+            if (ocrFile) {
+                formData.set('archivo', ocrFile);
+            }
 
             // 🛑 CORRECCIÓN CRÍTICA PARA EVITAR ERROR DE VALIDACIÓN 🛑
             // Si estamos editando, eliminamos el ID del empleado del envío para que DRF no intente validarlo.
@@ -399,7 +546,7 @@
                     if (errors) {
                         for (let key in errors) {
                             let msg = Array.isArray(errors[key]) ? errors[key][0] : errors[key];
-                            $('#formErrors').append(`<p class="text-sm text-red-600">- ${key}: ${msg}</p>`);
+                            $('#formErrors').append(`<p class="text-sm text-red-600">- ${escapeHtml(key)}: ${escapeHtml(String(msg))}</p>`);
                         }
                     } else {
                         $('#formErrors').append('<p>Error desconocido en el servidor.</p>');

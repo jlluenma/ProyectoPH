@@ -242,6 +242,13 @@ REST_FRAMEWORK = {
 }
 
 # ----------------------------------------------------------------------
+# TESSERACT OCR (Windows necesita ruta explícita)
+# ----------------------------------------------------------------------
+import platform
+if platform.system() == 'Windows':
+    TESSERACT_CMD = r'C:\Program Files\Tesseract-OCR\tesseract.exe'
+
+# ----------------------------------------------------------------------
 # SEGURIDAD HTTP (Solo en producción)
 # ----------------------------------------------------------------------
 if not DEBUG:

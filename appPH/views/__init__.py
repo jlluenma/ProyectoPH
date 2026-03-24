@@ -24,6 +24,7 @@ from .checklist import (
 from .carnets import (
     panelCarnets,
     CarnetListCreateAPIView, CarnetRetrieveUpdateAPIView, CarnetImportExcelAPIView,
+    CarnetScanPhotoAPIView,
 )
 
 from .reportes import generar_reporte_pdf, generar_reporte_carnets_pdf
