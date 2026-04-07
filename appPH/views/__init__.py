@@ -50,3 +50,8 @@ from .soporte import (
     TicketCreateAPIView, TicketListAPIView,
     admin_soporte, AdminTicketUpdateAPIView,
 )
+
+from .exportaciones import (
+    exportar_auditoria_excel, exportar_historial_excel,
+    exportar_carnets_excel, exportar_empleados_excel,
+)

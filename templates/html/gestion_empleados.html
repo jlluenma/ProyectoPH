@@ -19,6 +19,10 @@
             <p class="text-xs text-stone-500 dark:text-stone-400 mt-0.5">{{ total_empleados }} empleado{{ total_empleados|pluralize:"s" }} en total</p>
         </div>
         <div class="flex gap-3">
+            <a href="{% url 'exportar_empleados_excel' %}"
+                class="ring-1 ring-green-600 text-green-700 dark:text-green-400 dark:ring-green-700 hover:bg-green-50 dark:hover:bg-green-900/20 font-semibold py-2 px-4 rounded-lg transition flex items-center gap-2 text-sm">
+                Exportar Excel
+            </a>
             <button onclick="document.getElementById('importEmpleadosModal').classList.remove('hidden')"
                 class="bg-green-600 hover:bg-green-700 text-white font-bold py-2 px-4 rounded-lg shadow-md transition flex items-center gap-2">
                 <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">

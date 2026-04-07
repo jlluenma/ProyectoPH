@@ -96,6 +96,11 @@ urlpatterns = [
     path('api/soporte/list/', TicketListAPIView.as_view(), name='ticket-list'),
     path('panel-admin/soporte/', views.admin_soporte, name='admin_soporte'),
     path('api/admin/soporte/<int:pk>/', AdminTicketUpdateAPIView.as_view(), name='admin-ticket-update'),
+    # Exportaciones Excel
+    path('exportar/auditoria/<int:pk>/excel/', views.exportar_auditoria_excel, name='exportar_auditoria_excel'),
+    path('exportar/historial/excel/', views.exportar_historial_excel, name='exportar_historial_excel'),
+    path('exportar/carnets/excel/', views.exportar_carnets_excel, name='exportar_carnets_excel'),
+    path('exportar/empleados/excel/', views.exportar_empleados_excel, name='exportar_empleados_excel'),
 ]
 
 if settings.DEBUG:

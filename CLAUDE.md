@@ -41,7 +41,22 @@ DATABASE_URL="<DATABASE_PUBLIC_URL>" python manage.py migrate --no-input
 - **`static/`** — CSS output, JSON geo-data (departamentos, provincias, distritos)
 
 ### URL Routing
-All routes are centralized in `ProyectoPH/urls.py` (~81 patterns). There is **no** app-level `appPH/urls.py`. API endpoints are prefixed with `/api/` (audits, evidence, users, carnets, checklist, admin utilities). Page views use flat paths (`/panel-auditorias/`, `/historial-auditorias/`, etc.).
+All routes are centralized in `ProyectoPH/urls.py` (~85 patterns). There is **no** app-level `appPH/urls.py`. API endpoints are prefixed with `/api/` (audits, evidence, users, carnets, checklist, admin utilities). Page views use flat paths (`/panel-auditorias/`, `/historial-auditorias/`, etc.). Excel exports use `/exportar/{entity}/excel/` pattern.
+
+### Excel Bridge (Import/Export)
+The system acts as a two-way Excel bridge — users can import data from Excel and export data back to Excel, keeping the familiar format while the system manages the data. This eases the transition from legacy Excel workflows.
+
+**Imports (existing):**
+- `POST /api/carnets/import-excel/` — Bulk import carnets from `.xlsx`
+- `POST /api/empleados/import-excel/` — Bulk import employees from `.xlsx`
+
+**Exports (`appPH/views/exportaciones.py`):**
+- `GET /exportar/auditoria/<pk>/excel/` — Single audit detail (RESUMEN + EVALUACION sheets, styled like original Excel)
+- `GET /exportar/historial/excel/` — All finalized audits (respects active filters). Button in historial toolbar
+- `GET /exportar/carnets/excel/` — Carnet status (Resumen + Detallado sheets, mirrors legacy `Control de Carnet de Sanidad.xlsx`)
+- `GET /exportar/empleados/excel/` — Employee list by store. Button in gestión empleados
+
+All exports respect jurisdiction (`get_tiendas_jurisdiccion`), use Pizza Hut red headers, color-coded results (green/yellow/red), and auto-adjusted column widths.
 
 ### Pagination, Search & Filters
 Server-side pagination (Django `Paginator`) and GET-based filters are used across listing views:
@@ -76,6 +91,7 @@ Views are split into a package with modules by domain, re-exported via `__init__
 - `empleados.py` — Gestión empleados, API, import Excel, consulta DNI
 - `admin_panel.py` — Panel admin: dashboard, gestión usuarios, roles y permisos, suspensiones por GA
 - `soporte.py` — Panel soporte usuario, admin gestión tickets, APIs crear/listar/actualizar tickets
+- `exportaciones.py` — Excel exports: auditoría individual, historial, carnets (Resumen+Detallado), empleados
 
 Function-based views (camelCase) render pages; class-based DRF views (PascalCase, using `APIView` and `generics`) handle API endpoints. All protected with `@login_required` or `permission_classes = [IsAuthenticated]`.
 
@@ -258,10 +274,11 @@ CSRF trusted origin: `https://proyecto-ph-production.up.railway.app`. WhiteNoise
 
 ## Roadmap & Future Plans
 
-- **Excel to Web Transition**: See `docs/PLAN-EVOLUCION-EXCEL.md` for the strategic roadmap of migrating the corporate managers from legacy Excel tools to the web platform, including proposals for:
-  - Gerencial Dashboards (Metrics & averages)
-  - Exports (CSV/Excel data dumps)
-  - Action Plans (Ticketing system for non-compliant audit answers)
+- **Excel to Web Transition**: See `docs/PLAN-EVOLUCION-EXCEL.md` for the complete analysis of legacy Excel files (AUDITORIA ADMINISTRATIVA.xlsm, FORMATO TOLERANCIA CERO2.xlsm, Control de Carnet de Sanidad.xlsx, ControlAsistenciaDetalle.xlsx) and the phased roadmap to fully replace them:
+  - **Phase 1 (next):** Plan de Acción post-auditoría (model `PlanAccion` linked to `DetalleAuditoria` "No Cumple"), criticidad de observaciones
+  - **Phase 2:** Dashboard gerencial consolidado (ranking tiendas, tendencias, comparativos)
+  - **Phase 3 (DONE):** Exportación Excel (auditorías, carnets, empleados) — `appPH/views/exportaciones.py`
+  - **Phase 4:** Guía de evaluación en preguntas, cruce asistencia×carnets, notificaciones
 
 ## Conventions
 

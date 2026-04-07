@@ -19,6 +19,10 @@
                 class="bg-green-600 hover:bg-green-700 text-white font-semibold py-2 px-4 rounded-lg transition-colors text-sm">
                 Importar Excel
             </button>
+            <a href="{% url 'exportar_carnets_excel' %}"
+                class="ring-1 ring-green-600 text-green-700 dark:text-green-400 dark:ring-green-700 hover:bg-green-50 dark:hover:bg-green-900/20 font-semibold py-2 px-4 rounded-lg transition-colors text-sm text-center">
+                Exportar Excel
+            </a>
             <a href="{% url 'reporte_carnets_pdf' %}" download
                 class="bg-pizza-red hover:bg-red-700 text-white font-semibold py-2 px-4 rounded-lg transition-colors text-sm text-center">
                 Descargar PDF
