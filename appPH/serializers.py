@@ -3,7 +3,8 @@ from rest_framework import serializers
 from django.db import transaction
 from django.contrib.auth.models import User
 from .models import (Auditoria, Evidencia, DetalleAuditoria, Pregunta, TipoAuditoria,
-                      Usuario, Rol, Permiso, Carnet, ChecklistItem, ChecklistRespuesta, EvidenciaChecklist)
+                      Usuario, Rol, Permiso, Carnet, ChecklistItem, ChecklistRespuesta, EvidenciaChecklist,
+                      Ticket)
 
 class AuditoriaCreacionSerializer(serializers.ModelSerializer):
 
@@ -274,4 +275,47 @@ class AdminRolPermisosSerializer(serializers.Serializer):
         invalidos = set(value) - existentes
         if invalidos:
             raise serializers.ValidationError(f"Permisos no encontrados: {invalidos}")
+        return value
+
+
+# ─── Soporte / Tickets ────────────────────────────────────────────
+
+class TicketCreateSerializer(serializers.ModelSerializer):
+    """Crear ticket de soporte (usuario)."""
+
+    class Meta:
+        model = Ticket
+        fields = ('idTicketPK', 'categoria', 'prioridad', 'asunto', 'descripcion', 'captura', 'fechaCreacion')
+        read_only_fields = ('idTicketPK', 'fechaCreacion')
+
+
+class TicketListSerializer(serializers.ModelSerializer):
+    """Listar tickets (lectura)."""
+    usuario_nombre = serializers.ReadOnlyField(source='idUsuarioFK.nombreUsuario')
+    categoria_display = serializers.CharField(source='get_categoria_display', read_only=True)
+    prioridad_display = serializers.CharField(source='get_prioridad_display', read_only=True)
+    estado_display = serializers.CharField(source='get_estado_display', read_only=True)
+
+    class Meta:
+        model = Ticket
+        fields = (
+            'idTicketPK', 'idUsuarioFK', 'usuario_nombre',
+            'categoria', 'categoria_display',
+            'prioridad', 'prioridad_display',
+            'estado', 'estado_display',
+            'asunto', 'descripcion', 'captura',
+            'respuestaAdmin', 'fechaCreacion', 'fechaActualizacion', 'fechaCierre',
+        )
+
+
+class AdminTicketUpdateSerializer(serializers.ModelSerializer):
+    """Admin: cambiar estado y/o responder ticket."""
+
+    class Meta:
+        model = Ticket
+        fields = ('estado', 'respuestaAdmin')
+
+    def validate_estado(self, value):
+        if value not in dict(Ticket.ESTADOS):
+            raise serializers.ValidationError("Estado no válido.")
         return value

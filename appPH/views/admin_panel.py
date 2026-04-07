@@ -13,7 +13,7 @@ from rest_framework import status
 
 from django.db import transaction
 
-from ..models import Usuario, Rol, Permiso, Tienda, Carnet, Empleado
+from ..models import Usuario, Rol, Permiso, Tienda, Carnet, Empleado, Ticket
 from ..serializers import AdminUsuarioEditSerializer, AdminUsuarioCreateSerializer, AdminRolPermisosSerializer
 
 logger = logging.getLogger('appPH')
@@ -67,6 +67,8 @@ def admin_dashboard(request):
         for r in roles_data
     ]
 
+    tickets_abiertos = Ticket.objects.filter(estado='abierto').count()
+
     return render(request, 'html/admin/dashboard.html', {
         'active_section': 'dashboard',
         'pendientes_count': pendientes_count,
@@ -74,6 +76,7 @@ def admin_dashboard(request):
         'tiendas_activas': tiendas_activas,
         'carnets_por_vencer': carnets_por_vencer,
         'roles_distribucion': roles_distribucion,
+        'tickets_abiertos': tickets_abiertos,
     })
 
 
@@ -121,6 +124,8 @@ def admin_usuarios(request):
         idRolFK__isnull=False,
     ).select_related('idRolFK').order_by('nombreUsuario')
 
+    tickets_abiertos = Ticket.objects.filter(estado='abierto').count()
+
     return render(request, 'html/admin/usuarios.html', {
         'active_section': 'usuarios',
         'breadcrumb_title': 'Usuarios',
@@ -134,6 +139,7 @@ def admin_usuarios(request):
         'puede_editar': usuario.tiene_permiso('usuario_editar'),
         'puede_crear': usuario.tiene_permiso('usuario_crear'),
         'usuario_actual_pk': usuario.idUsuarioPK,
+        'tickets_abiertos': tickets_abiertos,
     })
 
 
@@ -159,6 +165,8 @@ def admin_roles(request):
             permisos_agrupados[entidad] = []
         permisos_agrupados[entidad].append(p)
 
+    tickets_abiertos = Ticket.objects.filter(estado='abierto').count()
+
     return render(request, 'html/admin/roles.html', {
         'active_section': 'roles',
         'breadcrumb_title': 'Roles y Permisos',
@@ -166,6 +174,7 @@ def admin_roles(request):
         'permisos_agrupados': permisos_agrupados,
         'pendientes_count': pendientes_count,
         'puede_editar_roles': usuario.tiene_permiso('rol_editar'),
+        'tickets_abiertos': tickets_abiertos,
     })
 
 
@@ -393,11 +402,14 @@ def admin_suspensiones(request):
 
     pendientes_count = Usuario.objects.filter(estado=False).count()
 
+    tickets_abiertos = Ticket.objects.filter(estado='abierto').count()
+
     return render(request, 'html/admin/suspensiones.html', {
         'active_section': 'suspensiones',
         'breadcrumb_title': 'Suspensiones',
         'ga_data': ga_data,
         'pendientes_count': pendientes_count,
+        'tickets_abiertos': tickets_abiertos,
     })
 
 

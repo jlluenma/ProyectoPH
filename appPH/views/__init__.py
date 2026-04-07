@@ -44,3 +44,9 @@ from .admin_panel import (
     AdminUsuarioEditAPIView, AdminUsuarioCreateAPIView, AdminRolPermisosAPIView,
     AdminToggleDemoAPIView, AdminSuspensionToggleAPIView,
 )
+
+from .soporte import (
+    panelSoporte,
+    TicketCreateAPIView, TicketListAPIView,
+    admin_soporte, AdminTicketUpdateAPIView,
+)

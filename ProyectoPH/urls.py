@@ -25,7 +25,8 @@ from appPH.views import (
     ChecklistRespuestaListAPIView, ChecklistRespuestaUpdateAPIView,
     EvidenciaChecklistCreateAPIView, CarnetsByTiendaAPIView,
     AdminUsuarioEditAPIView, AdminUsuarioCreateAPIView, AdminRolPermisosAPIView,
-    AdminToggleDemoAPIView, AdminSuspensionToggleAPIView)
+    AdminToggleDemoAPIView, AdminSuspensionToggleAPIView,
+    TicketCreateAPIView, TicketListAPIView, AdminTicketUpdateAPIView)
 from appPH import views
 from django.conf import settings
 from django.conf.urls.static import static
@@ -89,6 +90,12 @@ urlpatterns = [
     path('suspendido/', views.suspendido_view, name='suspendido'),
     path('panel-admin/suspensiones/', views.admin_suspensiones, name='admin_suspensiones'),
     path('api/admin/suspensiones/<int:pk>/toggle/', AdminSuspensionToggleAPIView.as_view(), name='admin-suspension-toggle'),
+    # Soporte
+    path('soporte/', views.panelSoporte, name='panel_soporte'),
+    path('api/soporte/', TicketCreateAPIView.as_view(), name='ticket-create'),
+    path('api/soporte/list/', TicketListAPIView.as_view(), name='ticket-list'),
+    path('panel-admin/soporte/', views.admin_soporte, name='admin_soporte'),
+    path('api/admin/soporte/<int:pk>/', AdminTicketUpdateAPIView.as_view(), name='admin-ticket-update'),
 ]
 
 if settings.DEBUG:

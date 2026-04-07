@@ -36,6 +36,15 @@
                        {% if active_section == 'suspensiones' %}bg-pizza-red/10 text-pizza-red dark:text-red-400{% else %}text-stone-600 dark:text-stone-400 hover:bg-stone-100 dark:hover:bg-stone-800{% endif %}">
                 Suspensiones
             </a>
+
+            <a href="{% url 'admin_soporte' %}"
+                class="flex items-center justify-between px-3 py-2 rounded-lg text-sm font-medium transition
+                       {% if active_section == 'soporte' %}bg-pizza-red/10 text-pizza-red dark:text-red-400{% else %}text-stone-600 dark:text-stone-400 hover:bg-stone-100 dark:hover:bg-stone-800{% endif %}">
+                Soporte
+                {% if tickets_abiertos %}
+                <span class="bg-amber-500 text-white text-xs font-bold px-2 py-0.5 rounded-full">{{ tickets_abiertos }}</span>
+                {% endif %}
+            </a>
         </nav>
     </aside>
 

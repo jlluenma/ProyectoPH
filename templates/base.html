@@ -56,6 +56,9 @@
         html.transitioning, html.transitioning *, html.transitioning *::before, html.transitioning *::after {
             transition: background-color 300ms ease, border-color 300ms ease, color 200ms ease !important;
         }
+
+        @keyframes fade-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+        .animate-fade-in { animation: fade-in 200ms ease-out; }
     </style>
 </head>
 
@@ -114,6 +117,12 @@
                                     Cambiar contraseña
                                 </a>
 
+                                <a href="{% url 'panel_soporte' %}"
+                                    class="block px-4 py-2 text-sm text-stone-700 dark:text-stone-300 hover:bg-stone-50 dark:hover:bg-stone-800 transition-colors"
+                                    role="menuitem">
+                                    Contactar soporte
+                                </a>
+
                                 <button id="darkModeToggle"
                                     class="w-full text-left px-4 py-2 text-sm text-stone-700 dark:text-stone-300 hover:bg-stone-50 dark:hover:bg-stone-800 transition-colors"
                                     role="menuitem">
@@ -153,6 +162,26 @@
         </div>
     </main>
 
+    {% if user.is_authenticated %}
+    <!-- Botón flotante de soporte -->
+    <div class="fixed bottom-6 right-6 z-40 flex flex-col items-end gap-3">
+        <div id="soporteTooltip" class="hidden bg-white dark:bg-stone-900 rounded-2xl shadow-xl ring-1 ring-stone-200/80 dark:ring-stone-800 p-5 w-72 animate-fade-in">
+            <p class="text-sm font-semibold text-stone-900 dark:text-white mb-1">&iquest;Necesitas ayuda?</p>
+            <p class="text-xs text-stone-500 dark:text-stone-400 leading-relaxed mb-4">
+                Reporta errores, solicita mejoras o env&iacute;a consultas directamente al equipo de desarrollo.
+            </p>
+            <a href="{% url 'panel_soporte' %}"
+                class="block w-full text-center bg-pizza-red hover:bg-red-700 text-white text-sm font-semibold py-2.5 rounded-xl transition-colors">
+                Ir a Soporte
+            </a>
+        </div>
+        <button id="soporteBtn" onclick="document.getElementById('soporteTooltip').classList.toggle('hidden')"
+            class="group h-14 w-14 rounded-full bg-pizza-red hover:bg-red-700 text-white shadow-lg shadow-red-500/25 hover:shadow-red-500/40 transition-all flex items-center justify-center">
+            <span class="text-2xl leading-none font-light select-none">?</span>
+        </button>
+    </div>
+    {% endif %}
+
     <!-- FOOTER -->
     <footer class="mt-auto py-6 border-t border-stone-200/60 dark:border-stone-800/60">
         <div class="max-w-6xl mx-auto px-5 text-center">
@@ -179,6 +208,20 @@
 
                 document.addEventListener('keydown', function (e) {
                     if (e.key === 'Escape') menu.classList.add('hidden');
+                });
+            }
+
+            // Soporte tooltip
+            const soporteBtn = document.getElementById('soporteBtn');
+            const soporteTooltip = document.getElementById('soporteTooltip');
+            if (soporteBtn && soporteTooltip) {
+                document.addEventListener('click', function(e) {
+                    if (!soporteBtn.contains(e.target) && !soporteTooltip.contains(e.target)) {
+                        soporteTooltip.classList.add('hidden');
+                    }
+                });
+                document.addEventListener('keydown', function(e) {
+                    if (e.key === 'Escape') soporteTooltip.classList.add('hidden');
                 });
             }
 

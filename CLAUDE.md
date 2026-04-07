@@ -41,7 +41,7 @@ DATABASE_URL="<DATABASE_PUBLIC_URL>" python manage.py migrate --no-input
 - **`static/`** — CSS output, JSON geo-data (departamentos, provincias, distritos)
 
 ### URL Routing
-All routes are centralized in `ProyectoPH/urls.py` (~76 patterns). There is **no** app-level `appPH/urls.py`. API endpoints are prefixed with `/api/` (audits, evidence, users, carnets, checklist, admin utilities). Page views use flat paths (`/panel-auditorias/`, `/historial-auditorias/`, etc.).
+All routes are centralized in `ProyectoPH/urls.py` (~81 patterns). There is **no** app-level `appPH/urls.py`. API endpoints are prefixed with `/api/` (audits, evidence, users, carnets, checklist, admin utilities). Page views use flat paths (`/panel-auditorias/`, `/historial-auditorias/`, etc.).
 
 ### Pagination, Search & Filters
 Server-side pagination (Django `Paginator`) and GET-based filters are used across listing views:
@@ -50,13 +50,15 @@ Server-side pagination (Django `Paginator`) and GET-based filters are used acros
 - **GestionEmpleadosView** — 25/page, search (nombre, DNI)
 - **GestionTiendasView** — search by codigo/distrito/dirección
 - **panelAprobacion** — 20/page
+- **panelSoporte** — 10/page, filters (estado, categoría)
+- **admin_soporte** — 20/page, filters (estado, categoría, prioridad)
 
 ### Models (`appPH/models/`)
-Models are split into individual files (one per model, 14 total), re-exported via `__init__.py` star imports. Key naming convention:
+Models are split into individual files (one per model, 15 total), re-exported via `__init__.py` star imports. Key naming convention:
 - **PKs:** `idModelNamePK` (e.g., `idAuditoriaPK`)
 - **FKs:** `idRelatedModelFK` (e.g., `idTiendaFK`)
 
-Core domain: `Marca` > `Tienda` > `Empleado`. Audits flow: `TipoAuditoria` > `Categoria` > `Pregunta` > `Auditoria` > `DetalleAuditoria` > `Evidencia`. Municipality checklist: `ChecklistItem` > `ChecklistRespuesta` > `EvidenciaChecklist`. Auth: Django `User` ↔ `Usuario` (OneToOne) ↔ `Rol` ↔ `Permiso`.
+Core domain: `Marca` > `Tienda` > `Empleado`. Audits flow: `TipoAuditoria` > `Categoria` > `Pregunta` > `Auditoria` > `DetalleAuditoria` > `Evidencia`. Municipality checklist: `ChecklistItem` > `ChecklistRespuesta` > `EvidenciaChecklist`. Auth: Django `User` ↔ `Usuario` (OneToOne) ↔ `Rol` ↔ `Permiso`. Support: `Ticket` (FK → `Usuario`).
 
 `Usuario.idJefeFK` is a self-referential FK (related_name `subordinados`) enabling org hierarchy — Area Managers oversee Store Managers.
 
@@ -73,6 +75,7 @@ Views are split into a package with modules by domain, re-exported via `__init__
 - `tiendas.py` — Gestión tiendas, crear, desactivar
 - `empleados.py` — Gestión empleados, API, import Excel, consulta DNI
 - `admin_panel.py` — Panel admin: dashboard, gestión usuarios, roles y permisos, suspensiones por GA
+- `soporte.py` — Panel soporte usuario, admin gestión tickets, APIs crear/listar/actualizar tickets
 
 Function-based views (camelCase) render pages; class-based DRF views (PascalCase, using `APIView` and `generics`) handle API endpoints. All protected with `@login_required` or `permission_classes = [IsAuthenticated]`.
 
@@ -156,7 +159,7 @@ Multi-tenancy: role-based tienda access — store managers see their store, area
 
 ### Permission System
 
-29 permisos granulares con formato `{entidad}_{accion}` (ej: `usuario_editar`, `tienda_crear`, `carnet_escanear`) asignados a roles via M2M `Rol.permisos`. Creados y asignados por defecto via `python manage.py seed_permisos` (idempotente). Verificación: `usuario.tiene_permiso('permiso')`. Catálogo completo en `docs/PLAN-ADMIN-PANEL.md` sección 3, seed data en `appPH/management/commands/seed_permisos.py`.
+32 permisos granulares con formato `{entidad}_{accion}` (ej: `usuario_editar`, `tienda_crear`, `carnet_escanear`) asignados a roles via M2M `Rol.permisos`. Creados y asignados por defecto via `python manage.py seed_permisos` (idempotente). Verificación: `usuario.tiene_permiso('permiso')`. Catálogo completo en `docs/PLAN-ADMIN-PANEL.md` sección 3, seed data en `appPH/management/commands/seed_permisos.py`.
 
 **Estado:** Todos los checks de autorización usan `tiene_permiso()`. Los checks de jurisdicción (data-scoping: qué datos ve cada rol) permanecen basados en `rol_lower` por diseño, centralizados en `get_tiendas_jurisdiccion()` y queries de cada vista.
 
@@ -177,7 +180,7 @@ Templates en `templates/html/admin/`. Base layout: `base-admin.html` extiende `b
 
 ### Suspension System
 
-Model fields: `Usuario.suspendido` (BooleanField) y `Usuario.suspendidoPor` (FK a self). Separate from `estado` to track non-payment suspensions independently. `SuspensionMiddleware` blocks access at middleware level. Login also checks `suspendido` before granting access. Permiso: `suspension_gestionar` (29 permisos totales). Only Gerentes de Area can be targeted for suspension cascade.
+Model fields: `Usuario.suspendido` (BooleanField) y `Usuario.suspendidoPor` (FK a self). Separate from `estado` to track non-payment suspensions independently. `SuspensionMiddleware` blocks access at middleware level. Login also checks `suspendido` before granting access. Permiso: `suspension_gestionar` (32 permisos totales). Only Gerentes de Area can be targeted for suspension cascade.
 
 ### Demo Mode
 
@@ -192,6 +195,20 @@ Read-only mode for presenting the system to potential clients. Model field: `Usu
 **Command:** `python manage.py creardemo --username demo` (default password: `demo`, default role: Administrador). Uses `User.objects.create_user()` + updates the signal-created `Usuario` (bypasses `clean()`). Does not echo password in output.
 
 **Production credentials:** `demo` / `demo` (Administrador, esDemo=True).
+
+### Support Ticket System
+
+In-platform support system for users to contact the admin (developer). Model: `Ticket` with fields: `categoria` (bug/mejora/consulta/otro), `prioridad` (baja/media/alta), `estado` (abierto/en_progreso/resuelto/cerrado), `asunto`, `descripcion`, `captura` (optional screenshot), `respuestaAdmin`, `fechaCierre`.
+
+**User panel** (`/soporte/`) — List own tickets + create new ones via modal. Filters by estado/categoria. Requires `soporte_crear` permission.
+
+**Admin panel** (`/panel-admin/soporte/`) — Table of all tickets with filters (estado/categoria/prioridad). Click "Gestionar" to open modal: view full detail, change estado, write respuestaAdmin. Requires `soporte_gestionar` permission. Setting estado to resuelto/cerrado auto-sets `fechaCierre`.
+
+**APIs:** `POST /api/soporte/` (create ticket), `GET /api/soporte/list/` (list tickets — own for users, all for admins with `soporte_gestionar`), `PATCH /api/admin/soporte/<pk>/` (admin update estado/respuesta).
+
+**Permissions:** `soporte_crear`, `soporte_ver`, `soporte_gestionar` (3 new, total 32). All active roles get crear+ver; only Administrador gets gestionar.
+
+**UI integration:** Floating support button (red "?" FAB, bottom-right) on all authenticated pages with popover. "Contactar soporte" link in navbar dropdown. "Contactar Soporte" card in home page. KPI + quick action in admin dashboard. "Soporte" link with badge in admin sidebar.
 
 ## Security
 

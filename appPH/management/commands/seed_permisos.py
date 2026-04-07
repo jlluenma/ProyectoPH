@@ -52,6 +52,11 @@ CATALOGO_PERMISOS = [
 
     # Suspensiones
     ('suspension_gestionar', 'Suspender/reactivar acceso de Gerentes de Area'),
+
+    # Soporte
+    ('soporte_crear', 'Crear tickets de soporte'),
+    ('soporte_ver', 'Ver tickets de soporte propios'),
+    ('soporte_gestionar', 'Gestionar todos los tickets de soporte'),
 ]
 
 
@@ -67,6 +72,7 @@ PERMISOS_POR_ROL = {
         'auditoria_ver',
         'checklist_ver',
         'reporte_ver', 'reporte_exportar',
+        'soporte_crear', 'soporte_ver',
     ],
 
     'Gerente de Área': [
@@ -77,6 +83,7 @@ PERMISOS_POR_ROL = {
         'auditoria_ver',
         'checklist_ver',
         'reporte_ver', 'reporte_exportar',
+        'soporte_crear', 'soporte_ver',
     ],
 
     'Gerente de Tienda': [
@@ -86,6 +93,7 @@ PERMISOS_POR_ROL = {
         'auditoria_ver', 'auditoria_crear', 'auditoria_editar',
         'checklist_ver', 'checklist_editar',
         'reporte_ver',
+        'soporte_crear', 'soporte_ver',
     ],
 
     'Asistente Gerencial': [
@@ -95,6 +103,7 @@ PERMISOS_POR_ROL = {
         'auditoria_ver', 'auditoria_crear', 'auditoria_editar',
         'checklist_ver', 'checklist_editar',
         'reporte_ver',
+        'soporte_crear', 'soporte_ver',
     ],
 }
 

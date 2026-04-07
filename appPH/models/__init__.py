@@ -13,5 +13,6 @@ from .Usuario import*
 from .Evidencia import*
 from .TipoAuditoria import*
 from .ChecklistMunicipal import*
+from .Ticket import*
 
 #default_app_config = 'appPH.apps.AppphConfig'

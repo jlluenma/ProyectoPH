@@ -4,7 +4,7 @@
 <h1 class="text-2xl font-bold text-stone-900 dark:text-white mb-6">Dashboard</h1>
 
 <!-- KPI Cards -->
-<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
+<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4 mb-8">
     <div class="bg-white dark:bg-stone-900 rounded-2xl ring-1 ring-stone-200/80 dark:ring-stone-800 p-5">
         <p class="text-xs font-bold text-stone-400 dark:text-stone-500 uppercase tracking-widest">Pendientes</p>
         <p class="text-3xl font-bold text-stone-900 dark:text-white mt-2">{{ pendientes_count }}</p>
@@ -28,12 +28,18 @@
         <p class="text-3xl font-bold text-stone-900 dark:text-white mt-2">{{ carnets_por_vencer }}</p>
         <p class="text-xs text-stone-400 dark:text-stone-500 mt-1">Vencidos o por vencer (30d)</p>
     </div>
+
+    <a href="{% url 'admin_soporte' %}" class="bg-white dark:bg-stone-900 rounded-2xl ring-1 ring-stone-200/80 dark:ring-stone-800 p-5 hover:ring-amber-300 dark:hover:ring-amber-700 transition-all">
+        <p class="text-xs font-bold text-stone-400 dark:text-stone-500 uppercase tracking-widest">Soporte</p>
+        <p class="text-3xl font-bold text-stone-900 dark:text-white mt-2">{{ tickets_abiertos }}</p>
+        <p class="text-xs text-stone-400 dark:text-stone-500 mt-1">Tickets abiertos</p>
+    </a>
 </div>
 
 <!-- Quick Actions -->
 <div class="bg-white dark:bg-stone-900 rounded-2xl ring-1 ring-stone-200/80 dark:ring-stone-800 p-6 mb-8">
     <h2 class="text-xs font-bold text-stone-400 dark:text-stone-500 uppercase tracking-widest mb-4">Acciones Rápidas</h2>
-    <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
         <a href="{% url 'admin_usuarios' %}"
             class="p-4 rounded-xl ring-1 ring-stone-200/80 dark:ring-stone-800 hover:bg-stone-50 dark:hover:bg-stone-800 transition">
             <div class="w-8 h-1 bg-red-500 rounded-full mb-3"></div>
@@ -53,6 +59,13 @@
             <div class="w-8 h-1 bg-amber-500 rounded-full mb-3"></div>
             <p class="text-sm font-semibold text-stone-900 dark:text-white">Aprobaciones</p>
             <p class="text-xs text-stone-500 dark:text-stone-400 mt-0.5">{{ pendientes_count }} pendientes</p>
+        </a>
+
+        <a href="{% url 'admin_soporte' %}"
+            class="p-4 rounded-xl ring-1 ring-stone-200/80 dark:ring-stone-800 hover:bg-stone-50 dark:hover:bg-stone-800 transition">
+            <div class="w-8 h-1 bg-amber-500 rounded-full mb-3"></div>
+            <p class="text-sm font-semibold text-stone-900 dark:text-white">Soporte</p>
+            <p class="text-xs text-stone-500 dark:text-stone-400 mt-0.5">{{ tickets_abiertos }} abiertos</p>
         </a>
     </div>
 </div>

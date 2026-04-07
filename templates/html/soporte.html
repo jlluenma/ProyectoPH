@@ -1,0 +1,318 @@
+{% extends 'base.html' %}
+
+{% block title %}Soporte{% endblock %}
+
+{% block content %}
+
+<div class="mb-8">
+    <a href="{% url 'home' %}"
+        class="inline-flex items-center text-sm text-stone-400 dark:text-stone-500 hover:text-pizza-red transition-colors mb-4">
+        &larr; <span class="ml-1">Inicio</span>
+    </a>
+    <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+        <div>
+            <h1 class="text-2xl font-bold text-stone-900 dark:text-white">Contactar Soporte</h1>
+            <p class="text-stone-500 dark:text-stone-400 mt-1 text-sm">
+                &iquest;Encontraste un error o tienes una sugerencia? Env&iacute;a un ticket y te responderemos.
+            </p>
+        </div>
+        <button onclick="document.getElementById('nuevoTicketModal').classList.remove('hidden')"
+            class="bg-pizza-red hover:bg-red-700 text-white font-semibold py-2.5 px-5 rounded-xl transition-colors text-sm">
+            Escribir al soporte
+        </button>
+    </div>
+</div>
+
+<!-- Filtros -->
+<div class="flex flex-wrap gap-3 mb-6">
+    <select id="filtroEstado" onchange="aplicarFiltros()"
+        class="text-sm rounded-lg bg-white dark:bg-stone-900 ring-1 ring-stone-200 dark:ring-stone-700 border-0 px-3 py-2 text-stone-700 dark:text-stone-300 focus:ring-2 focus:ring-pizza-red">
+        <option value="">Todos los estados</option>
+        {% for val, label in estados %}
+        <option value="{{ val }}" {% if filtro_estado == val %}selected{% endif %}>{{ label }}</option>
+        {% endfor %}
+    </select>
+    <select id="filtroCategoria" onchange="aplicarFiltros()"
+        class="text-sm rounded-lg bg-white dark:bg-stone-900 ring-1 ring-stone-200 dark:ring-stone-700 border-0 px-3 py-2 text-stone-700 dark:text-stone-300 focus:ring-2 focus:ring-pizza-red">
+        <option value="">Todas las categorías</option>
+        {% for val, label in categorias %}
+        <option value="{{ val }}" {% if filtro_categoria == val %}selected{% endif %}>{{ label }}</option>
+        {% endfor %}
+    </select>
+</div>
+
+<!-- Lista de tickets -->
+{% if tickets %}
+<div class="space-y-4">
+    {% for ticket in tickets %}
+    <div class="bg-white dark:bg-stone-900 rounded-2xl ring-1 ring-stone-200/80 dark:ring-stone-800 p-5 cursor-pointer hover:ring-stone-300 dark:hover:ring-stone-700 transition-all"
+        onclick="abrirDetalle({{ ticket.idTicketPK }})">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div class="flex-1 min-w-0">
+                <div class="flex items-center gap-2 flex-wrap mb-1.5">
+                    <span class="text-xs font-mono text-stone-400 dark:text-stone-500">#{{ ticket.idTicketPK }}</span>
+                    <!-- Categoría -->
+                    <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold
+                        {% if ticket.categoria == 'bug' %}bg-red-100 text-red-700 dark:bg-red-900/40 dark:text-red-400
+                        {% elif ticket.categoria == 'mejora' %}bg-purple-100 text-purple-700 dark:bg-purple-900/40 dark:text-purple-400
+                        {% elif ticket.categoria == 'consulta' %}bg-blue-100 text-blue-700 dark:bg-blue-900/40 dark:text-blue-400
+                        {% else %}bg-stone-100 text-stone-600 dark:bg-stone-800 dark:text-stone-400{% endif %}">
+                        {{ ticket.get_categoria_display }}
+                    </span>
+                    <!-- Prioridad -->
+                    <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold
+                        {% if ticket.prioridad == 'alta' %}bg-red-100 text-red-700 dark:bg-red-900/40 dark:text-red-400
+                        {% elif ticket.prioridad == 'media' %}bg-amber-100 text-amber-700 dark:bg-amber-900/40 dark:text-amber-400
+                        {% else %}bg-green-100 text-green-700 dark:bg-green-900/40 dark:text-green-400{% endif %}">
+                        {{ ticket.get_prioridad_display }}
+                    </span>
+                </div>
+                <h3 class="text-[15px] font-semibold text-stone-900 dark:text-white truncate">{{ ticket.asunto }}</h3>
+                <p class="text-sm text-stone-500 dark:text-stone-400 mt-1 line-clamp-2">{{ ticket.descripcion|truncatechars:120 }}</p>
+            </div>
+            <div class="flex flex-col items-end gap-1.5 shrink-0">
+                <span class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-semibold
+                    {% if ticket.estado == 'abierto' %}bg-amber-100 text-amber-700 dark:bg-amber-900/40 dark:text-amber-400
+                    {% elif ticket.estado == 'en_progreso' %}bg-blue-100 text-blue-700 dark:bg-blue-900/40 dark:text-blue-400
+                    {% elif ticket.estado == 'resuelto' %}bg-green-100 text-green-700 dark:bg-green-900/40 dark:text-green-400
+                    {% else %}bg-stone-100 text-stone-600 dark:bg-stone-800 dark:text-stone-400{% endif %}">
+                    {{ ticket.get_estado_display }}
+                </span>
+                <span class="text-xs text-stone-400 dark:text-stone-500">{{ ticket.fechaCreacion|date:"d M Y, H:i" }}</span>
+            </div>
+        </div>
+
+        {% if ticket.respuestaAdmin %}
+        <div class="mt-4 pt-3 border-t border-stone-100 dark:border-stone-800">
+            <p class="text-xs font-bold text-stone-400 uppercase tracking-widest mb-1">Respuesta del administrador</p>
+            <p class="text-sm text-stone-700 dark:text-stone-300">{{ ticket.respuestaAdmin|truncatechars:200 }}</p>
+        </div>
+        {% endif %}
+    </div>
+    {% endfor %}
+</div>
+
+<!-- Paginación -->
+{% if tickets.has_other_pages %}
+<div class="flex justify-center mt-8 gap-2">
+    {% if tickets.has_previous %}
+    <a href="?page={{ tickets.previous_page_number }}&estado={{ filtro_estado }}&categoria={{ filtro_categoria }}"
+        class="px-4 py-2 text-sm rounded-lg ring-1 ring-stone-200 dark:ring-stone-700 text-stone-600 dark:text-stone-400 hover:bg-stone-100 dark:hover:bg-stone-800 transition-colors">
+        Anterior
+    </a>
+    {% endif %}
+    <span class="px-4 py-2 text-sm text-stone-500 dark:text-stone-400">
+        Página {{ tickets.number }} de {{ tickets.paginator.num_pages }}
+    </span>
+    {% if tickets.has_next %}
+    <a href="?page={{ tickets.next_page_number }}&estado={{ filtro_estado }}&categoria={{ filtro_categoria }}"
+        class="px-4 py-2 text-sm rounded-lg ring-1 ring-stone-200 dark:ring-stone-700 text-stone-600 dark:text-stone-400 hover:bg-stone-100 dark:hover:bg-stone-800 transition-colors">
+        Siguiente
+    </a>
+    {% endif %}
+</div>
+{% endif %}
+
+{% else %}
+<div class="text-center py-16">
+    <p class="text-stone-400 dark:text-stone-500 text-lg font-medium">A&uacute;n no has enviado ning&uacute;n mensaje</p>
+    <p class="text-stone-400 dark:text-stone-600 text-sm mt-2 max-w-sm mx-auto">Si algo no funciona bien, tienes una idea de mejora o necesitas ayuda, escr&iacute;benos. Te responderemos lo antes posible.</p>
+    <button onclick="document.getElementById('nuevoTicketModal').classList.remove('hidden')"
+        class="mt-5 bg-pizza-red hover:bg-red-700 text-white font-semibold py-2.5 px-6 rounded-xl transition-colors text-sm">
+        Escribir al soporte
+    </button>
+</div>
+{% endif %}
+
+
+<!-- Modal: Nuevo Ticket -->
+<div id="nuevoTicketModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4">
+    <div class="absolute inset-0 bg-black/50 backdrop-blur-sm" onclick="document.getElementById('nuevoTicketModal').classList.add('hidden')"></div>
+    <div class="relative bg-white dark:bg-stone-900 rounded-2xl ring-1 ring-stone-200 dark:ring-stone-800 w-full max-w-lg max-h-[90vh] overflow-y-auto">
+        <div class="p-6">
+            <h2 class="text-lg font-bold text-stone-900 dark:text-white mb-1">Escribir al soporte</h2>
+            <p class="text-sm text-stone-500 dark:text-stone-400 mb-5">Tu mensaje llega directamente al equipo de desarrollo.</p>
+
+            <form id="ticketForm" class="space-y-4">
+                <div>
+                    <label class="block text-sm font-medium text-stone-700 dark:text-stone-300 mb-1">Categoría</label>
+                    <select name="categoria" required
+                        class="w-full rounded-lg bg-white dark:bg-stone-800 ring-1 ring-stone-200 dark:ring-stone-700 border-0 px-3 py-2.5 text-sm text-stone-900 dark:text-stone-100 focus:ring-2 focus:ring-pizza-red">
+                        {% for val, label in categorias %}
+                        <option value="{{ val }}">{{ label }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+                <div>
+                    <label class="block text-sm font-medium text-stone-700 dark:text-stone-300 mb-1">Prioridad</label>
+                    <select name="prioridad"
+                        class="w-full rounded-lg bg-white dark:bg-stone-800 ring-1 ring-stone-200 dark:ring-stone-700 border-0 px-3 py-2.5 text-sm text-stone-900 dark:text-stone-100 focus:ring-2 focus:ring-pizza-red">
+                        <option value="baja">Baja</option>
+                        <option value="media" selected>Media</option>
+                        <option value="alta">Alta</option>
+                    </select>
+                </div>
+
+                <div>
+                    <label class="block text-sm font-medium text-stone-700 dark:text-stone-300 mb-1">Asunto</label>
+                    <input type="text" name="asunto" required maxlength="150" placeholder="Resumen breve del problema"
+                        class="w-full rounded-lg bg-white dark:bg-stone-800 ring-1 ring-stone-200 dark:ring-stone-700 border-0 px-3 py-2.5 text-sm text-stone-900 dark:text-stone-100 focus:ring-2 focus:ring-pizza-red placeholder:text-stone-400">
+                </div>
+
+                <div>
+                    <label class="block text-sm font-medium text-stone-700 dark:text-stone-300 mb-1">Descripción</label>
+                    <textarea name="descripcion" required rows="4" placeholder="Describe el problema con el mayor detalle posible..."
+                        class="w-full rounded-lg bg-white dark:bg-stone-800 ring-1 ring-stone-200 dark:ring-stone-700 border-0 px-3 py-2.5 text-sm text-stone-900 dark:text-stone-100 focus:ring-2 focus:ring-pizza-red placeholder:text-stone-400 resize-none"></textarea>
+                </div>
+
+                <div>
+                    <label class="block text-sm font-medium text-stone-700 dark:text-stone-300 mb-1">Captura de pantalla <span class="text-stone-400 font-normal">(opcional)</span></label>
+                    <input type="file" name="captura" accept="image/*"
+                        class="w-full text-sm text-stone-500 dark:text-stone-400 file:mr-3 file:py-2 file:px-4 file:rounded-lg file:border-0 file:text-sm file:font-semibold file:bg-stone-100 file:text-stone-700 dark:file:bg-stone-800 dark:file:text-stone-300 hover:file:bg-stone-200 dark:hover:file:bg-stone-700 file:transition-colors file:cursor-pointer">
+                </div>
+
+                <div id="ticketError" class="hidden text-sm text-red-600 dark:text-red-400 bg-red-50 dark:bg-red-900/20 rounded-lg px-4 py-2.5"></div>
+
+                <div class="flex gap-3 pt-2">
+                    <button type="button" onclick="document.getElementById('nuevoTicketModal').classList.add('hidden')"
+                        class="flex-1 py-2.5 px-4 rounded-xl text-sm font-semibold text-stone-600 dark:text-stone-400 ring-1 ring-stone-200 dark:ring-stone-700 hover:bg-stone-50 dark:hover:bg-stone-800 transition-colors">
+                        Cancelar
+                    </button>
+                    <button type="submit" id="ticketSubmitBtn"
+                        class="flex-1 py-2.5 px-4 rounded-xl text-sm font-semibold text-white bg-pizza-red hover:bg-red-700 transition-colors">
+                        Enviar ticket
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Modal: Detalle Ticket -->
+<div id="detalleTicketModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4">
+    <div class="absolute inset-0 bg-black/50 backdrop-blur-sm" onclick="document.getElementById('detalleTicketModal').classList.add('hidden')"></div>
+    <div class="relative bg-white dark:bg-stone-900 rounded-2xl ring-1 ring-stone-200 dark:ring-stone-800 w-full max-w-lg max-h-[90vh] overflow-y-auto">
+        <div class="p-6">
+            <div class="flex items-center justify-between mb-5">
+                <h2 class="text-lg font-bold text-stone-900 dark:text-white">Detalle del ticket</h2>
+                <button onclick="document.getElementById('detalleTicketModal').classList.add('hidden')"
+                    class="text-stone-400 hover:text-stone-600 dark:hover:text-stone-300 transition-colors text-xl leading-none">&times;</button>
+            </div>
+            <div id="detalleTicketContent"></div>
+        </div>
+    </div>
+</div>
+
+<script>
+function aplicarFiltros() {
+    const estado = document.getElementById('filtroEstado').value;
+    const categoria = document.getElementById('filtroCategoria').value;
+    const params = new URLSearchParams();
+    if (estado) params.set('estado', estado);
+    if (categoria) params.set('categoria', categoria);
+    window.location.href = '{% url "panel_soporte" %}' + (params.toString() ? '?' + params : '');
+}
+
+document.getElementById('ticketForm').addEventListener('submit', async function(e) {
+    e.preventDefault();
+    const btn = document.getElementById('ticketSubmitBtn');
+    const errorDiv = document.getElementById('ticketError');
+    btn.disabled = true;
+    btn.textContent = 'Enviando...';
+    errorDiv.classList.add('hidden');
+
+    const formData = new FormData(this);
+
+    try {
+        const res = await fetch('{% url "ticket-create" %}', {
+            method: 'POST',
+            headers: { 'X-CSRFToken': '{{ csrf_token }}' },
+            body: formData
+        });
+
+        if (res.ok) {
+            window.location.reload();
+        } else {
+            const data = await res.json();
+            const msg = Object.values(data).flat().join(', ');
+            errorDiv.textContent = msg || 'Error al crear el ticket.';
+            errorDiv.classList.remove('hidden');
+        }
+    } catch (err) {
+        errorDiv.textContent = 'Error de conexión.';
+        errorDiv.classList.remove('hidden');
+    } finally {
+        btn.disabled = false;
+        btn.textContent = 'Enviar ticket';
+    }
+});
+
+async function abrirDetalle(ticketId) {
+    const modal = document.getElementById('detalleTicketModal');
+    const content = document.getElementById('detalleTicketContent');
+    content.innerHTML = '<p class="text-sm text-stone-400">Cargando...</p>';
+    modal.classList.remove('hidden');
+
+    try {
+        const res = await fetch('{% url "ticket-list" %}');
+        const tickets = await res.json();
+        const ticket = tickets.find(t => t.idTicketPK === ticketId);
+        if (!ticket) {
+            content.innerHTML = '<p class="text-sm text-red-500">Ticket no encontrado.</p>';
+            return;
+        }
+
+        const estadoColors = {
+            'abierto': 'bg-amber-100 text-amber-700 dark:bg-amber-900/40 dark:text-amber-400',
+            'en_progreso': 'bg-blue-100 text-blue-700 dark:bg-blue-900/40 dark:text-blue-400',
+            'resuelto': 'bg-green-100 text-green-700 dark:bg-green-900/40 dark:text-green-400',
+            'cerrado': 'bg-stone-100 text-stone-600 dark:bg-stone-800 dark:text-stone-400',
+        };
+
+        let html = `
+            <div class="space-y-4">
+                <div class="flex items-center gap-2 flex-wrap">
+                    <span class="text-xs font-mono text-stone-400">#${ticket.idTicketPK}</span>
+                    <span class="inline-flex px-2 py-0.5 rounded-full text-[11px] font-semibold ${estadoColors[ticket.estado] || ''}">${ticket.estado_display}</span>
+                    <span class="text-xs text-stone-400">${ticket.categoria_display} &middot; ${ticket.prioridad_display}</span>
+                </div>
+                <h3 class="text-base font-semibold text-stone-900 dark:text-white">${ticket.asunto}</h3>
+                <p class="text-sm text-stone-600 dark:text-stone-400 whitespace-pre-line">${ticket.descripcion}</p>
+        `;
+
+        if (ticket.captura) {
+            html += `<img src="${ticket.captura}" alt="Captura" class="rounded-xl ring-1 ring-stone-200 dark:ring-stone-700 max-h-64 object-contain w-full">`;
+        }
+
+        html += `<p class="text-xs text-stone-400 dark:text-stone-500">Creado: ${new Date(ticket.fechaCreacion).toLocaleString('es-PE')}</p>`;
+
+        if (ticket.respuestaAdmin) {
+            html += `
+                <div class="mt-4 pt-4 border-t border-stone-100 dark:border-stone-800">
+                    <p class="text-xs font-bold text-stone-400 uppercase tracking-widest mb-2">Respuesta del administrador</p>
+                    <p class="text-sm text-stone-700 dark:text-stone-300 whitespace-pre-line">${ticket.respuestaAdmin}</p>
+                </div>
+            `;
+        }
+
+        if (ticket.fechaCierre) {
+            html += `<p class="text-xs text-stone-400">Cerrado: ${new Date(ticket.fechaCierre).toLocaleString('es-PE')}</p>`;
+        }
+
+        html += '</div>';
+        content.innerHTML = html;
+    } catch (err) {
+        content.innerHTML = '<p class="text-sm text-red-500">Error al cargar el ticket.</p>';
+    }
+}
+
+document.addEventListener('keydown', function(e) {
+    if (e.key === 'Escape') {
+        document.getElementById('nuevoTicketModal').classList.add('hidden');
+        document.getElementById('detalleTicketModal').classList.add('hidden');
+    }
+});
+</script>
+
+{% endblock %}
