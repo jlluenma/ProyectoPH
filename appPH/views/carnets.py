@@ -158,10 +158,11 @@ class CarnetRetrieveUpdateAPIView(generics.RetrieveUpdateAPIView):
         return Carnet.objects.filter(idEmpleadoFK__idTiendaFK__in=tiendas)
 
     def update(self, request, *args, **kwargs):
-        try: return super().update(request, *args, **kwargs)
+        try:
+            return super().update(request, *args, **kwargs)
         except Exception as e:
-            logger.error(f"Error actualizando carnet: {e}")
-            return Response({"error": "Error al actualizar."}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+            logger.error(f"Error actualizando carnet {kwargs.get('pk')}: {type(e).__name__}: {e}", exc_info=True)
+            return Response({"error": str(e)}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
 
 
 class CarnetImportExcelAPIView(APIView):
