@@ -104,18 +104,16 @@ class ChecklistRespuestaUpdateAPIView(APIView):
         return Response(serializer.data)
 
     def _recalcular_padre(self, detalle):
-    todas = detalle.checklist_respuestas.all()
-    # Ignorar las marcadas como "No Aplica" (cumple=None)
-    aplicables = [r for r in todas if r.cumple is not None]
-    if not aplicables:
-        # Todas en No Aplica → padre queda pendiente (0), no bloquea cierre
-        nueva_verificacion = 0
-    else:
-        todas_cumplen = all(r.cumple for r in aplicables)
-        nueva_verificacion = 1 if todas_cumplen else 2
-    if detalle.verificacion != nueva_verificacion:
-        detalle.verificacion = nueva_verificacion
-        detalle.save(update_fields=['verificacion'])
+        todas = detalle.checklist_respuestas.all()
+        aplicables = [r for r in todas if r.cumple is not None]
+        if not aplicables:
+            nueva_verificacion = 0
+        else:
+            todas_cumplen = all(r.cumple for r in aplicables)
+            nueva_verificacion = 1 if todas_cumplen else 2
+        if detalle.verificacion != nueva_verificacion:
+            detalle.verificacion = nueva_verificacion
+            detalle.save(update_fields=['verificacion'])
 
 
 @method_decorator(login_required, name='dispatch')
