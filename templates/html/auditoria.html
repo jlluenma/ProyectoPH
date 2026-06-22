@@ -795,10 +795,7 @@
         }
 
         function bindCarnetEvents() {
-            console.log('bindCarnetEvents called, botones encontrados:', $('.carnet-renovar-btn').length);
-            
             $(document).off('click', '.carnet-renovar-btn').on('click', '.carnet-renovar-btn', function() {
-                console.log('Renovar clickado', $(this).data('carnet-id'));
                 const carnetId = $(this).data('carnet-id');
                 const empNombre = $(this).data('emp-nombre');
                 openCarnetModal(null, carnetId, empNombre);
