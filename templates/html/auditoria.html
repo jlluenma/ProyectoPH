@@ -663,18 +663,14 @@
         }
 
         function loadCarnets() {
-            const carnetSection = $('#carnet-section');
-            if (!carnetSection.length) return;
-
-            // Find the carnet respuesta PK
-            const carnetItem = carnetSection.closest('.checklist-item');
-            const carnetRespPk = carnetItem.data('resp-pk');
+            if (!$('#carnet-section').length) return;
+            const carnetRespPk = $('#carnet-section').closest('.checklist-item').data('resp-pk');
 
             $.ajax({
                 url: '/api/carnets/tienda/' + checklistTiendaPk + '/',
                 type: 'GET',
                 headers: { 'X-CSRFToken': csrftoken },
-                success: function (data) {
+                success: function(data) {
                     let html = '';
                     if (data.empleados.length === 0) {
                         html = '<p class="text-xs text-gray-400 dark:text-gray-500">No hay empleados registrados en esta tienda.</p>';
@@ -723,11 +719,11 @@
                             updateChecklistRespuesta(carnetRespPk, { cumple: true });
                         }
                     }
-                    carnetSection.html(html);
+                    $('#carnet-section').html(html);  // ← selector fresco cada vez
                     bindCarnetEvents();
                 },
-                error: function () {
-                    carnetSection.html('<p class="text-xs text-red-500 dark:text-red-400">Error al cargar carnets.</p>');
+                error: function() {
+                    $('#carnet-section').html('<p class="text-xs text-red-500 dark:text-red-400">Error al cargar carnets.</p>');
                 }
             });
         }
