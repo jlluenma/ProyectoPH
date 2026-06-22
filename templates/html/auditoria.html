@@ -800,14 +800,14 @@
 
         function bindCarnetEvents() {
             // Renovar carnet -> abrir modal
-            $('.carnet-renovar-btn').off('click').on('click', function () {
+            $('#carnet-section').off('click', '.carnet-renovar-btn').on('click', '.carnet-renovar-btn', function() {
                 const carnetId = $(this).data('carnet-id');
                 const empNombre = $(this).data('emp-nombre');
                 openCarnetModal(null, carnetId, empNombre);
             });
 
             // Registrar carnet -> abrir modal
-            $('.carnet-registrar-btn').off('click').on('click', function () {
+            $('#carnet-section').off('click', '.carnet-registrar-btn').on('click', '.carnet-registrar-btn', function() {
                 const empId = $(this).data('emp-id');
                 const empNombre = $(this).data('emp-nombre');
                 openCarnetModal(empId, null, empNombre);
