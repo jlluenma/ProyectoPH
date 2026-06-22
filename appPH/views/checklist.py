@@ -41,13 +41,13 @@ class ChecklistRespuestaListAPIView(APIView):
         items_faltantes = [i for i in items_activos if i.pk not in items_existentes]
         if items_faltantes:
             ChecklistRespuesta.objects.bulk_create([
-                ChecklistRespuesta(
-                    idDetalleFK=detalle,
-                    idChecklistItemFK=item,
-                    cumple=False,
-                )
-                for item in items_faltantes
-            ], ignore_conflicts=True)
+    ChecklistRespuesta(
+        idDetalleFK=detalle,
+        idChecklistItemFK=item,
+        cumple=None,
+    )
+    for item in items_faltantes
+], ignore_conflicts=True)
 
         respuestas = ChecklistRespuesta.objects.filter(
             idDetalleFK=detalle
@@ -104,13 +104,18 @@ class ChecklistRespuestaUpdateAPIView(APIView):
         return Response(serializer.data)
 
     def _recalcular_padre(self, detalle):
-        """Si TODAS las respuestas cumple=True -> padre verificacion=1, sino -> 2"""
-        todas = detalle.checklist_respuestas.all()
-        todas_cumplen = todas.exists() and all(r.cumple for r in todas)
+    todas = detalle.checklist_respuestas.all()
+    # Ignorar las marcadas como "No Aplica" (cumple=None)
+    aplicables = [r for r in todas if r.cumple is not None]
+    if not aplicables:
+        # Todas en No Aplica → padre queda pendiente (0), no bloquea cierre
+        nueva_verificacion = 0
+    else:
+        todas_cumplen = all(r.cumple for r in aplicables)
         nueva_verificacion = 1 if todas_cumplen else 2
-        if detalle.verificacion != nueva_verificacion:
-            detalle.verificacion = nueva_verificacion
-            detalle.save(update_fields=['verificacion'])
+    if detalle.verificacion != nueva_verificacion:
+        detalle.verificacion = nueva_verificacion
+        detalle.save(update_fields=['verificacion'])
 
 
 @method_decorator(login_required, name='dispatch')
