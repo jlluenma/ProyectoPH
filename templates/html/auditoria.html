@@ -795,13 +795,16 @@
         }
 
         function bindCarnetEvents() {
-            $('#checklist-items-container').off('click', '.carnet-renovar-btn').on('click', '.carnet-renovar-btn', function() {
+            console.log('bindCarnetEvents called, botones encontrados:', $('.carnet-renovar-btn').length);
+            
+            $(document).off('click', '.carnet-renovar-btn').on('click', '.carnet-renovar-btn', function() {
+                console.log('Renovar clickado', $(this).data('carnet-id'));
                 const carnetId = $(this).data('carnet-id');
                 const empNombre = $(this).data('emp-nombre');
                 openCarnetModal(null, carnetId, empNombre);
             });
 
-            $('#checklist-items-container').off('click', '.carnet-registrar-btn').on('click', '.carnet-registrar-btn', function() {
+            $(document).off('click', '.carnet-registrar-btn').on('click', '.carnet-registrar-btn', function() {
                 const empId = $(this).data('emp-id');
                 const empNombre = $(this).data('emp-nombre');
                 openCarnetModal(empId, null, empNombre);
