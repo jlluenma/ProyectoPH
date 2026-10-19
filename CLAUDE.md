@@ -242,7 +242,15 @@ All API endpoints validate that the requesting user has jurisdiction over the re
 
 ## Environment Variables (`.env`, never committed)
 
-Required: `SECRET_KEY`, `DEBUG`, `ALLOWED_HOSTS`. Optional: `DATABASE_URL`, `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET`, `APIPERU_TOKEN` (DNI lookup API).
+Required: `SECRET_KEY`, `DEBUG`, `ALLOWED_HOSTS`. Optional: `DATABASE_URL`, `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET`, `APIPERU_TOKEN` (DNI lookup API). Template in `.env.example`.
+
+`SECRET_KEY` has no production fallback: `settings.py` raises `ImproperlyConfigured` if it is missing, unless `DEBUG=True` or `IN_DOCKER_BUILD=True` (then a `django-insecure-` placeholder is used).
+
+## Repo hygiene
+
+Never commit `db.sqlite3`, `node_modules/`, `__pycache__/`, `media/`, `.claude/settings.local.json` or commercial documents (`.docx`/`.xlsx`/`.pdf`) — all are in `.gitignore`. One-off manual scripts go in `scripts/`, not the repo root.
+
+**Local Windows note:** WeasyPrint needs GTK libraries; without them `manage.py check` fails with `cannot load library 'gobject-2.0-0'`. Install GTK for Windows, or stub `weasyprint` via `PYTHONPATH` just to run checks.
 
 ## Key Dependencies
 
