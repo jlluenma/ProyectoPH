@@ -31,8 +31,12 @@ if not SECRET_KEY:
 ALLOWED_HOSTS = config('ALLOWED_HOSTS', default='127.0.0.1,localhost').split(',')
 
 
+# Orígenes separados por coma (dominio propio, *.run.app de Cloud Run, etc.)
 CSRF_TRUSTED_ORIGINS = [
-    'https://proyecto-ph-production.up.railway.app',
+    o.strip() for o in config(
+        'CSRF_TRUSTED_ORIGINS',
+        default='https://proyecto-ph-production.up.railway.app',
+    ).split(',') if o.strip()
 ]
 
 CSRF_FAILURE_VIEW = 'appPH.views.csrf_failure_view'
@@ -65,6 +69,7 @@ INSTALLED_APPS = [
 # ----------------------------------------------------------------------
 
 MIDDLEWARE = [
+    'ProyectoPH.health.HealthCheckMiddleware',
     'django.middleware.security.SecurityMiddleware',
     # WhiteNoise debe ir después de SecurityMiddleware
     'whitenoise.middleware.WhiteNoiseMiddleware',

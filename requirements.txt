@@ -17,14 +17,14 @@ weasyprint==62.3
 webencodings==0.5.1
 zopfli==0.4.0
 # --- LIBRERÍAS DE CONECTIVIDAD Y SERVIDOR ---
-dj-database-url
-gunicorn
-psycopg2-binary
-python-decouple
-whitenoise
-cloudinary
-django-cloudinary-storage
-django-axes
-openpyxl
-pytesseract
-python-dateutil
+dj-database-url==3.1.2
+gunicorn==26.2.0
+psycopg2-binary==2.9.13
+python-decouple==3.8
+whitenoise==6.12.0
+cloudinary==1.46.3
+django-cloudinary-storage==0.3.0
+django-axes==8.3.1
+openpyxl==3.1.5
+pytesseract==0.3.13
+python-dateutil==2.9.0.post0

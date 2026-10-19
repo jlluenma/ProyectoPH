@@ -258,11 +258,13 @@ Django 5.2, djangorestframework, django-axes (brute-force protection), Pillow (i
 
 ## Deployment
 
-Railway via `Procfile` (Gunicorn). The Procfile runs `migrate` and `collectstatic` before starting gunicorn. `entrypoint.sh` does the same for Docker-based deploys (ends with `exec "$@"` to pass control to CMD). `Dockerfile` uses Python 3.11-slim with WeasyPrint system deps. `IN_DOCKER_BUILD=True` env var skips DB-dependent steps during Docker build.
+Railway (project `energetic-passion`, service `Proyecto-PH`) builds the root **`Dockerfile`** (there is no Procfile). The image is container-ready for Cloud Run: Python 3.11-slim + WeasyPrint/Tesseract system deps, `collectstatic` at build time with `IN_DOCKER_BUILD=True` (allows the placeholder SECRET_KEY, no DB), non-root user, gunicorn on `$PORT` (default 8080) with `GUNICORN_WORKERS` (default 2). `entrypoint.sh` migrates on start only if `MIGRATE_ON_START` is `1` (default, what Railway uses); on Cloud Run set it to `0` and run migrations as a Job. `entrypoint.sh` must stay executable (git mode 100755) and LF (`.gitattributes`). `.dockerignore` keeps `db.sqlite3`, `.env`, `node_modules`, `media/` and docs out of the image.
+
+Health check: `ProyectoPH/health.py` answers `/healthz/` first in `MIDDLEWARE` (before host validation and SSL redirect, no DB access).
 
 **IMPORTANT:** `railway run` executes locally and CANNOT resolve `postgres.railway.internal`. To run migrations on production, use the public DATABASE_URL (`DATABASE_PUBLIC_URL` from the Postgres service variables). The `logout_view` has a `try/except` around `logout()` with fallback to `session.flush()` to prevent axes DB errors from breaking logout.
 
-CSRF trusted origin: `https://proyecto-ph-production.up.railway.app`. WhiteNoise serves static files with 1-year cache (`WHITENOISE_MANIFEST_STRICT = False`). Timezone: `America/Lima`, language: `es-pe`.
+CSRF trusted origins come from `CSRF_TRUSTED_ORIGINS` (comma-separated; default `https://proyecto-ph-production.up.railway.app`). Dependencies in `requirements.txt` are all pinned. WhiteNoise serves static files with 1-year cache (`WHITENOISE_MANIFEST_STRICT = False`). Timezone: `America/Lima`, language: `es-pe`.
 
 ## Roadmap & Future Plans
 
