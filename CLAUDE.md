@@ -268,6 +268,8 @@ CSRF trusted origins come from `CSRF_TRUSTED_ORIGINS` (comma-separated; default 
 
 ## Roadmap & Future Plans
 
+**Product direction (Jorge, 2026-10-19):** this project becomes a **management system for companies with branches**, used by **several brands under a subscription**. Audits become one module of it. The repo/app names (`ProyectoPH`, `appPH`) and the Pizza Hut branding (148 refs, `pizza-red`) are provisional and will change; the new name is not decided. In new code, nothing Pizza Hut–specific: brand data goes in the DB (`Marca`) or env vars. Undecided: one DB per brand (like crm-clinica's "modelo B") vs a shared DB scoped by `Marca`. No current clients.
+
 - **Excel to Web Transition**: See `docs/PLAN-EVOLUCION-EXCEL.md` for the strategic roadmap of migrating the corporate managers from legacy Excel tools to the web platform, including proposals for:
   - Gerencial Dashboards (Metrics & averages)
   - Exports (CSV/Excel data dumps)
