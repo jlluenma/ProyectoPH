@@ -3,6 +3,7 @@ import logging
 from pathlib import Path
 import dj_database_url
 from decouple import config
+from django.core.exceptions import ImproperlyConfigured
 
 logger = logging.getLogger('django')
 
@@ -13,9 +14,20 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 # 1. SEGURIDAD Y CONFIGURACIÓN DE ENTORNO
 # ----------------------------------------------------------------------
 
+# Detectar si estamos en construcción (Opcional, pero útil para estáticos)
+# Usando 'True' en mayúsculas para ser consistente con el archivo original
+IN_DOCKER_BUILD = os.environ.get('IN_DOCKER_BUILD', 'False') == 'True'
+
 # Carga segura desde el archivo .env (o variables de entorno de Railway)
-SECRET_KEY = config('SECRET_KEY', default='super_clave_falsa_solo_para_el_build')
 DEBUG = config('DEBUG', default=False, cast=bool)
+SECRET_KEY = config('SECRET_KEY', default=None)
+if not SECRET_KEY:
+    # Solo se permite una clave de relleno en desarrollo local o durante el build de Docker.
+    # En producción, arrancar sin SECRET_KEY permitiría falsificar sesiones.
+    if DEBUG or IN_DOCKER_BUILD:
+        SECRET_KEY = 'django-insecure-solo-desarrollo-local'
+    else:
+        raise ImproperlyConfigured('SECRET_KEY no está definida. Configúrala en .env o en Railway.')
 ALLOWED_HOSTS = config('ALLOWED_HOSTS', default='127.0.0.1,localhost').split(',')
 
 
@@ -24,10 +36,6 @@ CSRF_TRUSTED_ORIGINS = [
 ]
 
 CSRF_FAILURE_VIEW = 'appPH.views.csrf_failure_view'
-
-# Detectar si estamos en construcción (Opcional, pero útil para estáticos)
-# Usando 'True' en mayúsculas para ser consistente con el archivo original
-IN_DOCKER_BUILD = os.environ.get('IN_DOCKER_BUILD', 'False') == 'True'
 
 
 # ----------------------------------------------------------------------

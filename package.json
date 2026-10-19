@@ -1,7 +1,7 @@
 {
   "name": "proyectoph",
   "version": "1.0.0",
-  "description": "hellooo",
+  "description": "Sistema de auditorías para tiendas - build de Tailwind CSS",
   "main": "tailwind.config.js",
   "scripts": {
     "test": "echo \"Error: no test specified\" && exit 1"
