@@ -2,7 +2,7 @@
 
 Este documento detalla las ventajas estratégicas y las próximas funcionalidades clave a desarrollar en `ProyectoPH`, basadas en el análisis de las herramientas heredadas (archivos `.xlsm` pesados para auditorías y carnet de sanidad). 
 
-**Objetivo:** Proporcionar contexto a futuras sesiones de IA (Claude) sobre *por qué* y *cómo* la aplicación web debe reemplazar por completo los métodos de Excel de Pizza Hut, agregando valor a la gestión ejecutiva y operativa.
+**Objetivo:** Proporcionar contexto a futuras sesiones de documentación sobre *por qué* y *cómo* la aplicación web debe reemplazar por completo los métodos de Excel de Pizza Hut, agregando valor a la gestión ejecutiva y operativa.
 
 ## 1. Contexto del Negocio y Análisis de Herramientas Heredadas (Excel)
 

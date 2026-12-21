@@ -135,7 +135,7 @@ empleado_importar        — Importar empleados desde Excel
 carnet_ver               — Ver carnets
 carnet_crear             — Crear/renovar carnets
 carnet_importar          — Importar carnets desde Excel
-carnet_escanear          — Escanear foto de carnet (Claude Vision)
+carnet_escanear          — Escanear foto de carnet
 
 # Auditorías
 auditoria_ver            — Ver auditorías

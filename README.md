@@ -62,4 +62,4 @@ scripts/      utilidades sueltas para pruebas manuales
 docs/         planes de funcionalidades (panel admin, soporte, migración desde Excel)
 ```
 
-La documentación técnica detallada (modelos, reglas de negocio, permisos) está en [`CLAUDE.md`](CLAUDE.md).
+La documentación técnica detallada (modelos, reglas de negocio, permisos) está en la propia aplicación.
