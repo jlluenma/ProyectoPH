@@ -1,40 +1,25 @@
-# --- Python ---
 __pycache__/
 *.py[cod]
 *$py.class
 
-# --- Entornos virtuales ---
 env/
 venv/
 .venv/
 
-# --- Variables de entorno (CRÍTICO) ---
 .env
 .env.*
-!.env.example
 
-# --- Base de datos local y logs ---
-db.sqlite3
-db.sqlite3-journal
-*.log
-
-# --- Media y estáticos generados ---
-# media contiene evidencias y reportes de auditorías
 media/
 staticfiles/
 appPH.models.evidencia_upload_path/
 
-# --- Node ---
 node_modules/
 
-# --- Ejecutables ---
 *.exe
 
-# --- Documentos comerciales (no van en el código) ---
 *.docx
 *.xlsx
 *.pdf
 
-# --- Editor / herramientas locales ---
 .vscode/
 .claude/settings.local.json

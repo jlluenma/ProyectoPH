@@ -1,4 +1,3 @@
-# Imagen de producción (Railway hoy, Cloud Run después).
 FROM python:3.11-slim
 
 ENV PYTHONUNBUFFERED=1 \
@@ -6,7 +5,6 @@ ENV PYTHONUNBUFFERED=1 \
     PIP_NO_CACHE_DIR=1 \
     PORT=8080
 
-# Dependencias de sistema: WeasyPrint (Pango, Cairo) y Tesseract OCR en español
 RUN apt-get update \
     && apt-get install -y --no-install-recommends \
     build-essential python3-dev libpq-dev libffi-dev \
@@ -24,7 +22,6 @@ RUN pip install -r requirements.txt
 
 COPY . .
 
-# collectstatic en el build: IN_DOCKER_BUILD permite arrancar settings sin SECRET_KEY ni BD.
 RUN IN_DOCKER_BUILD=True python manage.py collectstatic --noinput
 
 RUN chmod +x entrypoint.sh \
