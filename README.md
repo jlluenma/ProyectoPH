@@ -2,7 +2,7 @@
 
 Plataforma web para gestionar auditorías operativas en cadenas de tiendas o franquicias. Los gerentes ejecutan auditorías desde el celular con evidencia fotográfica, y la gerencia ve resultados, historial y reportes en PDF por tienda y por jurisdicción.
 
-Hoy está en producción para una cadena de restaurantes en Perú.
+**Estado actual:** El proyecto ya no está en producción. Se eliminaron algunos archivos y funcionalidades no utilizadas durante su ciclo de vida.
 
 ## Funcionalidades
 
@@ -26,6 +26,42 @@ Hoy está en producción para una cadena de restaurantes en Perú.
 | Archivos | Cloudinary (imágenes comprimidas a WebP) |
 | PDF / OCR | WeasyPrint, Tesseract |
 | Deploy | Railway (Docker + Gunicorn + WhiteNoise) |
+
+## Capturas de pantalla
+
+*El proyecto ya tiene capturas incluidas en la carpeta `images/`. Levanta el proyecto en local (`python manage.py runserver`) si deseas generar nuevas capturas, o usa las que ya vienen pre-cargadas.*
+
+### Capturas incluidas
+
+| Ruta | Descripción | Imagen |
+|---|---|---|
+| `/` / `/home/` | Página principal / dashboard después de iniciar sesión | ![](./images/home.png) |
+| `/accounts/login/` | Pantalla de inicio de sesión | ![](./images/login.png) |
+| `/signup/` | Registro de nueva cuenta | ![](./images/signup.png) |
+| `/panel-auditorias/` | Panel de auditorías | ![](./images/panel-auditorias.png) |
+| `/panel-carnets/` | Panel de carnets de sanidad | ![](./images/panel-carnets.png) |
+
+### Estructura de la carpeta `images`
+
+Todas las imágenes están en la raíz del repositorio en `images/` y se muestran con rutas relativas desde el `README.md`. Para agregar nuevas capturas:
+
+1. Toma capturas de pantalla mientras el servidor está corriendo
+2. Guarda los archivos en `images/` (misma carpeta que el `README.md`)
+3. Usa la sintaxis Markdown mostrada abajo
+
+### Sintaxis Markdown para agregar o reemplazar imágenes
+
+```markdown
+![Dashboard](./images/home.png)
+![Login](./images/login.png)
+![Signup](./images/signup.png)
+![Panel Auditorías](./images/panel-auditorias.png)
+![Panel Carnets](./images/panel-carnets.png)
+```
+
+*Las rutas son relativas al archivo `README.md`. El repositorio incluye actualmente 5 capturas representativas de las principales funcionalidades del sistema.*
+
+---
 
 ## Correr en local
 
